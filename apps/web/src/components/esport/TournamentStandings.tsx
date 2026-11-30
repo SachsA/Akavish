@@ -2,10 +2,20 @@
 // / "eliminated" where the stage's rule is known (the CS2 Major stages).
 import { swissVerdict, type EsportStage, type StageStanding } from '@/lib/esport-tournaments'
 import { getMessages } from '@/lib/i18n/server'
+import Link from '../LocaleLink'
 import { spoilerData } from '@/lib/spoilers'
 import { EsportFollowButton } from './EsportFollowButton'
 
-export function TournamentStandings({ stage, rows }: { stage: EsportStage; rows: StageStanding[] }) {
+export function TournamentStandings({
+  stage,
+  rows,
+  teamPages = {},
+}: {
+  stage: EsportStage
+  rows: StageStanding[]
+  /** Teams with a page: PandaScore id → slug. */
+  teamPages?: Record<number, string>
+}) {
   const t = getMessages()
   return (
     <div className="overflow-x-auto rounded-lg border border-zinc-800">
@@ -35,7 +45,13 @@ export function TournamentStandings({ stage, rows }: { stage: EsportStage; rows:
                     ) : (
                       <span aria-hidden="true" className="h-[18px] w-[18px] shrink-0 rounded-sm bg-zinc-800" />
                     )}
-                    <span className="truncate font-medium">{r.team.name}</span>
+                    {r.team.id != null && teamPages[r.team.id] ? (
+                      <Link href={`/esport/teams/${teamPages[r.team.id]}`} className="truncate font-medium hover:text-emerald-400">
+                        {r.team.name}
+                      </Link>
+                    ) : (
+                      <span className="truncate font-medium">{r.team.name}</span>
+                    )}
                     {r.team.id ? (
                       <EsportFollowButton
                         look="star"

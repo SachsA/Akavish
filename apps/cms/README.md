@@ -694,7 +694,14 @@ appended when taken). No photo. A game without players yet reads its history
 once more (the members). An esport article's **Esport players**
 (`esportPlayers`) are ticked from its title, tags and excerpt: nicknames as
 written, a plain lower-case one ("frozen") only when one of the player's
-teams is named too (`detectPlayers`). The job skips itself while another run
+teams is named too (`detectPlayers`). Since 2026-11-30 an article's whole
+text counts (title, tags, excerpt and body, `lexicalLines`), what's found is
+added on create, publish and every save that changes the text (never
+removed), a nickname that reads as a plain word ("frozen", "Spring", "Zeus")
+needs one of its teams named, two teams or players by the same name go to
+the more recent, all-capital team names are also found as articles write them
+("1WIN" → "1win"); `POST /api/esport/retag` (editors) redoes every published
+esport article in the background. The job skips itself while another run
 of it is on: on 2026-11-27 two history runs at once gave the 345 teams
 already stored a slug with their id appended; a history run puts the plain
 one back (`repairTeamSlugs`).

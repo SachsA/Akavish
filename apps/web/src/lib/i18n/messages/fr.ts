@@ -359,6 +359,9 @@ export const fr: Messages = {
     game: 'Jeu',
     console: 'Console',
     studio: 'Studio',
+    team: 'Équipe',
+    player: 'Joueur',
+    competition: 'Compétition',
     pages: 'Pages',
     resultsFor: (total: number | null) =>
       total === null ? 'Résultats pour ' : `${total} ${plural(total, 'résultat', 'résultats')} pour `,

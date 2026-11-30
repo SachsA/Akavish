@@ -7,9 +7,23 @@ import type { EsportTeam } from '@/lib/esport'
 import { bracketLayout, roundName, type BracketSection, type StageMatch } from '@/lib/esport-tournaments'
 import { getLocale, getMessages } from '@/lib/i18n/server'
 import { DateText } from '../DateText'
+import Link from '../LocaleLink'
 import { spoilerData } from '@/lib/spoilers'
 
-function Side({ team, score, won, lost }: { team: EsportTeam | null; score: number | null; won: boolean; lost: boolean }) {
+function Side({
+  team,
+  score,
+  won,
+  lost,
+  slug,
+}: {
+  team: EsportTeam | null
+  score: number | null
+  won: boolean
+  lost: boolean
+  /** The team's page, when it has one. */
+  slug?: string
+}) {
   const t = getMessages()
   return (
     <div
@@ -23,7 +37,17 @@ function Side({ team, score, won, lost }: { team: EsportTeam | null; score: numb
         <span aria-hidden="true" className="h-[18px] w-[18px] shrink-0 rounded-sm bg-zinc-800" />
       )}
       <span className="min-w-0 flex-1 truncate" title={team?.name}>
-        {team ? team.name : <span className="italic text-zinc-500">{t.esport.tbd}</span>}
+        {team ? (
+          slug ? (
+            <Link href={`/esport/teams/${slug}`} className="hover:text-emerald-400">
+              {team.name}
+            </Link>
+          ) : (
+            team.name
+          )
+        ) : (
+          <span className="italic text-zinc-500">{t.esport.tbd}</span>
+        )}
       </span>
       <span className="w-5 shrink-0 text-right tabular-nums">
         {score == null ? (
@@ -39,7 +63,10 @@ function Side({ team, score, won, lost }: { team: EsportTeam | null; score: numb
   )
 }
 
-function MatchCard({ m, game }: { m: StageMatch; game: string }) {
+type Pages = Record<number, string>
+const pageOf = (pages: Pages, team: EsportTeam | null) => (team?.id != null ? pages[team.id] : undefined)
+
+function MatchCard({ m, game, pages }: { m: StageMatch; game: string; pages: Pages }) {
   const t = getMessages()
   const live = m.status === 'running'
   const done = m.status === 'finished'
@@ -52,9 +79,9 @@ function MatchCard({ m, game }: { m: StageMatch; game: string }) {
         live ? 'border-red-500/60' : 'border-zinc-800'
       }`}
     >
-      <Side team={m.t1} score={done || live ? m.s1 : null} won={m.winner === 1} lost={m.winner === 2} />
+      <Side team={m.t1} score={done || live ? m.s1 : null} won={m.winner === 1} lost={m.winner === 2} slug={pageOf(pages, m.t1)} />
       <div className="border-t border-zinc-800/70" />
-      <Side team={m.t2} score={done || live ? m.s2 : null} won={m.winner === 2} lost={m.winner === 1} />
+      <Side team={m.t2} score={done || live ? m.s2 : null} won={m.winner === 2} lost={m.winner === 1} slug={pageOf(pages, m.t2)} />
       <div className="flex items-center gap-2 border-t border-zinc-800/70 px-2.5 py-1 text-[11px] text-zinc-400">
         {live ? (
           <span className="font-bold uppercase text-red-400">{t.esport.live}</span>
@@ -67,7 +94,19 @@ function MatchCard({ m, game }: { m: StageMatch; game: string }) {
   )
 }
 
-function Section({ section, title, tree, game }: { section: BracketSection; title: string | null; tree: boolean; game: string }) {
+function Section({
+  section,
+  title,
+  tree,
+  game,
+  pages,
+}: {
+  section: BracketSection
+  title: string | null
+  tree: boolean
+  game: string
+  pages: Pages
+}) {
   const locale = getLocale()
   return (
     <section className="mb-8">
@@ -82,7 +121,7 @@ function Section({ section, title, tree, game }: { section: BracketSection; titl
             <ul className={`flex flex-1 flex-col gap-3 ${tree ? 'justify-around' : 'justify-start'}`}>
               {col.matches.map((m) => (
                 <li key={m.id}>
-                  <MatchCard m={m} game={game} />
+                  <MatchCard m={m} game={game} pages={pages} />
                 </li>
               ))}
             </ul>
@@ -93,7 +132,16 @@ function Section({ section, title, tree, game }: { section: BracketSection; titl
   )
 }
 
-export function TournamentBracket({ matches, game }: { matches: StageMatch[]; game: string }) {
+export function TournamentBracket({
+  matches,
+  game,
+  teamPages = {},
+}: {
+  matches: StageMatch[]
+  game: string
+  /** Teams with a page: PandaScore id → slug. */
+  teamPages?: Pages
+}) {
   const t = getMessages()
   const sections = bracketLayout(matches)
   const tree = matches.some((m) => m.prev.length > 0)
@@ -101,7 +149,7 @@ export function TournamentBracket({ matches, game }: { matches: StageMatch[]; ga
   return (
     <div>
       {sections.map((s) => (
-        <Section key={s.key} section={s} title={title[s.key]} tree={tree} game={game} />
+        <Section key={s.key} section={s} title={title[s.key]} tree={tree} game={game} pages={teamPages} />
       ))}
     </div>
   )

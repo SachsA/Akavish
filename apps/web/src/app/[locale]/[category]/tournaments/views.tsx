@@ -19,7 +19,7 @@ import { ESPORT_GAME_BADGE, ESPORT_GAME_LABEL, type EsportGame, type Tier } from
 import type { EsportStage, EventGroup } from '@/lib/esport-tournaments'
 import { alternates } from '@/lib/i18n/metadata'
 import { getMessages, setRequestLocale } from '@/lib/i18n/server'
-import { fetchEsportStage } from '@/lib/payload'
+import { fetchEsportStage, fetchTeamPages } from '@/lib/payload'
 import type { Edition } from '@/lib/esport-competitions'
 import { breadcrumbList } from '@/lib/structured-data'
 
@@ -144,6 +144,12 @@ export async function TournamentView({
   const linked = matches.some((m) => m.prev.length > 0)
   const query = new URLSearchParams({ game: stage.game, event: stage.event }).toString()
   const comp = edition?.competition ?? null
+  // Every team named here links to its page.
+  const teamPages = await fetchTeamPages(
+    [...matches.flatMap((m) => [m.t1?.id, m.t2?.id]), ...standings.map((r) => r.team.id)].filter(
+      (x): x is number => typeof x === 'number'
+    )
+  ).catch(() => ({}) as Record<number, string>)
   return (
     <div className="max-w-7xl mx-auto px-4 py-12">
       <JsonLd
@@ -210,7 +216,7 @@ export async function TournamentView({
         </Link>
       </p>
       <MatchHighlighter />
-      <TeamsToFollow stage={stage} />
+      <TeamsToFollow stage={stage} teamPages={teamPages} />
       {matches.length === 0 && standings.length === 0 ? (
         <p className="text-zinc-400">{t.esport.noStructure}</p>
       ) : (
@@ -223,7 +229,7 @@ export async function TournamentView({
               <h2 id="standings" className="mb-4 text-xl font-bold text-white">
                 {t.esport.standings}
               </h2>
-              <TournamentStandings stage={stage} rows={standings} />
+              <TournamentStandings stage={stage} rows={standings} teamPages={teamPages} />
             </section>
           )}
           {matches.length > 0 && (
@@ -231,7 +237,7 @@ export async function TournamentView({
               <h2 id="bracket" className="mb-4 text-xl font-bold text-white">
                 {linked ? t.esport.bracket : t.esport.rounds}
               </h2>
-              <TournamentBracket matches={matches} game={stage.game} />
+              <TournamentBracket matches={matches} game={stage.game} teamPages={teamPages} />
             </section>
           )}
         </SpoilerZone>

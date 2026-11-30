@@ -46,7 +46,7 @@ import { EsportSeries } from './collections/esport/EsportSeries'
 import { EsportTeams } from './collections/esport/EsportTeams'
 import { EsportLineups } from './collections/esport/EsportLineups'
 import { EsportPlayers } from './collections/esport/EsportPlayers'
-import { runCompetitionSync } from './esport/competitions-sync'
+import { esportRetagHandler, runCompetitionSync } from './esport/competitions-sync'
 import { esportRawHandler, runEsportSync } from './esport/sync'
 import { discordInteractionsHandler, runDraftJob, scoutReportHandler } from './scout/interactions'
 import { scoutConfig } from './scout/config'
@@ -165,6 +165,8 @@ export default buildConfig({
     { path: '/media-webp', method: 'post', handler: mediaWebpHandler },
     // One raw PandaScore match, to check the mapping (src/esport/sync.ts).
     { path: '/esport/raw', method: 'get', handler: esportRawHandler },
+    // Tick again the competitions, teams and players of the esport articles (editors).
+    { path: '/esport/retag', method: 'post', handler: esportRetagHandler },
     // Drop the site's whole cache by hand (lib/revalidate-web.ts).
     { path: '/revalidate-web', method: 'post', handler: revalidateAllHandler },
     // Which articles are live showcase pages right now (public: ids only).

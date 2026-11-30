@@ -361,6 +361,9 @@ export const en = {
     game: 'Game',
     console: 'Console',
     studio: 'Studio',
+    team: 'Team',
+    player: 'Player',
+    competition: 'Competition',
     pages: 'Pages',
     resultsFor: (total: number | null) =>
       total === null ? 'Results for ' : `${total} ${plural(total, 'result', 'results')} for `,

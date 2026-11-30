@@ -221,6 +221,25 @@ function Thumb({ src }: { src?: string }) {
   )
 }
 
+const ENTITY_ICON: Record<EntityHit['kind'], string> = {
+  platform: '🎮',
+  company: '🏢',
+  team: '🛡️',
+  player: '👤',
+  competition: '🏆',
+}
+
+/** "Console", "Studio", "Team", "Player", "Competition". */
+export function entityLabel(t: ReturnType<typeof useI18n>['t'], kind: EntityHit['kind']): string {
+  return {
+    platform: t.search.console,
+    company: t.search.studio,
+    team: t.search.team,
+    player: t.search.player,
+    competition: t.search.competition,
+  }[kind]
+}
+
 function EntityRow({ entity, q }: { entity: EntityHit; q: string }) {
   const { t } = useI18n()
   return (
@@ -229,11 +248,18 @@ function EntityRow({ entity, q }: { entity: EntityHit; q: string }) {
         aria-hidden="true"
         className="shrink-0 w-14 aspect-video rounded-sm bg-zinc-800 flex items-center justify-center text-base"
       >
-        {entity.kind === 'platform' ? '🎮' : '🏢'}
+        {entity.image ? (
+          // A team or competition logo from PandaScore's CDN: small, already sized.
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={entity.image} alt="" width={24} height={24} loading="lazy" className="h-6 w-6 object-contain" />
+        ) : (
+          ENTITY_ICON[entity.kind]
+        )}
       </span>
       <span className="min-w-0">
         <span className="block text-[11px] uppercase tracking-wide font-bold text-zinc-400">
-          {entity.kind === 'platform' ? t.search.console : t.search.studio}
+          {entityLabel(t, entity.kind)}
+          {entity.detail ? <span className="ml-1 normal-case font-normal">· {entity.detail}</span> : null}
         </span>
         <span className="block truncate text-zinc-100">
           <Highlight text={entity.name} query={q} />

@@ -292,6 +292,16 @@ updated **root** `pnpm-lock.yaml` (CI uses `--frozen-lockfile` and will fail oth
   named: `detectPlayers`); names on team pages link to players
   (`fetchPlayerPages`). The hourly `esportCompetitions` job skips itself
   while another run of it is on (payload.config.ts).
+- **Esport names everywhere** (2026-11-30): an article's competitions, teams
+  and players are found in its whole text (title, tags, excerpt, body:
+  `lexicalLines`), added on every save that changes the text (never
+  removed: an editor unticks by hand), `POST /api/esport/retag` (editors)
+  redoes every published article. The text links every mention
+  (`lib/autolink.ts`); team names link on brackets, standings and stage
+  pages too; the search suggests teams, players and competitions
+  (`searchEsport`). Two teams with the same name: the more recent wins
+  (aliases fix a rebrand, e.g. THE ONE ← "1win"). Old slugs with the
+  PandaScore id appended 308 to the page (`fetchMovedSlug`).
 - **Calendars** (2026-11-27): the events calendar `/conferences/calendar`
   (CMS `events`, `lib/events.ts`, `components/EventsCalendar.tsx`, times in
   the reader's zone) and the release calendar `/games/releases`

@@ -6,8 +6,16 @@ import type { EsportTeam } from '@/lib/esport'
 import type { EsportStage } from '@/lib/esport-tournaments'
 import { getMessages } from '@/lib/i18n/server'
 import { EsportFollowButton } from './EsportFollowButton'
+import Link from '../LocaleLink'
 
-export function TeamsToFollow({ stage }: { stage: EsportStage }) {
+export function TeamsToFollow({
+  stage,
+  teamPages = {},
+}: {
+  stage: EsportStage
+  /** Teams with a page: PandaScore id → slug. */
+  teamPages?: Record<number, string>
+}) {
   const t = getMessages()
   if (!stage.structure || stage.structure.standings.length > 0) return null
   const teams = new Map<number, EsportTeam>()
@@ -33,7 +41,13 @@ export function TeamsToFollow({ stage }: { stage: EsportStage }) {
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={team.logo} alt="" width={16} height={16} loading="lazy" className="h-4 w-4 object-contain" />
               ) : null}
-              {team.name}
+              {team.id != null && teamPages[team.id] ? (
+                <Link href={`/esport/teams/${teamPages[team.id]}`} className="hover:text-emerald-400">
+                  {team.name}
+                </Link>
+              ) : (
+                team.name
+              )}
               <EsportFollowButton
                 look="star"
                 follow={{

@@ -56,5 +56,6 @@ describe('teamNames', () => {
   it('matches the CMS rule', () => {
     expect(teamNames('Team Vitality', 'VIT')).toEqual(expect.arrayContaining(['Vitality', 'VITALITY', 'VIT']))
     expect(teamNames('T1', 'T1')).toEqual(['T1'])
+    expect(teamNames('1WIN', '1WIN')).toEqual(expect.arrayContaining(['1win']))
   })
 })

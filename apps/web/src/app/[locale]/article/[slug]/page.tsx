@@ -83,7 +83,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   }
 }
 
-/** Its players, teams and competitions, linked where the text first names them (lib/autolink.ts). */
+/** Its players, teams and competitions, linked wherever the text names them (lib/autolink.ts). */
 function esportLinks(article: Article): AutoLink[] {
   return [
     ...(article.players ?? []).map((p) => ({
@@ -311,7 +311,8 @@ export default async function ArticlePage({ params }: Params) {
         {(article.tags.length > 0 || (article.competitions?.length ?? 0) > 0 || (article.teams?.length ?? 0) > 0 || (article.players?.length ?? 0) > 0) && (
           <div className="flex flex-wrap gap-2 mt-10 pt-6 border-t border-zinc-800">
             {/* Its esport competitions and teams (ticked by the CMS): their pages. */}
-            {(article.players ?? []).map((c) => (
+            {/* A recap names dozens of players: the first 12 as chips, all linked in the text. */}
+            {(article.players ?? []).slice(0, 12).map((c) => (
               <Link
                 key={`p-${c.slug}`}
                 href={`/esport/players/${c.slug}`}

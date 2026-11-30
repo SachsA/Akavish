@@ -23,11 +23,10 @@ const IS_STRIKETHROUGH = 1 << 2
 const IS_UNDERLINE = 1 << 3
 const IS_CODE = 1 << 4
 
-/** One render: the page's language, and the teams / competitions to link once each (lib/autolink.ts). */
+/** One render: the page's language, and the teams / players / competitions to link (lib/autolink.ts). */
 interface Ctx {
   locale: Locale
   links: AutoLink[]
-  used: Set<string>
   /** Inside an editor's link: no link in a link. */
   inLink: boolean
 }
@@ -36,7 +35,7 @@ function renderText(node: LexicalNode, key: React.Key, ctx: Ctx): React.ReactNod
   const text = node.text ?? ''
   let el: React.ReactNode = text
   if (ctx.links.length && !ctx.inLink && text) {
-    const parts = linkify(text, ctx.links, ctx.used)
+    const parts = linkify(text, ctx.links)
     if (parts.some((p) => p.href))
       el = parts.map((p, i) =>
         p.href ? (
@@ -158,7 +157,7 @@ export function LexicalContent({
 }: {
   content: string
   locale?: Locale
-  /** Teams and competitions to link where the text first names them (esport articles). */
+  /** Teams, players and competitions to link wherever the text names them (esport articles). */
   links?: AutoLink[]
 }) {
   let root: LexicalNode | null = null
@@ -173,5 +172,5 @@ export function LexicalContent({
     return <p className="text-zinc-400">{locale === 'fr' ? 'Pas de contenu.' : 'No content.'}</p>
   }
 
-  return <div>{renderChildren(root.children, { locale, links, used: new Set(), inLink: false })}</div>
+  return <div>{renderChildren(root.children, { locale, links, inLink: false })}</div>
 }

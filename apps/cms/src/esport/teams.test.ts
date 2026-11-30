@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   detectPlayers,
   detectTeams,
+  lexicalLines,
   lineupsOf,
   playerOf,
   playerSlug,
@@ -159,10 +160,61 @@ describe('players', () => {
   it('finds nicknames with a capital or a digit on their own', () => {
     expect(detectPlayers('NiKo to become IGL', players, 'cs2', [])).toEqual([1])
     expect(detectPlayers('T1 re-signs Zeus', players, 'cs2', [])).toEqual([])
-    expect(detectPlayers('T1 re-signs Zeus', players, 'lol', [])).toEqual([3])
+    expect(detectPlayers('T1 re-signs Zeus', players, 'lol', [30])).toEqual([3])
   })
   it('a plain-word nickname only with one of its teams named', () => {
     expect(detectPlayers('a frozen lake, karrigan benched', players, 'cs2', [])).toEqual([])
     expect(detectPlayers('FaZe bench karrigan; frozen stays', players, 'cs2', [20])).toEqual([2, 4])
+  })
+})
+
+describe('2026-11-30: names as articles write them, every mention', () => {
+  it('writes an all-capitals name the way articles do', () => {
+    expect(teamNames('1WIN', '1WIN')).toEqual(expect.arrayContaining(['1WIN', '1win']))
+    expect(teamNames('HEROIC', null)).toEqual(expect.arrayContaining(['Heroic']))
+  })
+  it('two teams by the same name: the more recent', () => {
+    const teams = [
+      { id: 1, game: 'cs2' as const, lastAt: '2026-10-09', names: teamNames('1WIN', '1WIN') },
+      {
+        id: 2,
+        game: 'cs2' as const,
+        lastAt: '2026-11-28',
+        names: teamNames('THE ONE', 'ONE', ['1win']),
+      },
+    ]
+    expect(detectTeams('1win beat Nemiga 2-1', teams, 'cs2')).toEqual([2])
+  })
+  it('a Titlecase plain-word nickname needs its team too; same nickname, the more recent', () => {
+    const players = [
+      { id: 1, game: 'valorant' as const, names: ['Spring'], teams: [5] },
+      { id: 2, game: 'cs2' as const, names: ['NAF'], teams: [6], lastAt: '2026-11-01' },
+      { id: 3, game: 'cs2' as const, names: ['NAF'], teams: [7], lastAt: '2019-01-01' },
+    ]
+    expect(detectPlayers('BLAST Rivals Spring 2026', players, 'valorant', [])).toEqual([])
+    expect(detectPlayers('All Gamers sign Spring', players, 'valorant', [5])).toEqual([1])
+    expect(detectPlayers('NAF top-fragged', players, 'cs2', [])).toEqual([2])
+  })
+  it('reads an article text line by line', () => {
+    const content = {
+      root: {
+        children: [
+          { type: 'heading', children: [{ type: 'text', text: 'Stage 2' }] },
+          {
+            type: 'paragraph',
+            children: [
+              { type: 'text', text: 'MIBR beat ' },
+              { type: 'link', children: [{ type: 'text', text: 'Liquid' }] },
+            ],
+          },
+          {
+            type: 'list',
+            children: [{ type: 'listitem', children: [{ type: 'text', text: 'NAF: 20 kills' }] }],
+          },
+        ],
+      },
+    }
+    expect(lexicalLines(content)).toEqual(['Stage 2', 'MIBR beat Liquid', 'NAF: 20 kills'])
+    expect(lexicalLines(null)).toEqual([])
   })
 })

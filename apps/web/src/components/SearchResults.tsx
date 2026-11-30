@@ -10,6 +10,7 @@ import { parseSearchQuery, searchHref, SEARCH_PAGE_SIZE } from '@/lib/search-que
 import { Highlight } from './Highlight'
 import { DateText } from './DateText'
 import { useI18n } from './I18nProvider'
+import { entityLabel } from './SearchBar'
 
 // /search: results for ?q=…, narrowed with ?category= (chips with counts) and
 // ?game= (set from a game suggestion or a result's game), paged with ?page=.
@@ -79,9 +80,10 @@ export function SearchResults() {
                   className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-zinc-700 text-sm text-zinc-100 hover:border-emerald-500 hover:text-emerald-400 transition-colors"
                 >
                   <span className="text-[11px] uppercase tracking-wide font-bold text-zinc-400">
-                    {e.kind === 'platform' ? t.search.console : t.search.studio}
+                    {entityLabel(t, e.kind)}
                   </span>
                   {e.name}
+                  {e.detail ? <span className="text-xs text-zinc-400">{e.detail}</span> : null}
                 </Link>
               </li>
             ))}

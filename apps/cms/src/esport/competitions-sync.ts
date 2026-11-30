@@ -27,6 +27,7 @@ import {
   detectTeams,
   lineupsOf,
   detectPlayers,
+  lexicalLines,
   playerOf,
   playerSlug,
   teamNames,
@@ -623,6 +624,7 @@ type ArticleLike = {
   game?: unknown
   tags?: unknown
   esportTeams?: unknown
+  content?: unknown
 }
 
 const idOf = (v: unknown): Id | null =>
@@ -641,7 +643,7 @@ export async function teamNamesList(
     depth: 0,
     pagination: false,
     overrideAccess: true,
-    select: { name: true, acronym: true, aliases: true, game: true },
+    select: { name: true, acronym: true, aliases: true, game: true, lastAt: true },
     req,
   } as never)
   return (
@@ -651,10 +653,18 @@ export async function teamNamesList(
       acronym?: string | null
       aliases?: string[] | null
       game?: EsportGame | null
+      lastAt?: string | null
     }>
   ).flatMap((d) =>
     d.game
-      ? [{ id: d.id, game: d.game, names: teamNames(d.name, d.acronym ?? null, d.aliases ?? []) }]
+      ? [
+          {
+            id: d.id,
+            game: d.game,
+            lastAt: d.lastAt ?? null,
+            names: teamNames(d.name, d.acronym ?? null, d.aliases ?? []),
+          },
+        ]
       : [],
   )
 }
@@ -693,9 +703,9 @@ async function articleContext(
 }
 
 /**
- * The competitions and teams an esport article names: in its title and tags
- * first, the excerpt only when they name none (it often cites others: "after
- * the LCK final, Worlds…").
+ * The competitions, teams and players an esport article names anywhere: its
+ * title, tags, excerpt and text (2026-11-30, Alex: every name clickable,
+ * the old articles too). Lines are read apart.
  */
 export async function articleEsport(
   payload: Payload,
@@ -705,25 +715,17 @@ export async function articleEsport(
 ): Promise<{ leagues: Id[]; teams: Id[]; players: Id[] }> {
   if (a.category !== 'esport') return { leagues: [], teams: [], players: [] }
   const { game, tags } = await articleContext(payload, a, req)
-  const head = [a.title ?? '', ...tags].join('\n')
-  const pick = <T>(find: (text: string) => T[]) => {
-    const first = find(head)
-    return first.length ? first : find(a.excerpt ?? '')
-  }
-  const teams = pick((t) => detectTeams(t, names.teams, game)) as Id[]
-  // Players: anywhere in the title, tags and excerpt ("signs Siwoo, Sharvel and
-  // Cloud"); a plain-word nickname only with one of its teams named.
+  const text = [a.title ?? '', ...tags, a.excerpt ?? '', ...lexicalLines(a.content)].join('\n')
+  const teams = detectTeams(text, names.teams, game) as Id[]
+  // A plain-word nickname only with one of its teams named.
   const known = (Array.isArray(a.esportTeams) ? a.esportTeams : [])
     .map(idOf)
     .filter((x): x is Id => x != null)
   return {
-    leagues: pick((t) => detectLeagues(t, names.leagues, game)) as Id[],
+    leagues: detectLeagues(text, names.leagues, game) as Id[],
     teams,
     players: names.players?.length
-      ? (detectPlayers(`${head}\n${a.excerpt ?? ''}`, names.players, game, [
-          ...teams,
-          ...known,
-        ]) as Id[])
+      ? (detectPlayers(text, names.players, game, [...teams, ...known]) as Id[])
       : [],
   }
 }
@@ -746,7 +748,14 @@ export async function playerNamesList(
     depth: 0,
     pagination: false,
     overrideAccess: true,
-    select: { name: true, aliases: true, game: true, currentTeam: true, lastTeam: true },
+    select: {
+      name: true,
+      aliases: true,
+      game: true,
+      currentTeam: true,
+      lastTeam: true,
+      lastAt: true,
+    },
     req,
   } as never)
   return (
@@ -757,12 +766,14 @@ export async function playerNamesList(
       game?: EsportGame | null
       currentTeam?: Id | null
       lastTeam?: Id | null
+      lastAt?: string | null
     }>
   ).map((d) => ({
     id: d.id,
     game: d.game ?? null,
     names: [d.name, ...(d.aliases ?? [])],
     teams: [d.currentTeam, d.lastTeam].filter((x): x is Id => x != null),
+    lastAt: d.lastAt ?? null,
   }))
 }
 
@@ -776,7 +787,23 @@ export async function articleLeagues(
   return (await articleEsport(payload, a, { leagues: names, teams: [] }, req)).leagues
 }
 
-/** Tick the competitions, teams and players on the published esport articles that have none (history runs). */
+/** Ids in a relationship value (ids or populated docs). */
+const idsOf = (v: unknown): Id[] =>
+  (Array.isArray(v) ? v : []).map(idOf).filter((x): x is Id => x != null)
+
+/** `current` plus what's found, when that adds anything (null: nothing new). */
+export function union(current: unknown, found: Id[]): Id[] | null {
+  const ids = idsOf(current)
+  const have = new Set(ids.map(String))
+  const added = found.filter((id) => !have.has(String(id)))
+  return added.length ? [...ids, ...added] : null
+}
+
+/**
+ * Tick the competitions, teams and players the published esport articles
+ * name, added to what they have (an editor's picks stay). History runs and
+ * POST /api/esport/retag. Returns how many articles changed.
+ */
 export async function tagPublishedArticles(payload: Payload): Promise<number> {
   const names = {
     leagues: await leagueNames(payload),
@@ -786,7 +813,7 @@ export async function tagPublishedArticles(payload: Payload): Promise<number> {
   const { docs } = await payload.find({
     collection: 'articles',
     where: { and: [{ category: { equals: 'esport' } }, { status: { equals: 'published' } }] },
-    limit: 2000,
+    limit: 5000,
     depth: 0,
     pagination: false,
     overrideAccess: true,
@@ -800,12 +827,14 @@ export async function tagPublishedArticles(payload: Payload): Promise<number> {
       esportPlayers?: unknown[]
     }
   >) {
-    if (a.esportLeagues?.length && a.esportTeams?.length && a.esportPlayers?.length) continue
     const found = await articleEsport(payload, a, names)
     const data: Record<string, Id[]> = {}
-    if (!a.esportLeagues?.length && found.leagues.length) data.esportLeagues = found.leagues
-    if (!a.esportTeams?.length && found.teams.length) data.esportTeams = found.teams
-    if (!a.esportPlayers?.length && found.players.length) data.esportPlayers = found.players
+    const leagues = union(a.esportLeagues, found.leagues)
+    const teams = union(a.esportTeams, found.teams)
+    const players = union(a.esportPlayers, found.players)
+    if (leagues) data.esportLeagues = leagues
+    if (teams) data.esportTeams = teams
+    if (players) data.esportPlayers = players
     if (!Object.keys(data).length) continue
     await payload.update({
       collection: 'articles',
@@ -818,6 +847,21 @@ export async function tagPublishedArticles(payload: Payload): Promise<number> {
     n++
   }
   return n
+}
+
+/**
+ * POST /api/esport/retag (editors): tick again the competitions, teams and
+ * players of every published esport article (after a detection change).
+ * Runs after the answer; the count goes to the logs.
+ */
+export const esportRetagHandler = async (req: PayloadRequest): Promise<Response> => {
+  const { isEditorUser } = await import('../access/roles')
+  if (!isEditorUser(req.user)) return Response.json({ error: 'editors only' }, { status: 403 })
+  const payload = req.payload
+  void tagPublishedArticles(payload)
+    .then((n) => payload.logger.info({ msg: '[esport] retag done', articles: n }))
+    .catch((err) => payload.logger.warn({ msg: '[esport] retag failed', error: String(err) }))
+  return Response.json({ started: true }, { status: 202 })
 }
 
 /** A team's best tier and latest edition, from its lineups. */

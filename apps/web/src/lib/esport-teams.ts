@@ -155,6 +155,11 @@ export function teamNames(name: string, acronym: string | null, aliases: string[
   for (const n of [...out]) {
     if (n.replace(/[^\p{L}]/gu, '').length >= 4) out.add(n.toUpperCase())
     if (n === n.toLowerCase()) out.add(n.charAt(0).toUpperCase() + n.slice(1))
+    if (n === n.toUpperCase() && /\p{L}/u.test(n)) {
+      const lower = n.toLowerCase()
+      if (/\d/.test(n) && n.replace(/[^\p{L}]/gu, '').length >= 3) out.add(lower)
+      if (n.replace(/[^\p{L}]/gu, '').length >= 4) out.add(lower.charAt(0).toUpperCase() + lower.slice(1))
+    }
   }
   if (acronym && (acronym.length >= 3 || (acronym.length >= 2 && /\d/.test(acronym)))) out.add(acronym)
   return [...out].filter((n) => n.length >= 3 || /\d/.test(n))

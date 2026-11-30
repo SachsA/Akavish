@@ -8,22 +8,19 @@ const links: AutoLink[] = [
 ]
 
 describe('linkify', () => {
-  it('links the first mention of each, once', () => {
-    const used = new Set<string>()
-    expect(linkify('Team Spirit beat MOUZ at blast rivals; Spirit again', links, used)).toEqual([
+  it('links every mention, the longest name at a spot', () => {
+    expect(linkify('Team Spirit beat MOUZ at blast rivals; Spirit again', links)).toEqual([
       { text: 'Team Spirit', href: '/esport/teams/cs2-spirit' },
       { text: ' beat ' },
       { text: 'MOUZ', href: '/esport/teams/cs2-mouz' },
       { text: ' at ' },
       { text: 'blast rivals', href: '/esport/competitions/cs2-blast-rivals' },
-      { text: '; Spirit again' },
+      { text: '; ' },
+      { text: 'Spirit', href: '/esport/teams/cs2-spirit' },
+      { text: ' again' },
     ])
-    // Later paragraphs: already linked.
-    expect(linkify('MOUZ won', links, used)).toEqual([{ text: 'MOUZ won' }])
   })
   it('keeps case for teams and whole words only', () => {
-    const used = new Set<string>()
-    expect(linkify('the spirit of MOUZESPORTS', links, used)).toEqual([{ text: 'the spirit of MOUZESPORTS' }])
-    expect(used.size).toBe(0)
+    expect(linkify('the spirit of MOUZESPORTS', links)).toEqual([{ text: 'the spirit of MOUZESPORTS' }])
   })
 })

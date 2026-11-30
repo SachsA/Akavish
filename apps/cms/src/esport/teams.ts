@@ -168,6 +168,8 @@ export function teamStanding(
 
 export interface TeamNames {
   id: number | string
+  /** Its latest edition: two teams going by the same name, the more recent wins. */
+  lastAt?: string | null
   game: EsportGame
   /** Its name, acronym and aliases, as written ("MOUZ", "Team Vitality", "T1"). */
   names: string[]
@@ -186,10 +188,18 @@ export function teamNames(name: string, acronym: string | null, aliases: string[
   const out = new Set<string>([name, ...aliases])
   const short = name.replace(PREFIX, '').replace(SUFFIX, '').trim()
   if (short.length >= 3) out.add(short)
-  // Headlines shout names ("HEROIC", "FNATIC"); PandaScore may write one in lower case ("fnatic").
+  // Headlines shout names ("HEROIC", "FNATIC"); PandaScore may write one in
+  // lower case ("fnatic") or in capitals that articles don't ("1WIN" → "1win",
+  // "Heroic").
   for (const n of [...out]) {
     if (n.replace(/[^\p{L}]/gu, '').length >= 4) out.add(n.toUpperCase())
     if (n === n.toLowerCase()) out.add(n.charAt(0).toUpperCase() + n.slice(1))
+    if (n === n.toUpperCase() && /\p{L}/u.test(n)) {
+      const lower = n.toLowerCase()
+      if (/\d/.test(n) && n.replace(/[^\p{L}]/gu, '').length >= 3) out.add(lower)
+      if (n.replace(/[^\p{L}]/gu, '').length >= 4)
+        out.add(lower.charAt(0).toUpperCase() + lower.slice(1))
+    }
   }
   if (acronym && (acronym.length >= 3 || (acronym.length >= 2 && /\d/.test(acronym))))
     out.add(acronym)
@@ -229,7 +239,15 @@ export function detectTeams(
         o.name.length > h.name.length &&
         new RegExp(`(^|[^\\p{L}\\p{N}])${escape(h.name)}($|[^\\p{L}\\p{N}])`, 'u').test(o.name),
     )
-  return [...new Set(hits.filter((h) => !inLonger(h)).map((h) => h.id))]
+  // Two teams going by the same name ("1win": the old 1WIN, and THE ONE with
+  // "1win" as alias): only the more recent one.
+  const lastAt = new Map(teams.map((t) => [t.id, t.lastAt ?? '']))
+  const outdated = (h: { id: number | string; name: string }) =>
+    hits.some(
+      (o) =>
+        o.id !== h.id && o.name === h.name && (lastAt.get(o.id) ?? '') > (lastAt.get(h.id) ?? ''),
+    )
+  return [...new Set(hits.filter((h) => !inLonger(h) && !outdated(h)).map((h) => h.id))]
 }
 
 // ─── Players (2026-11-27, step 3) ────────────────────────────────────────────
@@ -243,14 +261,20 @@ export interface PlayerNames {
   names: string[]
   /** Its current and last teams (doc ids): a plain-word nickname counts only with one of them. */
   teams: Array<number | string>
+  /** Its latest lineup: two players with the same nickname, the more recent wins. */
+  lastAt?: string | null
 }
+
+/** A nickname that reads as a plain word ("frozen", "Spring", "Cloud"): letters, at most a first capital. */
+export const plainWord = (n: string): boolean => /^\p{Lu}?\p{Ll}+$/u.test(n)
 
 /**
  * The players a text names: nicknames as written, whole words. A nickname
- * that is a plain lower-case word ("frozen", "device") counts only when the
- * article is about one of the player's teams (`teams`, found first); one
- * with a capital or a digit ("ZywOo", "s1mple", "NiKo") on its own. With the
- * article's game, only that game's players. Pure.
+ * that reads as a plain word ("frozen", "Spring", "Cloud", "Zeus") counts only
+ * when the article names one of the player's teams too (`teams`, found
+ * first); one with capitals inside, a digit or all in capitals ("ZywOo",
+ * "s1mple", "NAF") on its own. With the article's game, only that game's
+ * players; two with the same nickname, the more recent. Pure.
  */
 export function detectPlayers(
   text: string,
@@ -260,17 +284,47 @@ export function detectPlayers(
 ): Array<number | string> {
   const lines = text.split('\n')
   const ours = new Set(teams.map(String))
-  const found: Array<number | string> = []
+  const best = new Map<string, PlayerNames>()
   for (const p of players) {
     if (game && p.game && p.game !== game) continue
-    const hit = p.names.some((n) => {
+    const hit = p.names.find((n) => {
       if (n.length < 3 && !/\d/.test(n)) return false
-      if (n === n.toLowerCase() && !/\d/.test(n) && !p.teams.some((t) => ours.has(String(t))))
-        return false
+      if (plainWord(n) && !p.teams.some((t) => ours.has(String(t)))) return false
       const re = new RegExp(`(^|[^\\p{L}\\p{N}])${escape(n)}($|[^\\p{L}\\p{N}])`, 'u')
       return lines.some((l) => re.test(l))
     })
-    if (hit) found.push(p.id)
+    if (!hit) continue
+    const old = best.get(hit)
+    if (!old || (p.lastAt ?? '') > (old.lastAt ?? '')) best.set(hit, p)
   }
-  return found
+  return [...new Set([...best.values()].map((p) => p.id))]
+}
+
+// ─── An article's text ───────────────────────────────────────────────────────
+
+type LexNode = { type?: string; text?: string; children?: LexNode[] }
+
+/** A Lexical document as lines of text: one per paragraph, heading, list item or quote. Pure. */
+export function lexicalLines(content: unknown): string[] {
+  const root = (content as { root?: LexNode } | null)?.root
+  if (!root) return []
+  const lines: string[] = []
+  const textOf = (n: LexNode): string =>
+    n.type === 'text'
+      ? (n.text ?? '')
+      : n.type === 'linebreak'
+        ? ' '
+        : (n.children ?? []).map(textOf).join('')
+  const walk = (n: LexNode) => {
+    if (['paragraph', 'heading', 'quote', 'listitem'].includes(n.type ?? '')) {
+      const own = (n.children ?? []).filter((c) => c.type !== 'list')
+      const line = own.map(textOf).join('').trim()
+      if (line) lines.push(line)
+      for (const c of n.children ?? []) if (c.type === 'list') walk(c)
+      return
+    }
+    for (const c of n.children ?? []) walk(c)
+  }
+  walk(root)
+  return lines
 }

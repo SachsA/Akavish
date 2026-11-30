@@ -12,6 +12,7 @@ import {
   leagueNames,
   playerNamesList,
   teamNamesList,
+  union,
 } from '../esport/competitions-sync'
 
 const FR_TEXT_FIELDS = ['title', 'excerpt', 'seoTitle', 'seoDescription'] as const
@@ -150,42 +151,44 @@ export const Articles: CollectionConfig = {
         return data
       },
 
-      // The esport competitions, teams and players it names (title and tags, else the
-      // excerpt), ticked when it's created and when it's first published, if
-      // none are yet: their pages list it (src/esport/competitions-sync.ts).
-      // An editor's choice stays; a history run ticks the older ones once.
+      // The esport competitions, teams and players it names anywhere (title,
+      // tags, excerpt, text): added to what it has when it's created, published
+      // or its text changes (an editor's picks stay; a wrong one is unticked by
+      // hand). Their pages list it, its text links them
+      // (src/esport/competitions-sync.ts). POST /api/esport/retag redoes all.
       async ({ data, originalDoc, operation, req }) => {
         if (req.context?.esportLeaguesOnly) return data
         const merged = { ...originalDoc, ...data }
         if (merged.category !== 'esport') return data
-        const empty = (k: 'esportLeagues' | 'esportTeams' | 'esportPlayers') => {
-          const v = k in data ? data[k] : originalDoc?.[k]
-          return !Array.isArray(v) || v.length === 0
-        }
-        const leagues = empty('esportLeagues')
-        const teams = empty('esportTeams')
-        const players = empty('esportPlayers')
-        if (!leagues && !teams && !players) return data
+        const changed = (k: string) =>
+          k in data && JSON.stringify(data[k] ?? null) !== JSON.stringify(originalDoc?.[k] ?? null)
         const publishing = merged.status === 'published' && originalDoc?.status !== 'published'
-        if (operation !== 'create' && !publishing) return data
+        if (
+          operation !== 'create' &&
+          !publishing &&
+          !['title', 'excerpt', 'content', 'tags', 'game'].some(changed)
+        )
+          return data
         try {
           const found = await articleEsport(
             req.payload,
             merged,
             {
-              leagues: leagues ? await leagueNames(req.payload, req) : [],
-              // Teams are read for the players too (a plain-word nickname needs its team named).
-              teams: teams || players ? await teamNamesList(req.payload, req) : [],
-              players: players ? await playerNamesList(req.payload, req) : [],
+              leagues: await leagueNames(req.payload, req),
+              teams: await teamNamesList(req.payload, req),
+              players: await playerNamesList(req.payload, req),
             },
             req,
           )
-          if (leagues && found.leagues.length) data.esportLeagues = found.leagues
-          if (teams && found.teams.length) data.esportTeams = found.teams
-          if (players && found.players.length) data.esportPlayers = found.players
+          const leagues = union(merged.esportLeagues, found.leagues)
+          const teams = union(merged.esportTeams, found.teams)
+          const players = union(merged.esportPlayers, found.players)
+          if (leagues) data.esportLeagues = leagues
+          if (teams) data.esportTeams = teams
+          if (players) data.esportPlayers = players
         } catch (err) {
           req.payload.logger.warn({
-            msg: '[esport] competitions and teams of an article',
+            msg: '[esport] competitions, teams and players of an article',
             error: String(err),
           })
         }

@@ -514,11 +514,14 @@ export async function fetchAllCompanies(): Promise<CompanyListItem[]> {
   }))
 }
 
-/** A console's or a studio's page, for the search and for the tags that stand for one. */
+/** A console's, studio's or esport page (team, player, competition), for the search and the tags. */
 export interface EntityLink {
-  kind: 'platform' | 'company'
+  kind: 'platform' | 'company' | 'team' | 'player' | 'competition'
   path: string
   name: string
+  /** Esport: a logo (teams, competitions) and what tells two apart ("CS2", "Vitality"). */
+  image?: string | null
+  detail?: string | null
 }
 
 /**
@@ -539,6 +542,72 @@ export async function fetchTagPages(): Promise<Map<string, EntityLink>> {
 }
 
 /** Consoles, then studios, the query names ("ps5", "rockstar"), for the search. */
+const GAME_SHORT: Record<string, string> = { cs2: 'CS2', valorant: 'Valorant', lol: 'LoL', r6: 'R6 Siege', rl: 'Rocket League' }
+
+/**
+ * Esport teams, players and competitions the query names (2026-11-30): name,
+ * acronym or alias containing every word, the most recent first, an exact
+ * name before the others. The ones that played in the last three years.
+ */
+export async function searchEsport(q: string, limit = 3): Promise<EntityLink[]> {
+  const query = q.trim()
+  if (query.length < 2) return []
+  const since = new Date(Date.now() - 3 * 365 * 86_400_000).toISOString().slice(0, 10)
+  const list = (collection: string, fields: string[], extra: Record<string, string>) => {
+    const qs = new URLSearchParams({ limit: '8', depth: '1', sort: '-lastAt', ...extra })
+    fields.forEach((f, i) => qs.set(`where[and][0][or][${i}][${f}][like]`, query))
+    qs.set('where[and][1][lastAt][greater_than]', since)
+    return cmsDocs(collection, qs, [TAGS.esport]).catch(() => [] as Array<Record<string, unknown>>)
+  }
+  const [teams, players, leagues] = await Promise.all([
+    list('esport-teams', ['name', 'acronym', 'aliases'], { 'select[slug]': 'true', 'select[name]': 'true', 'select[game]': 'true', 'select[logoUrl]': 'true', 'select[lastAt]': 'true' }),
+    list('esport-players', ['name', 'aliases'], {
+      'select[slug]': 'true',
+      'select[name]': 'true',
+      'select[game]': 'true',
+      'select[lastAt]': 'true',
+      'select[currentTeam]': 'true',
+      'select[lastTeam]': 'true',
+      'populate[esport-teams][name]': 'true',
+    }),
+    list('esport-leagues', ['name', 'aliases'], { 'select[slug]': 'true', 'select[name]': 'true', 'select[game]': 'true', 'select[logoUrl]': 'true', 'select[lastAt]': 'true' }),
+  ])
+  const exact = (n: unknown) => typeof n === 'string' && n.toLowerCase() === query.toLowerCase()
+  const teamName = (v: unknown) => (v && typeof v === 'object' ? ((v as { name?: string }).name ?? null) : null)
+  const hits: Array<EntityLink & { exact: boolean; at: string }> = [
+    ...teams.map((d) => ({
+      kind: 'team' as const,
+      path: `/esport/teams/${d.slug}`,
+      name: String(d.name),
+      image: (d.logoUrl as string) ?? null,
+      detail: GAME_SHORT[String(d.game)] ?? null,
+      exact: exact(d.name),
+      at: String(d.lastAt ?? ''),
+    })),
+    ...players.map((d) => ({
+      kind: 'player' as const,
+      path: `/esport/players/${d.slug}`,
+      name: String(d.name),
+      detail: [teamName(d.currentTeam) ?? teamName(d.lastTeam), GAME_SHORT[String(d.game)]].filter(Boolean).join(' · ') || null,
+      exact: exact(d.name),
+      at: String(d.lastAt ?? ''),
+    })),
+    ...leagues.map((d) => ({
+      kind: 'competition' as const,
+      path: `/esport/competitions/${d.slug}`,
+      name: String(d.name),
+      image: (d.logoUrl as string) ?? null,
+      detail: GAME_SHORT[String(d.game)] ?? null,
+      exact: exact(d.name),
+      at: String(d.lastAt ?? ''),
+    })),
+  ].filter((h) => h.path && !h.path.endsWith('/undefined'))
+  return hits
+    .sort((a, b) => Number(b.exact) - Number(a.exact) || b.at.localeCompare(a.at))
+    .slice(0, limit)
+    .map(({ exact: _e, at: _a, ...h }) => h)
+}
+
 export async function searchEntities(q: string, limit = 3): Promise<EntityLink[]> {
   const [platforms, companies] = await Promise.all([
     fetchAllPlatforms().catch(() => [] as PlatformEntity[]),
@@ -554,7 +623,9 @@ export async function searchEntities(q: string, limit = 3): Promise<EntityLink[]
     q,
     limit,
   ).map((c): EntityLink => ({ kind: 'company', path: `/company/${c.slug}`, name: c.name }))
-  return [...consoles, ...studios].slice(0, limit)
+  // Esport pages next (2026-11-30): "vitality", "zywoo", "worlds".
+  const esport = await searchEsport(q, limit).catch(() => [] as EntityLink[])
+  return [...consoles, ...studios, ...esport].slice(0, limit + 2)
 }
 
 export async function fetchCompanyBySlug(slug: string): Promise<CompanyEntity | null> {
@@ -1208,6 +1279,20 @@ export async function fetchEsportPlayerSlugs(): Promise<Array<{ slug: string; la
   return (await cmsDocs('esport-players', qs, [TAGS.esport], CACHE.details)).flatMap((d) =>
     typeof d.slug === 'string' ? [{ slug: d.slug, lastAt: typeof d.lastAt === 'string' ? d.lastAt : null }] : []
   )
+}
+
+/**
+ * The current slug of a team or player page asked for by an old one: a slug
+ * with the PandaScore id appended ("cs2-vitality-3455", given by mistake on
+ * 2026-11-27 and repaired) → "cs2-vitality". Null when there's none.
+ */
+export async function fetchMovedSlug(collection: 'esport-teams' | 'esport-players', slug: string): Promise<string | null> {
+  const m = slug.match(/-(\d+)$/)
+  if (!m) return null
+  const qs = new URLSearchParams({ 'where[pandaId][equals]': m[1], limit: '1', depth: '0', 'select[slug]': 'true' })
+  const doc = (await cmsDocs(collection, qs, [TAGS.esport]))[0]
+  // Only that same page without the id: "zywoo-999" isn't player 999's.
+  return doc?.slug === slug.slice(0, -m[0].length) ? (doc.slug as string) : null
 }
 
 /** PandaScore team id → its page's slug, for these teams (links on the match lists). */

@@ -26,9 +26,12 @@ export interface GameHit {
 
 /** A console's or a studio's page the query names ("ps5", "rockstar"). */
 export interface EntityHit {
-  kind: 'platform' | 'company'
+  kind: 'platform' | 'company' | 'team' | 'player' | 'competition'
   path: string
   name: string
+  /** Esport: a logo, and what tells two apart ("CS2", "Vitality · CS2"). */
+  image?: string | null
+  detail?: string | null
 }
 
 /** What /api/search returns. `facets` and `games` only when asked for. */
