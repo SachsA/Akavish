@@ -8,14 +8,18 @@ import type { Metadata } from 'next'
 import Link from '@/components/LocaleLink'
 import { ArticleCard } from '@/components/ArticleCard'
 import { EsportNav } from '@/components/EsportNav'
+import { EntityNav, EsportCrumbs } from '@/components/esport/EntityNav'
+import { EsportFollowButton } from '@/components/esport/EsportFollowButton'
 import { EsportGameFilter } from '@/components/EsportGameFilter'
 import { JsonLd } from '@/components/JsonLd'
 import { ContentUnavailable } from '@/components/StatusMessage'
 import { DateRange } from '@/components/esport/DateRange'
 import { ChampionReveal } from '@/components/esport/ChampionReveal'
 import { ESPORT_GAME_LABEL, type EsportGame } from '@/lib/esport'
+import type { Lineup } from '@/lib/esport-teams'
 import {
   countryName,
+  editionHref,
   editionStatus,
   editionTitle,
   formatPrize,
@@ -33,6 +37,7 @@ import {
   fetchEsportCompetitions,
   fetchEsportEditionsAround,
   fetchEsportStages,
+  fetchPlayerPages,
   fetchStagePages,
 } from '@/lib/payload'
 import { breadcrumbList } from '@/lib/structured-data'
@@ -83,6 +88,7 @@ function EditionCard({ e, pages, locale }: { e: Edition; pages: Set<string>; loc
   const t = getMessages()
   const c = e.competition
   const title = c ? editionTitle(c.name, e.name) : e.name
+  const href = editionHref(e)
   const prize = formatPrize(e.prizePool, locale)
   const where = countryName(e.country, locale)
   return (
@@ -91,8 +97,8 @@ function EditionCard({ e, pages, locale }: { e: Edition; pages: Set<string>; loc
         <Logo src={c?.logo ?? null} size={36} />
         <div className="min-w-0 flex-1">
           <h3 className="font-bold leading-snug text-white">
-            {c ? (
-              <Link href={`/esport/competitions/${c.slug}`} className="hover:text-emerald-400">
+            {href ? (
+              <Link href={href} className="hover:text-emerald-400">
                 {title}
               </Link>
             ) : (
@@ -152,7 +158,7 @@ function SectionTitle({ id, children }: { id: string; children: React.ReactNode 
   return (
     <h2
       id={id}
-      className="mb-4 pb-2 border-b border-zinc-800 text-sm font-semibold uppercase tracking-wider text-zinc-400"
+      className="mb-4 pb-2 scroll-mt-20 border-b border-zinc-800 text-sm font-semibold uppercase tracking-wider text-zinc-400"
     >
       {children}
     </h2>
@@ -302,7 +308,15 @@ function PalmaresTable({ rows, locale }: { rows: Edition[]; locale: string }) {
         <tbody className="divide-y divide-zinc-800">
           {rows.map((e) => (
             <tr key={e.id}>
-              <td className="py-2.5 pr-3 font-semibold text-white">{e.name}</td>
+              <td className="py-2.5 pr-3 font-semibold text-white">
+                {e.path ? (
+                  <Link href={`/esport/competitions/${e.path}`} className="hover:text-emerald-400">
+                    {e.name}
+                  </Link>
+                ) : (
+                  e.name
+                )}
+              </td>
               <td className="py-2.5 pr-3 text-zinc-400">
                 <DateRange start={e.beginAt} end={e.endAt} />
               </td>
@@ -345,8 +359,29 @@ export async function CompetitionView({
     ),
     fetchArticles({ competitionId: c.id, limit: 8 }).catch(() => null),
   ])
+  // The bar: this competition's own sections (not the whole game's tabs).
+  const tabs = [
+    ...(live.length
+      ? [
+          {
+            id: 'c-live',
+            label: live.some((e) => editionStatus(e, now) === 'running') ? t.esport.compCurrent : t.esport.compNext,
+          },
+        ]
+      : []),
+    ...(main.length ? [{ id: 'c-palmares', label: t.esport.palmares }] : []),
+    { id: 'c-news', label: t.esport.compNews },
+  ]
   return (
     <div className="max-w-5xl mx-auto px-4 py-12">
+      <EsportCrumbs
+        crumbs={[
+          { name: t.categories.esport.label, href: '/esport' },
+          { name: ESPORT_GAME_LABEL[c.game], href: `/esport/${c.game}` },
+          { name: t.esport.competitions, href: `/esport/competitions/${c.game}` },
+          { name: c.name },
+        ]}
+      />
       <JsonLd
         data={breadcrumbList(
           [
@@ -368,7 +403,7 @@ export async function CompetitionView({
           </p>
         </div>
       </header>
-      <EsportNav active="competitions" game={c.game} />
+      <EntityNav tabs={tabs} />
 
       {live.length > 0 && (
         <section aria-labelledby="c-live" className="mb-10">
@@ -413,6 +448,238 @@ export async function CompetitionView({
         )}
       </section>
       <p className="mt-10 text-xs text-zinc-400">{t.esport.compSource}</p>
+    </div>
+  )
+}
+
+// ─── One edition (2026-11-30) ────────────────────────────────────────────────
+// /esport/competitions/<competition>/<edition> ("cs2-iem/cologne-2026"): its
+// dates, place, prize pool and winner, its stages (each to its bracket), the
+// teams with the lineup they registered, its news (articles ticked with it by
+// the CMS). What a precise edition named anywhere links to (Alex: "si tu
+// parles d'un precis, si on clique ça redirige vers le precis").
+
+type EditionFound = { competition: Competition; edition: Edition; lineups: Lineup[] }
+
+export async function editionMetadata(rawLocale: string, found: EditionFound | null): Promise<Metadata> {
+  const locale = setRequestLocale(rawLocale)
+  const t = getMessages()
+  if (!found || !found.edition.path) return { title: t.meta.notFound }
+  const { competition: c, edition: e } = found
+  const title = editionTitle(c.name, e.name)
+  return {
+    title: `${title} (${ESPORT_GAME_LABEL[c.game]})`,
+    description: t.esport.editionBlurb(title, ESPORT_GAME_LABEL[c.game]),
+    alternates: alternates(locale, `/esport/competitions/${e.path}`),
+  }
+}
+
+export async function EditionView({ rawLocale, found }: { rawLocale: string; found: EditionFound }) {
+  const locale = setRequestLocale(rawLocale)
+  const t = getMessages()
+  const { competition: c, edition: e } = found
+  const title = editionTitle(c.name, e.name)
+  const status = editionStatus(e)
+  const prize = formatPrize(e.prizePool, locale)
+  const where = countryName(e.country, locale)
+  const stages = [...e.stages].sort((a, b) => (a.beginAt ?? '').localeCompare(b.beginAt ?? ''))
+  // By name: never the winner first, it's only in the header behind anti-spoil.
+  const lineups = [...found.lineups].filter((l) => l.team).sort((a, b) => a.team!.name.localeCompare(b.team!.name))
+  const [pages, playerPages, news] = await Promise.all([
+    fetchStagePages(stages.flatMap((s) => (s.slug ? [s.slug] : []))).catch(() => new Set<string>()),
+    fetchPlayerPages(lineups.flatMap((l) => l.players.map((p) => p.pandaId))).catch(
+      () => ({}) as Record<number, string>
+    ),
+    fetchArticles({ editionId: e.id, limit: 8 }).catch(() => null),
+  ])
+  const tabs = [
+    ...(stages.length ? [{ id: 'e-stages', label: t.esport.stages }] : []),
+    { id: 'e-teams', label: t.esport.teamsTab },
+    { id: 'e-news', label: t.esport.compNews },
+  ]
+  return (
+    <div className="max-w-5xl mx-auto px-4 py-12">
+      <JsonLd
+        data={[
+          breadcrumbList(
+            [
+              { name: t.categories.esport.label, path: '/esport' },
+              { name: t.esport.competitionsTitle, path: '/esport/competitions' },
+              { name: c.name, path: `/esport/competitions/${c.slug}` },
+              { name: title, path: `/esport/competitions/${e.path}` },
+            ],
+            locale
+          ),
+          {
+            '@context': 'https://schema.org',
+            '@type': 'SportsEvent',
+            name: title,
+            sport: ESPORT_GAME_LABEL[c.game],
+            ...(e.beginAt ? { startDate: e.beginAt } : {}),
+            ...(e.endAt ? { endDate: e.endAt } : {}),
+            eventAttendanceMode: e.country
+              ? 'https://schema.org/OfflineEventAttendanceMode'
+              : 'https://schema.org/OnlineEventAttendanceMode',
+            ...(lineups.length
+              ? { competitor: lineups.map((l) => ({ '@type': 'SportsTeam', name: l.team!.name })) }
+              : {}),
+          },
+        ]}
+      />
+      <EsportCrumbs
+        crumbs={[
+          { name: t.categories.esport.label, href: '/esport' },
+          { name: ESPORT_GAME_LABEL[c.game], href: `/esport/${c.game}` },
+          { name: t.esport.competitions, href: `/esport/competitions/${c.game}` },
+          { name: c.name, href: `/esport/competitions/${c.slug}` },
+          { name: e.name || title },
+        ]}
+      />
+      <header className="mb-10 flex items-start gap-4">
+        <Logo src={c.logo} size={64} />
+        <div className="min-w-0">
+          <Link
+            href={`/esport/competitions/${c.slug}`}
+            className="mb-1 inline-block text-sm font-semibold text-emerald-400 hover:text-emerald-300"
+          >
+            ← {t.esport.editionOf(c.name)}
+          </Link>
+          <h1 className="text-3xl sm:text-4xl font-black tracking-tight text-white">{title}</h1>
+          <p className="mt-2 flex flex-wrap items-center gap-2 text-sm text-zinc-400">
+            <GameBadge game={c.game} />
+            <TierBadge tier={e.tier} />
+            {status !== 'past' && (
+              <span className={status === 'running' ? 'font-semibold text-emerald-400' : 'text-zinc-300'}>
+                {status === 'running' ? t.esport.editionNow : t.esport.editionSoon}
+              </span>
+            )}
+            <DateRange start={e.beginAt} end={e.endAt} />
+            <span>· {where ?? t.esport.online}</span>
+            {prize && <span>· {prize}</span>}
+          </p>
+          {e.winner && status === 'past' && (
+            <p className="mt-3 flex items-center gap-2 text-sm text-zinc-400">
+              <span className="text-xs uppercase tracking-wide">{t.esport.winner}</span>
+              <Champion team={e.winner} game={e.game} />
+            </p>
+          )}
+          {status !== 'past' && (
+            <div className="mt-4">
+              <EsportFollowButton
+                look="button"
+                follow={{
+                  kind: 'event',
+                  pandaId: e.pandaId,
+                  game: e.game,
+                  label: title,
+                  acronym: null,
+                  logo: c.logo,
+                  slug: stages.find((s) => s.slug && pages.has(s.slug))?.slug ?? null,
+                  at: e.beginAt,
+                }}
+              />
+            </div>
+          )}
+        </div>
+      </header>
+      <EntityNav tabs={tabs} />
+
+      {stages.length > 0 && (
+        <section aria-labelledby="e-stages" className="mb-10">
+          <SectionTitle id="e-stages">{t.esport.stages}</SectionTitle>
+          <ul className="grid gap-3 sm:grid-cols-2">
+            {stages.map((s) => {
+              const inner = (
+                <>
+                  <span className="block truncate font-semibold text-white">{s.name}</span>
+                  <span className="mt-1 flex flex-wrap items-center gap-2 text-xs text-zinc-400">
+                    <TierBadge tier={s.tier} />
+                    <DateRange start={s.beginAt} end={s.endAt} />
+                  </span>
+                </>
+              )
+              return (
+                <li key={s.pandaId}>
+                  {s.slug && pages.has(s.slug) ? (
+                    <Link
+                      href={`/esport/tournaments/${s.slug}`}
+                      className="block rounded-lg border border-zinc-800 bg-zinc-900/50 px-4 py-3 hover:border-emerald-600"
+                    >
+                      {inner}
+                    </Link>
+                  ) : (
+                    <div className="rounded-lg border border-zinc-800 px-4 py-3">{inner}</div>
+                  )}
+                </li>
+              )
+            })}
+          </ul>
+        </section>
+      )}
+
+      <section aria-labelledby="e-teams" className="mb-10">
+        <SectionTitle id="e-teams">{t.esport.editionTeams(lineups.length)}</SectionTitle>
+        {lineups.length > 0 ? (
+          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {lineups.map((l) => {
+              const team = l.team!
+              const name = team.slug ? (
+                <Link
+                  href={`/esport/teams/${team.slug}`}
+                  className="truncate font-bold text-white hover:text-emerald-400"
+                >
+                  {team.name}
+                </Link>
+              ) : (
+                <span className="truncate font-bold text-white">{team.name}</span>
+              )
+              return (
+                <li
+                  key={team.pandaId ?? team.name}
+                  className="rounded-lg border border-zinc-800 bg-zinc-900/50 px-4 py-3"
+                >
+                  <span className="flex items-center gap-2">
+                    <Logo src={team.logo} size={24} />
+                    {name}
+                  </span>
+                  {l.players.length > 0 && (
+                    <p className="mt-2 text-xs text-zinc-400">
+                      {l.players.map((p, i) => (
+                        <span key={p.pandaId}>
+                          {i > 0 && ', '}
+                          {playerPages[p.pandaId] ? (
+                            <Link href={`/esport/players/${playerPages[p.pandaId]}`} className="hover:text-white">
+                              {p.name}
+                            </Link>
+                          ) : (
+                            p.name
+                          )}
+                        </span>
+                      ))}
+                    </p>
+                  )}
+                </li>
+              )
+            })}
+          </ul>
+        ) : (
+          <p className="text-zinc-400">{t.esport.editionNoTeams}</p>
+        )}
+      </section>
+
+      <section aria-labelledby="e-news" className="mb-10">
+        <SectionTitle id="e-news">{t.esport.compNews}</SectionTitle>
+        {news && news.data.length > 0 ? (
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {news.data.map((a) => (
+              <ArticleCard key={a.id} article={a} />
+            ))}
+          </div>
+        ) : (
+          <p className="text-zinc-400">{t.esport.editionNoNews}</p>
+        )}
+      </section>
+      <p className="mt-10 text-xs text-zinc-400">{t.esport.teamSource}</p>
     </div>
   )
 }

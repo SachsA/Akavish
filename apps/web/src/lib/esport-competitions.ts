@@ -51,7 +51,13 @@ export interface Edition {
   stages: EditionStage[]
   /** Its competition, when read with it (the lists). */
   competition: CompetitionRef | null
+  /** Its page under /esport/competitions/ ("cs2-iem/cologne-2026"), once the sync gave it one. */
+  path?: string | null
 }
+
+/** An edition's page, else its competition's, else none. */
+export const editionHref = (e: Pick<Edition, 'path' | 'competition'>): string | null =>
+  e.path ? `/esport/competitions/${e.path}` : e.competition ? `/esport/competitions/${e.competition.slug}` : null
 
 export interface Competition extends CompetitionRef {
   id: string
@@ -142,6 +148,7 @@ export function editionOf(doc: Record<string, unknown>): Edition | null {
     country: str(doc.country),
     stages,
     competition: refOf(doc.league),
+    path: str(doc.path),
   }
 }
 

@@ -706,6 +706,23 @@ of it is on: on 2026-11-27 two history runs at once gave the 345 teams
 already stored a slug with their id appended; a history run puts the plain
 one back (`repairTeamSlugs`).
 
+**Edition pages** (2026-11-30): each **Esport series** (an edition) gets
+`editionSlug` (its name slugified, its PandaScore id appended when two of the
+competition share it), `path` (`<competition slug>/<editionSlug>`, the web's
+`/esport/competitions/<path>`) and `linkNames`, the names an article writes it
+by (`editionLinks` in `src/esport/competitions.ts`, pure, tested): its dated
+names ("IEM Cologne Major 2026", "IEM Cologne 2026" for "Cologne Major 2026",
+"CS2 Worlds 2026"-style when the edition is just a year), and the yearless
+ones ("IEM Cologne") only for the latest edition begun (one starting more than
+a month ahead doesn't take them); a dated name two editions share (VCT Masters
+London and Santiago, 2026) goes to neither. `refreshLeague` keeps them up to
+date; a run that finds an edition without its slug refreshes every
+competition. Articles get **Esport editions** (`esportSeries`), found in the
+whole text with the rest (`detectLeagues(..., { yearless: true })`: a yearless
+name doesn't count when a year follows it), on create, publish, text changes
+and `POST /api/esport/retag`. Migration `20261130_111608_esport_editions`
+(additive).
+
 **Morning recap** (`src/esport/recap.ts`, called by the scout's run): from
 8 am Paris, once a day (`lastEsportRecap`), yesterday's finished matches in
 *Scout settings → Esport recap: tournament tiers* (S and A by default, S, A

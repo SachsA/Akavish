@@ -7,13 +7,14 @@ import type { Metadata } from 'next'
 import Link from '@/components/LocaleLink'
 import { ArticleCard } from '@/components/ArticleCard'
 import { DateText } from '@/components/DateText'
-import { EsportNav } from '@/components/EsportNav'
+import { EditionLink } from '@/components/esport/EditionLink'
+import { EntityNav, EsportCrumbs } from '@/components/esport/EntityNav'
 import { JsonLd } from '@/components/JsonLd'
 import { DateRange } from '@/components/esport/DateRange'
 import { ChampionReveal } from '@/components/esport/ChampionReveal'
 import { TeamMatches } from '@/components/esport/TeamMatches'
 import { ESPORT_GAME_LABEL, type EsportRow } from '@/lib/esport'
-import { countryName, editionStatus, editionTitle, type CompetitionTeam, type Edition } from '@/lib/esport-competitions'
+import { countryName, editionStatus, type CompetitionTeam } from '@/lib/esport-competitions'
 import { career, playerTitles, teamNow, type Player } from '@/lib/esport-players'
 import type { Lineup } from '@/lib/esport-teams'
 import { alternates } from '@/lib/i18n/metadata'
@@ -43,7 +44,7 @@ function SectionTitle({ id, children }: { id: string; children: React.ReactNode 
   return (
     <h2
       id={id}
-      className="mb-4 pb-2 border-b border-zinc-800 text-sm font-semibold uppercase tracking-wider text-zinc-400"
+      className="mb-4 pb-2 scroll-mt-20 border-b border-zinc-800 text-sm font-semibold uppercase tracking-wider text-zinc-400"
     >
       {children}
     </h2>
@@ -61,18 +62,6 @@ function TeamLink({ team }: { team: CompetitionTeam }) {
       <Logo src={team.logo} size={20} />
       {team.name}
     </span>
-  )
-}
-
-function EditionLink({ e }: { e: Edition }) {
-  const c = e.competition
-  const title = c ? editionTitle(c.name, e.name) : e.name
-  return c ? (
-    <Link href={`/esport/competitions/${c.slug}`} className="font-semibold text-white hover:text-emerald-400">
-      {title}
-    </Link>
-  ) : (
-    <span className="font-semibold text-white">{title}</span>
   )
 }
 
@@ -129,13 +118,34 @@ export async function PlayerView({
   ])
   const realName = [p.firstName, p.lastName].filter(Boolean).join(' ')
   const where = countryName(p.nationality, locale)
+  // The bar: this player's own sections, the ones shown, in page order (not the whole game's tabs).
+  const tabs = [
+    team &&
+      (next.length > 0 || last.length > 0) && {
+        id: next.length ? 'p-next' : 'p-last',
+        label: t.esport.matchesTab,
+      },
+    stints.length > 0 && { id: 'p-career', label: t.esport.career },
+    titles.length > 0 && { id: 'p-titles', label: t.esport.titles },
+    played.length > 0 && { id: 'p-played', label: t.esport.competitions },
+    { id: 'p-news', label: t.esport.compNews },
+  ].filter((x): x is { id: string; label: string } => !!x)
   return (
     <div className="max-w-5xl mx-auto px-4 py-12">
+      <EsportCrumbs
+        crumbs={[
+          { name: t.categories.esport.label, href: '/esport' },
+          ...(p.game ? [{ name: ESPORT_GAME_LABEL[p.game], href: `/esport/${p.game}` }] : []),
+          ...(team ? [{ name: team.name, href: team.slug ? `/esport/teams/${team.slug}` : undefined }] : []),
+          { name: p.name },
+        ]}
+      />
       <JsonLd
         data={[
           breadcrumbList(
             [
               { name: t.categories.esport.label, path: '/esport' },
+              ...(p.game ? [{ name: ESPORT_GAME_LABEL[p.game], path: `/esport/${p.game}` }] : []),
               ...(team?.slug ? [{ name: team.name, path: `/esport/teams/${team.slug}` }] : []),
               { name: p.name, path: `/esport/players/${p.slug}` },
             ],
@@ -167,7 +177,7 @@ export async function PlayerView({
           {team ? <TeamLink team={team} /> : <span className="text-zinc-300">{t.esport.noTeam}</span>}
         </p>
       </header>
-      <EsportNav active="competitions" game={p.game} />
+      <EntityNav tabs={tabs} />
 
       {team && next.length > 0 && (
         <section aria-labelledby="p-next" className="mb-10">

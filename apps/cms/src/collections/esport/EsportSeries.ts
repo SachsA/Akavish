@@ -18,6 +18,8 @@ export const EsportSeries: CollectionConfig = {
     description: 'From PandaScore, every hour. Read-only: fixes are lost at the next sync.',
   },
   access: { read: () => true, create: () => false, update: editors, delete: editors },
+  // What an article or a lineup shows of an edition: its page and the names that link to it.
+  defaultPopulate: { pandaId: true, name: true, game: true, path: true, linkNames: true },
   fields: [
     {
       name: 'pandaId',
@@ -38,6 +40,31 @@ export const EsportSeries: CollectionConfig = {
     { name: 'name', type: 'text', required: true },
     { name: 'year', type: 'number' },
     { name: 'slug', type: 'text', admin: { readOnly: true } },
+    {
+      // Its page (2026-11-30): /esport/competitions/<competition>/<editionSlug>.
+      name: 'editionSlug',
+      type: 'text',
+      index: true,
+      admin: { readOnly: true },
+    },
+    {
+      name: 'path',
+      type: 'text',
+      index: true,
+      admin: {
+        readOnly: true,
+        description: '<competition slug>/<edition slug>, the page under /esport/competitions/.',
+      },
+    },
+    {
+      name: 'linkNames',
+      type: 'json',
+      admin: {
+        readOnly: true,
+        description:
+          'The names that point at this edition in articles ("IEM Cologne 2026", and "IEM Cologne" for the latest one).',
+      },
+    },
     { name: 'beginAt', type: 'date', index: true },
     { name: 'endAt', type: 'date', index: true },
     {

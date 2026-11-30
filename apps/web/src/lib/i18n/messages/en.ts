@@ -340,6 +340,18 @@ export const en = {
     lossShort: 'L',
     backTo: (name: string) => `${name}: every edition`,
     compSource: 'Data: PandaScore (tier S, A and B competitions). An edition shows about a week before it starts.',
+    crumbs: 'Where you are',
+    onThisPage: 'On this page',
+    matchesTab: 'Matches',
+    teamsTab: 'Teams',
+    editionBlurb: (title: string, game: string) =>
+      `${title} (${game}): dates, stages and brackets, the teams and their lineups, the winner and the news.`,
+    editionTeams: (n: number) => `Teams (${n})`,
+    editionNoTeams: "The teams aren't in yet: they come about a week before it starts.",
+    editionNoNews: 'No article about this edition yet.',
+    editionOf: (name: string) => `Every edition of ${name}`,
+    editionSoon: 'Coming',
+    editionNow: 'On now',
   },
   tag: {
     notFound: 'Tag not found',

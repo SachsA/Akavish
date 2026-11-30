@@ -83,7 +83,11 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   }
 }
 
-/** Its players, teams and competitions, linked wherever the text names them (lib/autolink.ts). */
+/**
+ * Its players, teams, competitions and precise editions, linked wherever the
+ * text names them (lib/autolink.ts): "IEM" → every IEM, "IEM Cologne 2026" →
+ * that edition (the longest name wins at a spot).
+ */
 function esportLinks(article: Article): AutoLink[] {
   return [
     ...(article.players ?? []).map((p) => ({
@@ -100,6 +104,12 @@ function esportLinks(article: Article): AutoLink[] {
       href: `/esport/competitions/${c.slug}`,
       names: [c.name, ...(c.aliases ?? [])],
       caseSensitive: false,
+    })),
+    ...(article.editions ?? []).map((e) => ({
+      href: `/esport/competitions/${e.path}`,
+      names: e.names,
+      caseSensitive: false,
+      yearless: true,
     })),
   ]
 }
@@ -308,7 +318,11 @@ export default async function ArticlePage({ params }: Params) {
           </p>
         )}
 
-        {(article.tags.length > 0 || (article.competitions?.length ?? 0) > 0 || (article.teams?.length ?? 0) > 0 || (article.players?.length ?? 0) > 0) && (
+        {(article.tags.length > 0 ||
+          (article.competitions?.length ?? 0) > 0 ||
+          (article.editions?.length ?? 0) > 0 ||
+          (article.teams?.length ?? 0) > 0 ||
+          (article.players?.length ?? 0) > 0) && (
           <div className="flex flex-wrap gap-2 mt-10 pt-6 border-t border-zinc-800">
             {/* Its esport competitions and teams (ticked by the CMS): their pages. */}
             {/* A recap names dozens of players: the first 12 as chips, all linked in the text. */}
@@ -328,6 +342,15 @@ export default async function ArticlePage({ params }: Params) {
                 className="px-3 py-1 rounded-full border border-emerald-700/70 text-xs font-semibold text-zinc-100 hover:text-emerald-400 hover:border-emerald-500 transition-colors"
               >
                 {c.name}
+              </Link>
+            ))}
+            {(article.editions ?? []).map((e) => (
+              <Link
+                key={`e-${e.path}`}
+                href={`/esport/competitions/${e.path}`}
+                className="px-3 py-1 rounded-full border border-emerald-700/70 text-xs font-semibold text-zinc-100 hover:text-emerald-400 hover:border-emerald-500 transition-colors"
+              >
+                {e.name}
               </Link>
             ))}
             {(article.competitions ?? []).map((c) => (

@@ -338,6 +338,18 @@ export const fr: Messages = {
     lossShort: 'D',
     backTo: (name: string) => `${name} : toutes les éditions`,
     compSource: 'Données : PandaScore (compétitions de niveau S, A et B). Une édition apparaît environ une semaine avant son début.',
+    crumbs: 'Vous êtes ici',
+    onThisPage: 'Sur cette page',
+    matchesTab: 'Matchs',
+    teamsTab: 'Équipes',
+    editionBlurb: (title: string, game: string) =>
+      `${title} (${game}) : dates, phases et tableaux, les équipes et leurs lineups, le vainqueur et les actus.`,
+    editionTeams: (n: number) => `Équipes (${n})`,
+    editionNoTeams: 'Les équipes ne sont pas encore connues : elles arrivent environ une semaine avant le début.',
+    editionNoNews: 'Aucun article sur cette édition pour le moment.',
+    editionOf: (name: string) => `Toutes les éditions de ${name}`,
+    editionSoon: 'À venir',
+    editionNow: 'En cours',
   },
   tag: {
     notFound: 'Tag introuvable',

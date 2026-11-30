@@ -82,6 +82,7 @@ export interface PayloadArticle {
   esportPlayers?: Array<
     { slug?: string | null; name?: string | null; aliases?: string[] | null } | number | string
   > | null
+  esportSeries?: Array<{ path?: string | null; linkNames?: unknown } | number | string> | null
   esportTeams?: Array<
     | { slug?: string | null; name?: string | null; acronym?: string | null; aliases?: string[] | null }
     | number
@@ -200,6 +201,15 @@ export function mapArticle(doc: PayloadArticle, cmsUrl: string): Article {
             ? [{ slug: l.slug, name: l.name, aliases: l.aliases ?? [] }]
             : [],
         )
+      : [],
+    editions: Array.isArray(doc.esportSeries)
+      ? doc.esportSeries.flatMap((s) => {
+          if (!s || typeof s !== 'object' || !s.path) return []
+          const names = Array.isArray(s.linkNames)
+            ? s.linkNames.filter((n): n is string => typeof n === 'string' && n.length > 0)
+            : []
+          return names.length ? [{ path: s.path, name: names[0], names }] : []
+        })
       : [],
     players: Array.isArray(doc.esportPlayers)
       ? doc.esportPlayers.flatMap((t) =>

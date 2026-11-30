@@ -23,4 +23,30 @@ describe('linkify', () => {
   it('keeps case for teams and whole words only', () => {
     expect(linkify('the spirit of MOUZESPORTS', links)).toEqual([{ text: 'the spirit of MOUZESPORTS' }])
   })
+  it('a precise edition wins over its competition; a yearless name skips a dated mention', () => {
+    const ed: AutoLink[] = [
+      { href: '/esport/competitions/cs2-iem', names: ['IEM'], caseSensitive: false },
+      {
+        href: '/esport/competitions/cs2-iem/cologne-2026',
+        names: ['IEM Cologne 2026'],
+        caseSensitive: false,
+        yearless: true,
+      },
+      {
+        href: '/esport/competitions/cs2-iem/cologne-2025',
+        names: ['IEM Cologne 2025', 'IEM Cologne'],
+        caseSensitive: false,
+        yearless: true,
+      },
+    ]
+    expect(linkify('IEM Cologne 2026, IEM Cologne and IEM Cologne 2024 at IEM', ed)).toEqual([
+      { text: 'IEM Cologne 2026', href: '/esport/competitions/cs2-iem/cologne-2026' },
+      { text: ', ' },
+      { text: 'IEM Cologne', href: '/esport/competitions/cs2-iem/cologne-2025' },
+      { text: ' and ' },
+      { text: 'IEM', href: '/esport/competitions/cs2-iem' },
+      { text: ' Cologne 2024 at ' },
+      { text: 'IEM', href: '/esport/competitions/cs2-iem' },
+    ])
+  })
 })

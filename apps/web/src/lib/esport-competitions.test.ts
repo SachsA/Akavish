@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   competitionOf,
   countryName,
+  editionHref,
   editionOf,
   editionStatus,
   editionTitle,
@@ -66,6 +67,15 @@ describe('competitionOf / editionOf', () => {
     expect(e?.winner?.name).toBe('Bilibili Gaming')
     expect(e?.stages.map((s) => s.slug)).toEqual(['lol-worlds-2026-playoffs'])
     expect(e?.competition).toEqual({ slug: 'lol-worlds', name: 'Worlds', game: 'lol', logo: null })
+    expect(e?.path).toBeNull()
+    // No page yet: its competition's.
+    expect(editionHref(e!)).toBe('/esport/competitions/lol-worlds')
+  })
+  it('links an edition to its own page once it has one', () => {
+    expect(editionHref({ path: 'cs2-iem/cologne-2026', competition: null })).toBe(
+      '/esport/competitions/cs2-iem/cologne-2026'
+    )
+    expect(editionHref({ path: null, competition: null })).toBeNull()
   })
 })
 

@@ -9,6 +9,8 @@ export interface AutoLink {
   names: string[]
   /** Teams and players: as written ("Spirit", not "spirit"); competitions: any case. */
   caseSensitive: boolean
+  /** Editions: a name without a year isn't this one when a year follows ("IEM Cologne 2026"). */
+  yearless?: boolean
 }
 
 export type Segment = { text: string; href?: string }
@@ -18,13 +20,16 @@ const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 /** Cut a text into plain and linked pieces: every mention (whole words; the longest name wins at a spot). */
 export function linkify(text: string, links: AutoLink[]): Segment[] {
   const res = links.flatMap((l) =>
-    l.names
-      .filter(Boolean)
-      .map((name) => ({
-        href: l.href,
-        name,
-        re: new RegExp(`(^|[^\\p{L}\\p{N}])(${escape(name)})(?=$|[^\\p{L}\\p{N}])`, l.caseSensitive ? 'u' : 'iu'),
-      }))
+    l.names.filter(Boolean).map((name) => ({
+      href: l.href,
+      name,
+      re: new RegExp(
+        `(^|[^\\p{L}\\p{N}])(${escape(name)})(?=$|[^\\p{L}\\p{N}])${
+          l.yearless && !/\s(19|20)\d\d$/.test(name) ? '(?!\\s+(?:19|20)\\d\\d\\b)' : ''
+        }`,
+        l.caseSensitive ? 'u' : 'iu'
+      ),
+    }))
   )
   const out: Segment[] = []
   let rest = text

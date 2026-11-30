@@ -36,6 +36,7 @@ import * as migration_20261127_105652_notify_spoiler_prefs from './20261127_1056
 import * as migration_20261127_141516_esport_competitions from './20261127_141516_esport_competitions'
 import * as migration_20261127_155158_esport_teams from './20261127_155158_esport_teams'
 import * as migration_20261127_162421_esport_players from './20261127_162421_esport_players'
+import * as migration_20261130_111608_esport_editions from './20261130_111608_esport_editions'
 
 export const migrations = [
   {
@@ -227,5 +228,10 @@ export const migrations = [
     up: migration_20261127_162421_esport_players.up,
     down: migration_20261127_162421_esport_players.down,
     name: '20261127_162421_esport_players',
+  },
+  {
+    up: migration_20261130_111608_esport_editions.up,
+    down: migration_20261130_111608_esport_editions.down,
+    name: '20261130_111608_esport_editions',
   },
 ]

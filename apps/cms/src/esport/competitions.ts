@@ -301,6 +301,104 @@ export function editionNames(league: string, edition: string, game: EsportGame):
 }
 
 /**
+ * The names that point at one edition (2026-11-30, Alex: "IEM Cologne 2026"
+ * opens that edition, "IEM" the competition): with its year ("IEM Cologne
+ * 2026", "PGL Singapore Major 2026", "Valorant Champions 2026", "Worlds
+ * 2026"), and without ("IEM Cologne", "Singapore Major"), which the latest
+ * edition going by it takes (`editionLinks`). Pure.
+ */
+export function editionNameSets(
+  league: string,
+  edition: string,
+  game: EsportGame,
+): { dated: string[]; undated: string[] } {
+  const year = edition.match(/\b(19|20)\d\d\b/g)?.pop() ?? null
+  const undated = [...editionNames(league, edition, game)]
+  const dated = new Set<string>()
+  const full = edition.toLowerCase().startsWith(league.toLowerCase())
+    ? edition
+    : `${league} ${edition}`
+  if (year) {
+    dated.add(full)
+    for (const v of undated) dated.add(`${v} ${year}`)
+    // "Cologne Major 2026" is "IEM Cologne 2026" in articles: the city and the year.
+    const e = edition
+      .replace(/\b(19|20)\d\d\b/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+    if (e && !e.includes(':') && e.includes(' ')) {
+      const city = `${league} ${e.split(' ')[0]}`
+      dated.add(`${city} ${year}`)
+      // And "IEM Cologne" alone, when it's the latest Cologne (editionLinks); a
+      // place, not "Season 24" or "Stage 1" (a later one would take "Season").
+      const generic =
+        /^(season|stage|split|spring|summer|fall|autumn|winter|week|group|phase|kickoff|playoffs?|open|closed)$/i
+      if (
+        !/\d/.test(e) &&
+        !generic.test(e.split(' ')[0]) &&
+        !undated.some((n) => n.toLowerCase() === city.toLowerCase())
+      )
+        undated.push(city)
+    }
+    if (!undated.length && edition.trim() === year)
+      dated.add(`${GAME_WORD[game]} ${league} ${year}`)
+  }
+  return { dated: [...dated], undated }
+}
+
+/**
+ * Every edition of one competition with its page's slug (its name, its
+ * PandaScore id appended when two share it) and the names that link to it:
+ * its dated names, and the undated ones of which it's the latest edition
+ * (not one starting more than a month ahead). Pure.
+ */
+export function editionLinks(
+  league: { name: string; slug: string; game: EsportGame },
+  editions: Array<{ pandaId: number; name: string; beginAt?: string | null }>,
+  now = new Date(),
+): Map<number, { editionSlug: string; path: string; linkNames: string[] }> {
+  const bySlug = new Map<string, number>()
+  const sorted = [...editions].sort((a, b) => a.pandaId - b.pandaId)
+  const slugs = new Map<number, string>()
+  for (const e of sorted) {
+    const base = slugify(e.name) || 'edition'
+    slugs.set(e.pandaId, bySlug.has(base) ? `${base}-${e.pandaId}` : base)
+    bySlug.set(base, e.pandaId)
+  }
+  const soon = now.getTime() + 31 * 86_400_000
+  const owner = new Map<string, { pandaId: number; at: string }>()
+  for (const e of editions) {
+    if (e.beginAt && Date.parse(e.beginAt) > soon) continue
+    for (const n of editionNameSets(league.name, e.name, league.game).undated) {
+      const key = n.toLowerCase()
+      const old = owner.get(key)
+      if (!old || (e.beginAt ?? '') > old.at)
+        owner.set(key, { pandaId: e.pandaId, at: e.beginAt ?? '' })
+    }
+  }
+  // A dated name two editions share ("VCT Masters 2026": London and Santiago) points at neither.
+  const datedCount = new Map<string, number>()
+  for (const e of editions)
+    for (const n of new Set(
+      editionNameSets(league.name, e.name, league.game).dated.map((x) => x.toLowerCase()),
+    ))
+      datedCount.set(n, (datedCount.get(n) ?? 0) + 1)
+  const out = new Map<number, { editionSlug: string; path: string; linkNames: string[] }>()
+  for (const e of editions) {
+    const sets = editionNameSets(league.name, e.name, league.game)
+    sets.dated = sets.dated.filter((n) => datedCount.get(n.toLowerCase()) === 1)
+    const undated = sets.undated.filter((n) => owner.get(n.toLowerCase())?.pandaId === e.pandaId)
+    const editionSlug = slugs.get(e.pandaId)!
+    out.set(e.pandaId, {
+      editionSlug,
+      path: `${league.slug}/${editionSlug}`,
+      linkNames: [...new Set([...sets.dated, ...undated])],
+    })
+  }
+  return out
+}
+
+/**
  * The competitions a text names, as whole words (case and accents aside).
  * With the article's game, only that game's; without one, a name that several
  * games share ("Esports World Cup") counts for none. A name found inside a
@@ -312,6 +410,8 @@ export function detectLeagues(
   text: string,
   leagues: LeagueNames[],
   game: EsportGame | null,
+  /** Editions: a name without a year doesn't count when a year follows it ("IEM Cologne 2026" isn't the latest "IEM Cologne"). */
+  opts: { yearless?: boolean } = {},
 ): Array<number | string> {
   // Lines (title, each tag) apart: no name made of the end of one and the start of the next.
   const t = ` ${text.split('\n').map(fold).join(' \u0000 ')} `
@@ -328,7 +428,11 @@ export function detectLeagues(
     for (const raw of new Set(l.names.map(fold))) {
       if (raw.replace(/ /g, '').length < 3) continue
       if (!game && (owners.get(raw)?.size ?? 0) > 1) continue
-      if (t.includes(` ${raw} `)) hits.push({ id: l.id, name: raw })
+      const found =
+        opts.yearless && !/ (19|20)\d\d$/.test(raw)
+          ? new RegExp(` ${raw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} (?!(19|20)\\d\\d )`).test(t)
+          : t.includes(` ${raw} `)
+      if (found) hits.push({ id: l.id, name: raw })
     }
   }
   // "PGL" found, and "PGL Major" found (by any of its names): only the latter.

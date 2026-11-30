@@ -90,6 +90,8 @@ interface ListParams {
   teamId?: string
   /** About this esport player (`esportPlayers`, ticked by the CMS). */
   playerId?: string
+  /** About this esport edition (`esportSeries`, ticked by the CMS). */
+  editionId?: string
   /** Language of the articles; default: the page's (route handlers pass it). */
   locale?: Locale
   /**
@@ -135,6 +137,7 @@ export async function fetchArticles(
   if (params.competitionId) qs.set('where[esportLeagues][in]', params.competitionId)
   if (params.teamId) qs.set('where[esportTeams][in]', params.teamId)
   if (params.playerId) qs.set('where[esportPlayers][in]', params.playerId)
+  if (params.editionId) qs.set('where[esportSeries][in]', params.editionId)
 
   const res = await cmsFetch(`${CMS_URL}/api/articles?${qs.toString()}`, {
     next: params.cacheTags
@@ -1133,7 +1136,7 @@ export async function fetchEsportStage(slug: string): Promise<{ stage: EsportSta
 // ─── Esport competitions (/esport/competitions, 2026-11-27) ───────────────────
 
 const COMPETITION_FIELDS = ['slug', 'name', 'game', 'tier', 'logoUrl', 'lastAt', 'latest']
-const EDITION_FIELDS = ['pandaId', 'game', 'name', 'beginAt', 'endAt', 'tier', 'winner', 'prizePool', 'country', 'stages', 'league']
+const EDITION_FIELDS = ['pandaId', 'game', 'name', 'beginAt', 'endAt', 'tier', 'winner', 'prizePool', 'country', 'stages', 'league', 'path']
 const TEAM_FIELDS = ['pandaId', 'name', 'acronym', 'logoUrl', 'slug']
 
 async function cmsDocs(path: string, qs: URLSearchParams, tags: string[], revalidate: number = CACHE.lists) {
@@ -1315,6 +1318,41 @@ export async function fetchEsportTeamSlugs(): Promise<Array<{ slug: string; last
   qs.set('where[lastAt][greater_than]', new Date(Date.now() - 730 * 86_400_000).toISOString().slice(0, 10))
   return (await cmsDocs('esport-teams', qs, [TAGS.esport], CACHE.details)).flatMap((d) =>
     typeof d.slug === 'string' ? [{ slug: d.slug, lastAt: typeof d.lastAt === 'string' ? d.lastAt : null }] : []
+  )
+}
+
+/** One edition (/esport/competitions/<competition>/<edition>): it, its competition, who played it. */
+export async function fetchEsportEdition(
+  league: string,
+  edition: string
+): Promise<{ competition: Competition; edition: Edition; lineups: Lineup[] } | null> {
+  const qs = editionQuery(new URLSearchParams({ 'where[path][equals]': `${league}/${edition}`, limit: '1' }))
+  const doc = (await cmsDocs('esport-series', qs, [TAGS.esport]))[0]
+  const e = doc ? editionOf(doc) : null
+  if (!e || !doc) return null
+  const one = new URLSearchParams({ 'where[slug][equals]': league, limit: '1', depth: '0' })
+  for (const f of COMPETITION_FIELDS) one.set(`select[${f}]`, 'true')
+  const lDoc = (await cmsDocs('esport-leagues', one, [TAGS.esport]))[0]
+  const competition = lDoc ? competitionOf(lDoc) : null
+  if (!competition) return null
+  const lineups = await cmsDocs('esport-lineups', lineupQuery(['where[series][equals]', String(doc.id)]), [TAGS.esport])
+    .then((d) => d.map(lineupOf).filter((l): l is Lineup => l !== null))
+    .catch(() => [] as Lineup[])
+  return { competition, edition: { ...e, competition: e.competition ?? competition }, lineups }
+}
+
+/** The editions of the last three years with a page (the sitemap). */
+export async function fetchEsportEditionPaths(): Promise<Array<{ path: string; endAt: string | null }>> {
+  const qs = new URLSearchParams({
+    limit: '5000',
+    depth: '0',
+    'select[path]': 'true',
+    'select[endAt]': 'true',
+  })
+  qs.set('where[and][0][path][exists]', 'true')
+  qs.set('where[and][1][beginAt][greater_than]', new Date(Date.now() - 3 * 365 * 86_400_000).toISOString().slice(0, 10))
+  return (await cmsDocs('esport-series', qs, [TAGS.esport], CACHE.details)).flatMap((d) =>
+    typeof d.path === 'string' ? [{ path: d.path, endAt: typeof d.endAt === 'string' ? d.endAt : null }] : []
   )
 }
 

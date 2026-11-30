@@ -302,6 +302,17 @@ updated **root** `pnpm-lock.yaml` (CI uses `--frozen-lockfile` and will fail oth
   (`searchEsport`). Two teams with the same name: the more recent wins
   (aliases fix a rebrand, e.g. THE ONE ← "1win"). Old slugs with the
   PandaScore id appended 308 to the page (`fetchMovedSlug`).
+- **Edition pages** (2026-11-30, `/esport/competitions/<competition>/<edition>`,
+  `cs2-iem/cologne-major-2026`): `EditionView` in `competitions/views.tsx`,
+  `fetchEsportEdition`. An edition's `path` and `linkNames` come from the
+  hourly sync (`editionLinks` in `src/esport/competitions.ts`); a precise
+  edition named anywhere links to its page (`EditionLink`, `editionHref`,
+  falls back to the competition), in article texts too (`esportSeries` →
+  `article.editions`, `linkify`'s `yearless`: "IEM Cologne" never takes
+  "IEM Cologne 2024"). Team, player, competition, edition and stage pages
+  carry `EsportCrumbs` + `EntityNav` (the page's own sections, anchors) instead
+  of `EsportNav`, which stays on the section pages (News, Transfers, Results,
+  Calendar, Competitions list).
 - **Calendars** (2026-11-27): the events calendar `/conferences/calendar`
   (CMS `events`, `lib/events.ts`, `components/EventsCalendar.tsx`, times in
   the reader's zone) and the release calendar `/games/releases`

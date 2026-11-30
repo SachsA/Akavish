@@ -44,6 +44,12 @@ export interface Article {
   spoiler?: boolean
   /** The esport competitions it's about (ticked by the CMS): links to their pages. */
   competitions?: Array<{ slug: string; name: string; aliases?: string[] }>
+  /**
+   * The precise editions it's about ("IEM Cologne 2026", ticked by the CMS):
+   * `path` under /esport/competitions/, `names` the ways a text writes it (the
+   * yearless ones only when no year follows).
+   */
+  editions?: Array<{ path: string; name: string; names: string[] }>
   /** The esport teams it's about (ticked by the CMS): links to their pages. */
   teams?: Array<{ slug: string; name: string; acronym?: string; aliases?: string[] }>
   /** The esport players it's about (ticked by the CMS): links to their pages. */

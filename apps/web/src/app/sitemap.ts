@@ -4,6 +4,7 @@ import {
   fetchAllArticleSlugs,
   fetchAllEntitySlugs,
   fetchEsportCompetitionSlugs,
+  fetchEsportEditionPaths,
   fetchEsportPlayerSlugs,
   fetchEsportTeamSlugs,
   fetchUsedTaxonomyIds,
@@ -60,21 +61,23 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ]
 
   // Pull dynamic content; tolerate a CMS hiccup by falling back to empty lists.
-  const [articles, authors, games, tags, companies, platforms, used, competitions, teams, players] = await Promise.all([
-    fetchAllArticleSlugs().catch(() => []),
-    fetchAllEntitySlugs('authors').catch(() => []),
-    fetchAllEntitySlugs('games').catch(() => []),
-    fetchAllEntitySlugs('tags').catch(() => []),
-    fetchAllEntitySlugs('companies').catch(() => []),
-    fetchAllEntitySlugs('platforms').catch(() => []),
-    // If this one fails we can't tell which pages are empty, so it resolves to
-    // `null` and the filter below lets everything through — a sitemap with a
-    // few thin pages beats one that silently drops real ones.
-    fetchUsedTaxonomyIds().catch(() => null),
-    fetchEsportCompetitionSlugs().catch(() => []),
-    fetchEsportTeamSlugs().catch(() => []),
-    fetchEsportPlayerSlugs().catch(() => []),
-  ])
+  const [articles, authors, games, tags, companies, platforms, used, competitions, teams, players, editions] =
+    await Promise.all([
+      fetchAllArticleSlugs().catch(() => []),
+      fetchAllEntitySlugs('authors').catch(() => []),
+      fetchAllEntitySlugs('games').catch(() => []),
+      fetchAllEntitySlugs('tags').catch(() => []),
+      fetchAllEntitySlugs('companies').catch(() => []),
+      fetchAllEntitySlugs('platforms').catch(() => []),
+      // If this one fails we can't tell which pages are empty, so it resolves to
+      // `null` and the filter below lets everything through — a sitemap with a
+      // few thin pages beats one that silently drops real ones.
+      fetchUsedTaxonomyIds().catch(() => null),
+      fetchEsportCompetitionSlugs().catch(() => []),
+      fetchEsportTeamSlugs().catch(() => []),
+      fetchEsportPlayerSlugs().catch(() => []),
+      fetchEsportEditionPaths().catch(() => []),
+    ])
 
   // Only list author and tag pages that have at least one published article.
   // Game, company and console pages are the games library: each has its facts
@@ -123,6 +126,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       competitions.map((c) => ({ slug: c.slug, updatedAt: c.lastAt ?? undefined })),
       'esport/competitions',
       0.4,
+    ),
+    // Their editions of the last three years (2026-11-30): teams, stages, winner.
+    ...entityEntries(
+      editions.map((e) => ({ slug: e.path, updatedAt: e.endAt ?? undefined })),
+      'esport/competitions',
+      0.3,
     ),
     // The esport teams that played in the last two years (2026-11-27).
     ...entityEntries(

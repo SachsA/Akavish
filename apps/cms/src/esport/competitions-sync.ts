@@ -15,6 +15,7 @@ import {
   detectLeagues,
   editionsOf,
   editionDetails,
+  editionLinks,
   editionNames,
   mergeStages,
   winnerOf,
@@ -478,6 +479,11 @@ async function saveGame(
 }
 
 type SeriesRow = {
+  id?: Id
+  pandaId?: number
+  editionSlug?: string | null
+  path?: string | null
+  linkNames?: unknown
   name?: string | null
   beginAt?: string | null
   endAt?: string | null
@@ -511,6 +517,31 @@ export async function refreshLeague(payload: Payload, id: Id, now = new Date()):
     endAt: r.endAt ?? null,
     stage: r.stages?.find((s) => s.slug)?.slug ?? null,
   })
+  // Each edition's page and the names that link to it (2026-11-30).
+  const league = (await payload.findByID({
+    collection: 'esport-leagues',
+    id,
+    depth: 0,
+    overrideAccess: true,
+  })) as unknown as { name: string; slug: string; game: EsportGame }
+  const links = editionLinks(
+    league,
+    rows.map((r) => ({ pandaId: r.pandaId!, name: r.name ?? '', beginAt: r.beginAt ?? null })),
+    now,
+  )
+  for (const r of rows) {
+    const l = links.get(r.pandaId!)
+    if (!l) continue
+    if (r.editionSlug === l.editionSlug && r.path === l.path && same(r.linkNames, l.linkNames))
+      continue
+    await payload.update({
+      collection: 'esport-series',
+      id: r.id!,
+      data: l as never,
+      overrideAccess: true,
+      depth: 0,
+    })
+  }
   const champ = rows.find((r) => r.winner && r.endAt && Date.parse(r.endAt) <= now.getTime())
   const tier = rows.reduce<Tier>(
     (best, r) => (TIERS.indexOf(r.tier ?? 'unranked') < TIERS.indexOf(best) ? r.tier! : best),
@@ -710,10 +741,15 @@ async function articleContext(
 export async function articleEsport(
   payload: Payload,
   a: ArticleLike,
-  names: { leagues: LeagueNames[]; teams: TeamNames[]; players?: PlayerNames[] },
+  names: {
+    leagues: LeagueNames[]
+    teams: TeamNames[]
+    players?: PlayerNames[]
+    editions?: LeagueNames[]
+  },
   req?: PayloadRequest,
-): Promise<{ leagues: Id[]; teams: Id[]; players: Id[] }> {
-  if (a.category !== 'esport') return { leagues: [], teams: [], players: [] }
+): Promise<{ leagues: Id[]; teams: Id[]; players: Id[]; editions: Id[] }> {
+  if (a.category !== 'esport') return { leagues: [], teams: [], players: [], editions: [] }
   const { game, tags } = await articleContext(payload, a, req)
   const text = [a.title ?? '', ...tags, a.excerpt ?? '', ...lexicalLines(a.content)].join('\n')
   const teams = detectTeams(text, names.teams, game) as Id[]
@@ -723,11 +759,43 @@ export async function articleEsport(
     .filter((x): x is Id => x != null)
   return {
     leagues: detectLeagues(text, names.leagues, game) as Id[],
+    // One edition by name ("IEM Cologne 2026", "Singapore Major"): its page.
+    editions: names.editions?.length
+      ? (detectLeagues(text, names.editions, game, { yearless: true }) as Id[])
+      : [],
     teams,
     players: names.players?.length
       ? (detectPlayers(text, names.players, game, [...teams, ...known]) as Id[])
       : [],
   }
+}
+
+/** The editions articles can name (the last three years): the names that point at each. */
+export async function editionNamesList(
+  payload: Payload,
+  req?: PayloadRequest,
+  now = new Date(),
+): Promise<LeagueNames[]> {
+  const { docs } = await payload.find({
+    collection: 'esport-series',
+    where: {
+      and: [
+        { path: { exists: true } },
+        { beginAt: { greater_than: new Date(now.getTime() - 3 * 365 * 86_400_000).toISOString() } },
+      ],
+    },
+    limit: 10_000,
+    depth: 0,
+    pagination: false,
+    overrideAccess: true,
+    select: { linkNames: true, game: true },
+    req,
+  } as never)
+  return (docs as unknown as Array<{ id: Id; linkNames?: unknown; game: EsportGame }>).map((d) => ({
+    id: d.id,
+    game: d.game,
+    names: Array.isArray(d.linkNames) ? (d.linkNames as string[]) : [],
+  }))
 }
 
 /** The players articles can name: in a current roster, or in a lineup of the last year. */
@@ -809,6 +877,7 @@ export async function tagPublishedArticles(payload: Payload): Promise<number> {
     leagues: await leagueNames(payload),
     teams: await teamNamesList(payload),
     players: await playerNamesList(payload),
+    editions: await editionNamesList(payload),
   }
   const { docs } = await payload.find({
     collection: 'articles',
@@ -825,6 +894,7 @@ export async function tagPublishedArticles(payload: Payload): Promise<number> {
       esportLeagues?: unknown[]
       esportTeams?: unknown[]
       esportPlayers?: unknown[]
+      esportSeries?: unknown[]
     }
   >) {
     const found = await articleEsport(payload, a, names)
@@ -832,6 +902,8 @@ export async function tagPublishedArticles(payload: Payload): Promise<number> {
     const leagues = union(a.esportLeagues, found.leagues)
     const teams = union(a.esportTeams, found.teams)
     const players = union(a.esportPlayers, found.players)
+    const editions = union(a.esportSeries, found.editions)
+    if (editions) data.esportSeries = editions
     if (leagues) data.esportLeagues = leagues
     if (teams) data.esportTeams = teams
     if (players) data.esportPlayers = players
@@ -1064,8 +1136,16 @@ export async function runCompetitionSync(
       results.push({ game, tournaments: 0, series: 0, created: 0, updated: 0, error })
     }
   }
-  // A history run refreshes every competition's line (its winner's team page link too).
-  if (history) {
+  // A history run refreshes every competition's line (its winner's team page
+  // link too), and so does an edition without its page yet (2026-11-30).
+  const noPage = (
+    await payload.count({
+      collection: 'esport-series',
+      where: { editionSlug: { exists: false } },
+      overrideAccess: true,
+    })
+  ).totalDocs
+  if (history || noPage) {
     await repairTeamSlugs(payload).catch((err) =>
       payload.logger.warn({ msg: '[esport] team slugs repair failed', error: String(err) }),
     )

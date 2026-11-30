@@ -3,6 +3,8 @@ import {
   competitionUrls,
   detectLeagues,
   editionDetails,
+  editionLinks,
+  editionNameSets,
   editionNames,
   editionsOf,
   leagueSlug,
@@ -201,5 +203,47 @@ describe('detectLeagues', () => {
   it('reads the lines apart', () => {
     expect(detectLeagues('Team news\nPGL', leagues, 'cs2')).toEqual([2])
     expect(detectLeagues('Singapore\nMajor', leagues, 'cs2')).toEqual([])
+  })
+})
+
+describe('edition pages and their names (2026-11-30)', () => {
+  const iem = { name: 'IEM', slug: 'cs2-iem', game: 'cs2' as const }
+  const editions = [
+    { pandaId: 1, name: 'Cologne 2025', beginAt: '2025-07-20T00:00:00Z' },
+    { pandaId: 2, name: 'Cologne Major 2026', beginAt: '2026-06-02T00:00:00Z' },
+    { pandaId: 3, name: 'Beijing 2026', beginAt: '2026-11-25T00:00:00Z' },
+    { pandaId: 4, name: 'Beijing 2026', beginAt: '2026-11-26T00:00:00Z' },
+    { pandaId: 5, name: 'Rio 2027', beginAt: '2027-04-10T00:00:00Z' },
+  ]
+  it('names an edition dated, and the city and year as articles write it', () => {
+    expect(editionNameSets('IEM', 'Cologne Major 2026', 'cs2').dated).toContain('IEM Cologne 2026')
+  })
+  it('gives each edition a page, the PandaScore id when two share a name', () => {
+    const links = editionLinks(iem, editions, NOW)
+    expect(links.get(2)?.path).toBe('cs2-iem/cologne-major-2026')
+    expect(links.get(3)?.editionSlug).toBe('beijing-2026')
+    expect(links.get(4)?.editionSlug).toBe('beijing-2026-4')
+  })
+  it('the undated names go to the latest edition begun (not one months ahead)', () => {
+    const links = editionLinks(iem, editions, NOW)
+    expect(links.get(1)?.linkNames).toContain('IEM Cologne 2025')
+    // "Cologne 2026" was Cologne Major: the undated "IEM Cologne" is the 2026 one.
+    expect(links.get(2)?.linkNames).toContain('IEM Cologne 2026')
+    expect(links.get(1)?.linkNames).not.toContain('IEM Cologne')
+    expect(links.get(2)?.linkNames).toContain('IEM Cologne')
+    expect(links.get(5)?.linkNames.some((n) => !/\d{4}$/.test(n))).toBe(false)
+    // Two editions named the same: neither takes the dated name.
+    expect(links.get(3)?.linkNames).not.toContain('IEM Beijing 2026')
+  })
+  it('yearless: an undated name skips a dated mention', () => {
+    const named = [...editionLinks(iem, editions, NOW)].map(([id, l]) => ({
+      id,
+      game: 'cs2' as const,
+      names: l.linkNames,
+    }))
+    expect(
+      detectLeagues('Vitality win IEM Cologne 2025', named, 'cs2', { yearless: true }),
+    ).toEqual([1])
+    expect(detectLeagues('Back to IEM Cologne 2024', named, 'cs2', { yearless: true })).toEqual([])
   })
 })

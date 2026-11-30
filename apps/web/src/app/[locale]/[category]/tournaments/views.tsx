@@ -6,7 +6,7 @@
 // ones; /esport/tournaments redirects there, next.config.ts).
 import type { Metadata } from 'next'
 import Link from '@/components/LocaleLink'
-import { EsportNav } from '@/components/EsportNav'
+import { EntityNav, EsportCrumbs } from '@/components/esport/EntityNav'
 import { JsonLd } from '@/components/JsonLd'
 import { DateRange } from '@/components/esport/DateRange'
 import { SpoilerZone } from '@/components/esport/SpoilerZone'
@@ -20,7 +20,7 @@ import type { EsportStage, EventGroup } from '@/lib/esport-tournaments'
 import { alternates } from '@/lib/i18n/metadata'
 import { getMessages, setRequestLocale } from '@/lib/i18n/server'
 import { fetchEsportStage, fetchTeamPages } from '@/lib/payload'
-import type { Edition } from '@/lib/esport-competitions'
+import { editionHref, editionTitle, type Edition } from '@/lib/esport-competitions'
 import { breadcrumbList } from '@/lib/structured-data'
 
 const TIER_CLASS: Record<Tier, string> = {
@@ -144,6 +144,9 @@ export async function TournamentView({
   const linked = matches.some((m) => m.prev.length > 0)
   const query = new URLSearchParams({ game: stage.game, event: stage.event }).toString()
   const comp = edition?.competition ?? null
+  // Up to its edition (its other stages, its teams), else its competition.
+  const up = edition ? editionHref(edition) : null
+  const upName = edition && comp ? editionTitle(comp.name, edition.name) : null
   // Every team named here links to its page.
   const teamPages = await fetchTeamPages(
     [...matches.flatMap((m) => [m.t1?.id, m.t2?.id]), ...standings.map((r) => r.team.id)].filter(
@@ -158,21 +161,31 @@ export async function TournamentView({
             { name: t.categories.esport.label, path: '/esport' },
             { name: t.esport.competitionsTitle, path: '/esport/competitions' },
             ...(comp ? [{ name: comp.name, path: `/esport/competitions/${comp.slug}` }] : []),
+            ...(edition?.path && upName ? [{ name: upName, path: `/esport/competitions/${edition.path}` }] : []),
             { name: stageTitle(stage), path: `/esport/tournaments/${stage.slug}` },
           ],
           locale,
         )}
       />
+      <EsportCrumbs
+        crumbs={[
+          { name: t.categories.esport.label, href: '/esport' },
+          { name: ESPORT_GAME_LABEL[stage.game], href: `/esport/${stage.game}` },
+          { name: t.esport.competitions, href: `/esport/competitions/${stage.game}` },
+          ...(comp ? [{ name: comp.name, href: `/esport/competitions/${comp.slug}` }] : []),
+          ...(edition?.path && upName
+            ? [{ name: edition.name || upName, href: `/esport/competitions/${edition.path}` }]
+            : []),
+          { name: stage.name || stageTitle(stage) },
+        ]}
+      />
       <header className="mb-10 flex items-start gap-4">
         <Logo src={stage.logo} size={56} />
         <div className="min-w-0">
-          {comp && (
-            // Up to its competition: the palmarès, the other editions.
-            <Link
-              href={`/esport/competitions/${comp.slug}`}
-              className="mb-1 inline-block text-sm font-semibold text-emerald-400 hover:text-emerald-300"
-            >
-              ← {t.esport.backTo(comp.name)}
+          {comp && up && (
+            // Up to its edition (2026-11-30), else its competition.
+            <Link href={up} className="mb-1 inline-block text-sm font-semibold text-emerald-400 hover:text-emerald-300">
+              ← {edition?.path && upName ? upName : t.esport.backTo(comp.name)}
             </Link>
           )}
           <h1 className="text-3xl sm:text-4xl font-black tracking-tight text-white">{stage.event}</h1>
@@ -201,7 +214,12 @@ export async function TournamentView({
           )}
         </div>
       </header>
-      <EsportNav active="competitions" game={stage.game} />
+      <EntityNav
+        tabs={[
+          ...(standings.length ? [{ id: 'standings', label: t.esport.standings }] : []),
+          ...(matches.length ? [{ id: 'bracket', label: linked ? t.esport.bracket : t.esport.rounds }] : []),
+        ]}
+      />
       {siblings.length > 1 && (
         <nav aria-label={t.esport.stages} className="mb-6">
           <StageChips stages={siblings} active={stage.id} />
@@ -226,7 +244,7 @@ export async function TournamentView({
         >
           {standings.length > 0 && (
             <section aria-labelledby="standings" className="mb-10 max-w-xl">
-              <h2 id="standings" className="mb-4 text-xl font-bold text-white">
+              <h2 id="standings" className="mb-4 scroll-mt-20 text-xl font-bold text-white">
                 {t.esport.standings}
               </h2>
               <TournamentStandings stage={stage} rows={standings} teamPages={teamPages} />
@@ -234,7 +252,7 @@ export async function TournamentView({
           )}
           {matches.length > 0 && (
             <section aria-labelledby="bracket">
-              <h2 id="bracket" className="mb-4 text-xl font-bold text-white">
+              <h2 id="bracket" className="mb-4 scroll-mt-20 text-xl font-bold text-white">
                 {linked ? t.esport.bracket : t.esport.rounds}
               </h2>
               <TournamentBracket matches={matches} game={stage.game} teamPages={teamPages} />

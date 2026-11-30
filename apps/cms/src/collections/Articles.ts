@@ -9,6 +9,7 @@ import { isLiveArticle, sourceHash, stableJson } from '../lib/translate'
 import { notifyArticle } from '../lib/esport-follows'
 import {
   articleEsport,
+  editionNamesList,
   leagueNames,
   playerNamesList,
   teamNamesList,
@@ -177,12 +178,15 @@ export const Articles: CollectionConfig = {
               leagues: await leagueNames(req.payload, req),
               teams: await teamNamesList(req.payload, req),
               players: await playerNamesList(req.payload, req),
+              editions: await editionNamesList(req.payload, req),
             },
             req,
           )
           const leagues = union(merged.esportLeagues, found.leagues)
           const teams = union(merged.esportTeams, found.teams)
           const players = union(merged.esportPlayers, found.players)
+          const editions = union(merged.esportSeries, found.editions)
+          if (editions) data.esportSeries = editions
           if (leagues) data.esportLeagues = leagues
           if (teams) data.esportTeams = teams
           if (players) data.esportPlayers = players
@@ -409,6 +413,20 @@ export const Articles: CollectionConfig = {
         condition: (data) => data?.category === 'esport',
         description:
           'Ticked automatically from the title, excerpt and tags. Fix it if wrong: the article shows on these competitions’ pages.',
+      },
+    },
+    {
+      // The esport editions it names ("IEM Cologne 2026"): their pages list it, its text links them.
+      name: 'esportSeries',
+      label: 'Esport editions',
+      type: 'relationship',
+      relationTo: 'esport-series',
+      hasMany: true,
+      admin: {
+        position: 'sidebar',
+        condition: (data) => data?.category === 'esport',
+        description:
+          'Ticked automatically ("IEM Cologne 2026", "Singapore Major"). The article shows on these editions’ pages.',
       },
     },
     {
