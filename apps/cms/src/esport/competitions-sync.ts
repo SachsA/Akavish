@@ -10,6 +10,7 @@
 import type { Payload, PayloadRequest } from 'payload'
 import { API_BASE, ESPORT_GAMES, TIERS, type EsportGame, type Tier } from './pandascore'
 import { esportToken, getList } from './sync'
+import { revalidateWeb } from '../lib/revalidate-web'
 import {
   competitionUrls,
   detectLeagues,
@@ -900,9 +901,11 @@ export async function tagPublishedArticles(payload: Payload): Promise<number> {
     overrideAccess: true,
   } as never)
   let n = 0
+  const changed: string[] = []
   for (const a of docs as unknown as Array<
     ArticleLike & {
       id: Id
+      slug?: string | null
       esportLeagues?: unknown[]
       esportTeams?: unknown[]
       esportPlayers?: unknown[]
@@ -926,10 +929,17 @@ export async function tagPublishedArticles(payload: Payload): Promise<number> {
       data: data as never,
       overrideAccess: true,
       depth: 0,
-      context: { esportLeaguesOnly: true },
+      // One refresh at the end (2026-11-30, Vercel bill): per article, each
+      // update dropped every cached page that lists articles.
+      context: { esportLeaguesOnly: true, skipRevalidate: true },
     })
+    if (a.slug) changed.push(`article:${a.slug}`)
     n++
   }
+  for (let i = 0; i < changed.length; i += 90)
+    revalidateWeb(payload, `esport retag (${n} articles)`, async () =>
+      i === 0 ? ['articles', ...changed.slice(i, i + 90)] : changed.slice(i, i + 90),
+    )
   return n
 }
 

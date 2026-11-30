@@ -5,7 +5,9 @@ import { notFound } from 'next/navigation'
 import { fetchEsportEdition } from '@/lib/payload'
 import { EditionView, editionMetadata } from '../../views'
 
-export const revalidate = 300
+// 60 min since 2026-11-30 (Vercel bill; the hourly sync). Articles
+// (news blocks) still show at once: saving one drops the `articles` tag.
+export const revalidate = 3600
 
 type Params = {
   params: Promise<{ locale: string; category: string; key: string; edition: string }>

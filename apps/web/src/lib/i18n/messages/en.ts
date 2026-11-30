@@ -355,6 +355,8 @@ export const en = {
     playersNone: 'No player matches this search.',
     playersOfTier: (tier: string) => (tier === 'unranked' ? 'Other teams' : `Tier ${tier.toUpperCase()} teams`),
     playersSource: 'Data: PandaScore (players of a tier S to C competition, tier C folded in the last 13 months; no photos, per-match stats with the paid plan). An older player: the search at the top of the site.',
+    loading: 'Loading…',
+    minorFailed: "Couldn't load them: close and open again.",
     crumbs: 'Where you are',
     onThisPage: 'On this page',
     matchesTab: 'Matches',

@@ -7,7 +7,9 @@ import { ESPORT_GAMES, isEsportGame } from '@/lib/esport'
 import { fetchEsportCompetition } from '@/lib/payload'
 import { CompetitionView, CompetitionsIndex, competitionMetadata, competitionsIndexMetadata } from '../views'
 
-export const revalidate = 300
+// 60 min since 2026-11-30 (Vercel bill; editions and winners change with the hourly sync). Articles
+// (news blocks) still show at once: saving one drops the `articles` tag.
+export const revalidate = 3600
 
 // The five game lists are built ahead; a competition is rendered on its first visit, then cached.
 export function generateStaticParams() {

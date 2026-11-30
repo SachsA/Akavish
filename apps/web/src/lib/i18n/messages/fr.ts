@@ -353,6 +353,8 @@ export const fr: Messages = {
     playersNone: 'Aucun joueur pour cette recherche.',
     playersOfTier: (tier: string) => (tier === 'unranked' ? 'Autres équipes' : `Équipes de niveau ${tier.toUpperCase()}`),
     playersSource: 'Données : PandaScore (joueurs d’une compétition de niveau S à C, le niveau C replié ces 13 derniers mois ; pas de photos, stats par match avec le plan payant). Un joueur plus ancien : la recherche en haut du site.',
+    loading: 'Chargement…',
+    minorFailed: 'Impossible de les charger : refermez et rouvrez.',
     crumbs: 'Vous êtes ici',
     onThisPage: 'Sur cette page',
     matchesTab: 'Matchs',

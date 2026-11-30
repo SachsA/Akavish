@@ -50,6 +50,12 @@ export function directoryTeamOf(doc: Record<string, unknown>): DirectoryTeam | n
   }
 }
 
+/** Rows per level the Teams and Players pages carry; "Show more" fetches the rest. */
+export const DIRECTORY_STEP = 60
+
+/** The levels a page carries; tier C comes on demand (/api/esport-directory, 2026-11-30). */
+export const isMainTier = (t: Tier): boolean => t === 's' || t === 'a' || t === 'b'
+
 /** Lower case, no accents, letters and digits only: "Team Liquid" ≈ "teamliquid", "NAVI" ≈ "na'vi". */
 export const fold = (s: string) =>
   s

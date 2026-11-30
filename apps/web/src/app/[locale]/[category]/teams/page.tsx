@@ -5,7 +5,9 @@ import { LOCALES } from '@/lib/i18n/config'
 import { TeamsIndex, teamsIndexMetadata } from './index-view'
 
 // The sync runs hourly; the list's cache is the esport lists' 5 minutes.
-export const revalidate = 300
+// 60 min since 2026-11-30 (Vercel bill; the hourly sync). Articles
+// (news blocks) still show at once: saving one drops the `articles` tag.
+export const revalidate = 3600
 
 export function generateStaticParams() {
   return LOCALES.map((locale) => ({ locale, category: 'esport' }))

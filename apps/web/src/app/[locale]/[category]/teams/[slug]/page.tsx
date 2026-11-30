@@ -9,7 +9,9 @@ import { fetchMovedSlug, fetchEsportTeam } from '@/lib/payload'
 import { TeamView, teamMetadata } from './views'
 import { TeamsIndex, teamsIndexMetadata } from '../index-view'
 
-export const revalidate = 300
+// 15 min since 2026-11-30 (Vercel bill; next matches and results: 15 minutes). Articles
+// (news blocks) still show at once: saving one drops the `articles` tag.
+export const revalidate = 900
 
 // The five game lists are built ahead; a team is rendered on its first visit.
 export function generateStaticParams() {

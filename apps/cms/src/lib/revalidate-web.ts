@@ -247,7 +247,11 @@ export const revalidateAfterChange: CollectionAfterChangeHook = ({
   previousDoc,
   req,
   collection,
+  context,
 }) => {
+  // A batch (the esport retag) refreshes once at the end, not per document:
+  // each call drops the `articles` tag, i.e. every page listing articles.
+  if (context?.skipRevalidate) return doc
   if (isPublicChange(doc, previousDoc)) {
     // A draft side (unpublished before, or now) has nothing cached to drop.
     const prev = isPublicChange(previousDoc) ? previousDoc : undefined

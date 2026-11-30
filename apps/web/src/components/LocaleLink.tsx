@@ -9,7 +9,11 @@ import NextLink from 'next/link'
 import type { ComponentProps } from 'react'
 import { useI18n } from './I18nProvider'
 
-export default function Link({ href, ...props }: ComponentProps<typeof NextLink>) {
+// No prefetch unless asked (2026-11-30, Vercel bill): Next.js fetches every
+// link in view ahead of a click, and a team page or the Teams tab shows
+// hundreds of links to pages generated on demand. A click still opens them
+// fast (cached by the CDN once generated).
+export default function Link({ href, prefetch = false, ...props }: ComponentProps<typeof NextLink>) {
   const { href: localize } = useI18n()
-  return <NextLink href={typeof href === 'string' ? localize(href) : href} {...props} />
+  return <NextLink href={typeof href === 'string' ? localize(href) : href} prefetch={prefetch} {...props} />
 }

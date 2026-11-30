@@ -10,7 +10,9 @@ import { fetchMovedSlug, fetchEsportPlayer } from '@/lib/payload'
 import { PlayerView, playerMetadata } from './views'
 import { PlayersIndex, playersIndexMetadata } from '../index-view'
 
-export const revalidate = 300
+// 15 min since 2026-11-30 (Vercel bill; their team's matches: 15 minutes). Articles
+// (news blocks) still show at once: saving one drops the `articles` tag.
+export const revalidate = 900
 
 // The five game lists are built ahead; a player is rendered on their first visit.
 export function generateStaticParams() {

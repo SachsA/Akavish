@@ -10,6 +10,7 @@ import { ArticleCard } from '@/components/ArticleCard'
 import { EsportNav } from '@/components/EsportNav'
 import { EntityNav, EsportCrumbs } from '@/components/esport/EntityNav'
 import { EsportFollowButton } from '@/components/esport/EsportFollowButton'
+import { MinorCompetitions } from '@/components/esport/MinorCompetitions'
 import { EsportGameFilter } from '@/components/EsportGameFilter'
 import { JsonLd } from '@/components/JsonLd'
 import { ContentUnavailable } from '@/components/StatusMessage'
@@ -269,30 +270,9 @@ export async function CompetitionsIndex({ rawLocale, game }: { rawLocale: string
                 <CompetitionRow key={c.id} c={c} />
               ))}
             </ul>
-            {minorComps.length > 0 && (
-              <details className="mt-6">
-                <summary className="cursor-pointer text-sm font-semibold text-zinc-300 hover:text-white">
-                  {t.esport.compMinor(minorComps.length)}
-                </summary>
-                <ul className="mt-2 divide-y divide-zinc-800">
-                  {minorComps.map((c) => (
-                    <CompetitionRow key={c.id} c={c} />
-                  ))}
-                </ul>
-              </details>
-            )}
-            {archive.length > 0 && (
-              <details className="mt-6">
-                <summary className="cursor-pointer text-sm font-semibold text-zinc-300 hover:text-white">
-                  {t.esport.compArchive(archive.length)}
-                </summary>
-                <ul className="mt-2 divide-y divide-zinc-800">
-                  {archive.map((c) => (
-                    <CompetitionRow key={c.id} c={c} />
-                  ))}
-                </ul>
-              </details>
-            )}
+            {/* Tier C: loaded when opened (the page stays light). */}
+            <MinorCompetitions count={minorComps.length} game={game} />
+            <MinorCompetitions count={archive.length} game={game} set="archive" />
           </section>
           <p className="mt-10 text-xs text-zinc-400">{t.esport.compSource}</p>
         </>
