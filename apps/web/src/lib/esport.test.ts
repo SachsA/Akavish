@@ -54,7 +54,7 @@ describe('rowOf', () => {
   })
 
   it('skips an unknown game or a match without a date', () => {
-    expect(rowOf(doc({ game: 'dota2' }))).toBeNull()
+    expect(rowOf(doc({ game: 'overwatch' }))).toBeNull()
     expect(rowOf(doc({ beginAt: null, scheduledAt: null }))).toBeNull()
   })
 })
@@ -82,7 +82,7 @@ describe('filters', () => {
       day: '2026-11-24',
     })
     expect(parseFilters(filtersToQuery(f))).toEqual(f)
-    expect(parseFilters('?game=dota2&day=yesterday')).toEqual({
+    expect(parseFilters('?game=overwatch&day=yesterday')).toEqual({
       game: '',
       tiers: [],
       event: '',
@@ -140,8 +140,9 @@ describe('groupRows', () => {
 })
 
 describe('esport games', () => {
-  it('knows the five games of /esport/<game>, and their CMS games', () => {
-    expect(ESPORT_GAMES.filter(isEsportGame)).toHaveLength(5)
+  it('knows the six games of /esport/<game> (Dota 2 since 2026-11-30), and their CMS games', () => {
+    expect(ESPORT_GAMES.filter(isEsportGame)).toHaveLength(6)
+    expect(isEsportGame('dota2')).toBe(true)
     expect(isEsportGame('fifa')).toBe(false)
     expect(isEsportGame('page')).toBe(false)
     for (const g of ESPORT_GAMES) expect(ESPORT_GAME_SLUGS[g].length).toBeGreaterThan(0)

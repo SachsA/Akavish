@@ -321,6 +321,14 @@ updated **root** `pnpm-lock.yaml` (CI uses `--frozen-lockfile` and will fail oth
   `lib/esport-team-directory.ts` / `lib/esport-player-directory.ts` (sorted
   with `byName`, not `localeCompare`, and country names set on the server:
   the browser must render the same list or hydration breaks).
+- **Esport games** (six since 2026-11-30, Dota 2 added): adding one means
+  `ESPORT_GAMES` + `PANDASCORE_SLUG` + `GAME_LABEL` (cms `src/esport/pandascore.ts`),
+  `GAME_WORD` (`competitions.ts`), `ESPORT_GAME_SLUGS` (cms
+  `competitions-sync.ts` and web `lib/esport.ts`), `SPOILER_GAMES`
+  (`lib/esport-follows.ts`), web `ESPORT_GAME_LABEL` / `ESPORT_GAME_BADGE`,
+  `GAME_SHORT` (`lib/payload.ts`), the `next.config.ts` redirects, the triage
+  prompt, the blurbs (en + fr), a migration adding the value to the 7
+  `enum_esport_*_game` types, and the CMS game entry (its slug).
 - **Tier C** (2026-11-30): the competitions sync reads tier S to C
   (`BIG_TIERS` in `src/esport/competitions.ts`); the web folds tier C
   (Competitions, Teams and Players tabs) and keeps it out of the sitemap;

@@ -15,7 +15,7 @@ const team = (name: string): Field => ({
 
 /**
  * Esport matches, filled by the PandaScore sync (src/esport/sync.ts): the
- * last 3 days and the next 7, for CS2, Valorant, LoL, R6 and Rocket League.
+ * last 3 days and the next 7, for CS2, Valorant, LoL, R6, Rocket League and Dota 2.
  * The site's Results and Calendar pages and the morning recap read them.
  */
 export const EsportMatches: CollectionConfig = {

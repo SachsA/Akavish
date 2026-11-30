@@ -4,7 +4,8 @@
 // the URL like the games library, grouped by day then tournament. Pure: used
 // by the pages (server) and components/EsportMatches.tsx (browser).
 
-export const ESPORT_GAMES = ['cs2', 'valorant', 'lol', 'r6', 'rl'] as const
+// Dota 2 since 2026-11-30.
+export const ESPORT_GAMES = ['cs2', 'valorant', 'lol', 'r6', 'rl', 'dota2'] as const
 export type EsportGame = (typeof ESPORT_GAMES)[number]
 
 export const ESPORT_GAME_LABEL: Record<EsportGame, string> = {
@@ -13,6 +14,7 @@ export const ESPORT_GAME_LABEL: Record<EsportGame, string> = {
   lol: 'LoL',
   r6: 'R6 Siege',
   rl: 'Rocket League',
+  dota2: 'Dota 2',
 }
 
 /**
@@ -31,6 +33,7 @@ export const ESPORT_GAME_SLUGS: Record<EsportGame, string[]> = {
     'tom-clancy-s-rainbow-six-siege-x',
   ],
   rl: ['rocket-league'],
+  dota2: ['dota-2'],
 }
 
 /** The esport game a CMS game slug is (for the badge on cards), else null. */
@@ -53,6 +56,7 @@ export const ESPORT_GAME_BADGE: Record<EsportGame, string> = {
   lol: 'bg-[#0ac8b9] text-[#062a33]',
   r6: 'bg-[#2563eb] text-[#ffffff]',
   rl: 'bg-[#8b5cf6] text-[#ffffff]',
+  dota2: 'bg-[#9f1239] text-[#ffffff]',
 }
 
 export const TIER_ORDER = ['s', 'a', 'b', 'c', 'd', 'unranked'] as const

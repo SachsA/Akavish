@@ -589,6 +589,7 @@ export const ESPORT_GAME_SLUGS: Record<EsportGame, string[]> = {
     'tom-clancy-s-rainbow-six-siege-x',
   ],
   rl: ['rocket-league'],
+  dota2: ['dota-2'],
 }
 
 export const esportGameOfSlug = (slug: string | null | undefined): EsportGame | null =>

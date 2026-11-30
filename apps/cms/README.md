@@ -346,7 +346,11 @@ it's 20 minutes old (`releaseStaleScoutRuns`, log `[scout] stale run released`).
    admin (or `POST /api/scout-sources`). Esport feeds since 2026-11-24:
    HLTV, VLR.gg, Dexerto LoL / Rainbow Six / Rocket League (grouped with
    Dexerto in `OUTLET_GROUPS`), esports.gg. Refused (403) and not used:
-   Sheep Esports, Dot Esports, esports.gg's per-game feeds.
+   Sheep Esports, Dot Esports, esports.gg's per-game feeds. Since 2026-11-30:
+   Strafe (every scene, LoL rosters included: the Dexerto per-game feeds had
+   moved to `/feed/category/<game>/` and post every few weeks, so no LoL, R6
+   or RL story reached the 48-hour window), Hotspawn (CS2, Dota 2), and for
+   Dota 2 its Steam news (official) and Dotabuff's blog.
 2. **Collect** (`collect.ts`, `feeds.ts`): conditional GET, RSS/Atom parsed,
    URLs normalised, items older than 48 h or already seen skipped, general
    outlets filtered to games stories. Stored as `scout-items` (kept 30 days).
@@ -363,8 +367,8 @@ it's 20 minutes old (`releaseStaleScoutRuns`, log `[scout] stale run released`).
 4. **Score** (`score.ts`): significance × 0.6 (0-60) + 8 per extra outlet
    (0-24; outlets, not feeds: IGN France counts with IGN; only when the
    significance is 40+) + best reliability (official 25, established outlet
-   15, leaker 0; HLTV and VLR.gg are official for an esport story) − age, out
-   of 100. A new story only HLTV or VLR.gg carry is esport even when the
+   15, leaker 0; HLTV, VLR.gg and Strafe are official for an esport story) − age, out
+   of 100. A new story only HLTV, VLR.gg or Strafe carry is esport even when the
    model says "news" (`decide`, since 2026-11-23: it filed CS2 roster moves
    and Major invites from HLTV as news). An esport story also gets an
    *Esport kind* (since 2026-11-24): `transfer` (signing, departure, bench,
@@ -621,8 +625,9 @@ result article as "Result hidden", for the games and teams picked;
 ## Esport data (PandaScore)
 
 `src/esport/`: every 10 minutes the `esportSync` task (queue `esport`) reads
-PandaScore's REST API for CS2 (`csgo`), Valorant, LoL, R6 (`r6siege`) and
-Rocket League (`rl`): the running matches, the next 7 days and the last 3
+PandaScore's REST API for CS2 (`csgo`), Valorant, LoL, R6 (`r6siege`),
+Rocket League (`rl`) and, since 2026-11-30, Dota 2 (`dota2`; its competitions'
+history read by the first hourly run after the deploy, ~13 pages): the running matches, the next 7 days and the last 3
 days, and saves them in **Esport matches** / **Esport tournaments** (by
 PandaScore id; a match is rewritten only when its `modified_at` changes).
 Free plan (1,000 requests an hour, we use ~150): schedules, scores, winner,
@@ -652,7 +657,7 @@ answer: `GET /api/esport/raw?tournament=<PandaScore id>&kind=brackets`
 now, coming and the last 100 finished (`/<game>/tournaments/{running,upcoming,past}`
 with `filter[tier]=s,a,b,c`, ~20 requests; tier C since 2026-11-30, `BIG_TIERS`:
 CCT, ESEA Advanced, regional leagues, academies; a game without a tier C
-edition reads its whole history once more, ~60 pages for the five; tier D
+edition reads its whole history once more, ~60 pages for the five (Dota 2 came later with its own history); tier D
 stays out), groups them by edition (PandaScore's
 *serie*) and competition (*league*), and saves **Esport competitions**
 (`esport-leagues`: name, our `slug` for the page, logo, best tier, `latest`

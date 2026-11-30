@@ -275,6 +275,7 @@ const GAME_WORD: Record<EsportGame, string> = {
   lol: 'LoL',
   r6: 'R6',
   rl: 'RLCS',
+  dota2: 'Dota 2',
 }
 
 /**

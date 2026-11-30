@@ -9,7 +9,8 @@
 // Pure helpers here (mapping, URLs), so they're unit-tested without the API;
 // the sync itself is in sync.ts.
 
-export const ESPORT_GAMES = ['cs2', 'valorant', 'lol', 'r6', 'rl'] as const
+// Dota 2 since 2026-11-30 (Alex: "rajouter aussi Dota 2 … tout pareil").
+export const ESPORT_GAMES = ['cs2', 'valorant', 'lol', 'r6', 'rl', 'dota2'] as const
 export type EsportGame = (typeof ESPORT_GAMES)[number]
 
 /** Our game key → PandaScore's videogame slug in URLs (CS2 is still `csgo`). */
@@ -19,6 +20,7 @@ export const PANDASCORE_SLUG: Record<EsportGame, string> = {
   lol: 'lol',
   r6: 'r6siege',
   rl: 'rl',
+  dota2: 'dota2',
 }
 
 export const GAME_LABEL: Record<EsportGame, string> = {
@@ -27,6 +29,7 @@ export const GAME_LABEL: Record<EsportGame, string> = {
   lol: 'League of Legends',
   r6: 'Rainbow Six Siege',
   rl: 'Rocket League',
+  dota2: 'Dota 2',
 }
 
 export const TIERS = ['s', 'a', 'b', 'c', 'd', 'unranked'] as const

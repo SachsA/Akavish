@@ -50,12 +50,12 @@ const nextConfig: NextConfig = {
       { source: '/esport/tournaments', destination: '/esport/competitions', permanent: true },
       { source: '/fr/esport/tournaments', destination: '/fr/esport/competitions', permanent: true },
       {
-        source: '/esport/tournaments/:game(cs2|valorant|lol|r6|rl)',
+        source: '/esport/tournaments/:game(cs2|valorant|lol|r6|rl|dota2)',
         destination: '/esport/competitions/:game',
         permanent: true,
       },
       {
-        source: '/fr/esport/tournaments/:game(cs2|valorant|lol|r6|rl)',
+        source: '/fr/esport/tournaments/:game(cs2|valorant|lol|r6|rl|dota2)',
         destination: '/fr/esport/competitions/:game',
         permanent: true,
       },

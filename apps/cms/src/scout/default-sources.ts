@@ -303,24 +303,60 @@ export const DEFAULT_SOURCES: DefaultSource[] = [
   },
   // Step 4 (2026-11-24): LoL, R6 and Rocket League beyond CS2 / Valorant.
   // Sheep Esports, Dot Esports and esports.gg's per-game feeds answer 403 to
-  // the scout: not used. Dexerto's per-game feeds count as Dexerto (score.ts).
+  // the scout: not used. Dexerto's per-game feeds count as Dexerto (score.ts);
+  // they moved to /feed/category/<game>/ (the old addresses redirect) and post
+  // rarely (2026-11-30: LoL's latest was 3 weeks old, R6's August, RL's
+  // September), so nothing reached the scout's 48-hour window: Strafe below.
   {
     name: 'Dexerto LoL',
-    url: 'https://www.dexerto.com/league-of-legends/feed/',
+    url: 'https://www.dexerto.com/feed/category/league-of-legends/',
     reliability: 'high',
     cadence: 'normal',
     language: 'en',
   },
   {
     name: 'Dexerto Rainbow Six',
-    url: 'https://www.dexerto.com/rainbow-six/feed/',
+    url: 'https://www.dexerto.com/feed/category/rainbow-six/',
     reliability: 'high',
     cadence: 'normal',
     language: 'en',
   },
   {
     name: 'Dexerto Rocket League',
-    url: 'https://www.dexerto.com/rocket-league/feed/',
+    url: 'https://www.dexerto.com/feed/category/rocket-league/',
+    reliability: 'high',
+    cadence: 'normal',
+    language: 'en',
+  },
+  // 2026-11-30 (Alex: "jamais de news de LoL, R6, RL"): Strafe's news cover
+  // every scene, LoL transfers included (LCK, LCS, LEC rosters), and count as a
+  // scene source (score.ts); Hotspawn covers CS2 and Dota 2 events.
+  {
+    name: 'Strafe',
+    url: 'https://www.strafe.com/news/rss',
+    reliability: 'high',
+    cadence: 'normal',
+    language: 'en',
+  },
+  {
+    name: 'Hotspawn',
+    url: 'https://www.hotspawn.com/feed',
+    reliability: 'high',
+    cadence: 'normal',
+    language: 'en',
+  },
+  // Dota 2 (2026-11-30): its patches and events from Valve (Steam news) and
+  // Dotabuff's blog; Dota esport news also comes through Strafe and Hotspawn.
+  {
+    name: 'Dota 2 (Steam)',
+    url: 'https://store.steampowered.com/feeds/news/app/570/',
+    reliability: 'official',
+    cadence: 'fast',
+    language: 'en',
+  },
+  {
+    name: 'Dotabuff',
+    url: 'https://www.dotabuff.com/blog.rss',
     reliability: 'high',
     cadence: 'normal',
     language: 'en',

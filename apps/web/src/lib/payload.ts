@@ -547,7 +547,7 @@ export async function fetchTagPages(): Promise<Map<string, EntityLink>> {
 }
 
 /** Consoles, then studios, the query names ("ps5", "rockstar"), for the search. */
-const GAME_SHORT: Record<string, string> = { cs2: 'CS2', valorant: 'Valorant', lol: 'LoL', r6: 'R6 Siege', rl: 'Rocket League' }
+const GAME_SHORT: Record<string, string> = { cs2: 'CS2', valorant: 'Valorant', lol: 'LoL', r6: 'R6 Siege', rl: 'Rocket League', dota2: 'Dota 2' }
 
 /**
  * Esport teams, players and competitions the query names (2026-11-30): name,

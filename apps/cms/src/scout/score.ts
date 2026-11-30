@@ -49,7 +49,9 @@ export const OUTLET_GROUPS: Record<string, string> = {
   'Dexerto Rainbow Six': 'Dexerto',
   'Dexerto Rocket League': 'Dexerto',
 }
-export const SCENE_SOURCES = new Set(['HLTV', 'VLR.gg'])
+// Strafe since 2026-11-30: esport news only, every scene (the only regular
+// source of LoL transfers the scout can read).
+export const SCENE_SOURCES = new Set(['HLTV', 'VLR.gg', 'Strafe'])
 export const SOURCE_BONUS_MIN_SIGNIFICANCE = 40
 export const ESPORT_THRESHOLD_OFFSET = 10
 /**

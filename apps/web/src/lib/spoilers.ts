@@ -23,7 +23,7 @@
 // (`akv-spoiler-prefs`) and, signed in, on the Clerk account
 // (unsafeMetadata.spoilerPrefs), so it follows the reader.
 
-import type { EsportGame } from './esport'
+import { ESPORT_GAMES, type EsportGame } from './esport'
 
 export type SpoilerMode = 'hide' | 'show'
 
@@ -74,7 +74,7 @@ export const DEFAULT_SPOILER_PREFS: SpoilerPrefs = {
   teams: 'all',
 }
 
-const GAMES: readonly EsportGame[] = ['cs2', 'valorant', 'lol', 'r6', 'rl']
+const GAMES: readonly EsportGame[] = ESPORT_GAMES
 
 /** Stored or synced prefs, cleaned: anything unknown takes the default (pure, tested). */
 export function parsePrefs(raw: unknown): SpoilerPrefs {

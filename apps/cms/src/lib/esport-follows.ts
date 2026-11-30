@@ -169,7 +169,7 @@ export interface PushSpoilers {
   teams: 'all' | 'followed'
 }
 
-const SPOILER_GAMES = ['cs2', 'valorant', 'lol', 'r6', 'rl']
+const SPOILER_GAMES = ['cs2', 'valorant', 'lol', 'r6', 'rl', 'dota2']
 
 /** Stored settings, cleaned; everything hidden by default (pure, tested). */
 export function pushSpoilers(raw: unknown): PushSpoilers {
