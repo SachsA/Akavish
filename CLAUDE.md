@@ -335,7 +335,9 @@ updated **root** `pnpm-lock.yaml` (CI uses `--frozen-lockfile` and will fail oth
   CDN-cached route (`/api/esport-directory`, `useMinorTier`); time-based
   revalidation no shorter than the data's own refresh (team / player 15 min,
   competition / edition / lists 1 h); a batch of CMS updates passes
-  `context.skipRevalidate` and refreshes the site once (`revalidateWeb`).
+  `context.skipRevalidate` and refreshes the site once (`revalidateWeb`);
+  the sitemap lists no player page, and robots.txt refuses the AI training
+  crawlers (`AI_TRAINING_BOTS` in `app/robots.ts`).
 - **Tier C** (2026-11-30): the competitions sync reads tier S to C
   (`BIG_TIERS` in `src/esport/competitions.ts`); the web folds tier C
   (Competitions, Teams and Players tabs) and keeps it out of the sitemap;

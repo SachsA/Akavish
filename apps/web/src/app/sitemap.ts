@@ -5,7 +5,6 @@ import {
   fetchAllEntitySlugs,
   fetchEsportCompetitionSlugs,
   fetchEsportEditionPaths,
-  fetchEsportPlayerSlugs,
   fetchEsportTeamSlugs,
   fetchUsedTaxonomyIds,
 } from '@/lib/payload'
@@ -65,7 +64,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ]
 
   // Pull dynamic content; tolerate a CMS hiccup by falling back to empty lists.
-  const [articles, authors, games, tags, companies, platforms, used, competitions, teams, players, editions] =
+  const [articles, authors, games, tags, companies, platforms, used, competitions, teams, editions] =
     await Promise.all([
       fetchAllArticleSlugs().catch(() => []),
       fetchAllEntitySlugs('authors').catch(() => []),
@@ -79,7 +78,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       fetchUsedTaxonomyIds().catch(() => null),
       fetchEsportCompetitionSlugs().catch(() => []),
       fetchEsportTeamSlugs().catch(() => []),
-      fetchEsportPlayerSlugs().catch(() => []),
       fetchEsportEditionPaths().catch(() => []),
     ])
 
@@ -143,11 +141,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       'esport/teams',
       0.4,
     ),
-    // And their players (2026-11-27).
-    ...entityEntries(
-      players.map((c) => ({ slug: c.slug, updatedAt: c.lastAt ?? undefined })),
-      'esport/players',
-      0.3,
-    ),
+    // Players left out since 2026-11-30 (Vercel bill: thousands of pages
+    // crawled one by one); they stay reachable from their team's page.
   ]
 }

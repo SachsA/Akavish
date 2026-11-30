@@ -1277,17 +1277,6 @@ export async function fetchPlayerPages(pandaIds: number[]): Promise<Record<numbe
   return out
 }
 
-/** The players of the last two years (the sitemap). */
-export async function fetchEsportPlayerSlugs(): Promise<Array<{ slug: string; lastAt: string | null }>> {
-  const qs = new URLSearchParams({ limit: '20000', depth: '0', 'select[slug]': 'true', 'select[lastAt]': 'true' })
-  qs.set('where[lastAt][greater_than]', new Date(Date.now() - 730 * 86_400_000).toISOString().slice(0, 10))
-  // Players of a tier S to B team only (tier C came on 2026-11-30, thinner pages).
-  qs.set('where[lastTeam.tier][in]', 's,a,b')
-  return (await cmsDocs('esport-players', qs, [TAGS.esport], CACHE.details)).flatMap((d) =>
-    typeof d.slug === 'string' ? [{ slug: d.slug, lastAt: typeof d.lastAt === 'string' ? d.lastAt : null }] : []
-  )
-}
-
 /**
  * The current slug of a team or player page asked for by an old one: a slug
  * with the PandaScore id appended ("cs2-vitality-3455", given by mistake on
