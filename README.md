@@ -11,13 +11,15 @@
 | Web      | Next.js 16 (App Router) + TypeScript + Tailwind 4 — runs on **:3000** |
 | CMS      | Payload 3 (standalone Next.js app) — runs on **:3001**              |
 | Mobile   | React Native + Expo + expo-router                                   |
-| Database | PostgreSQL (Neon/Supabase)                                          |
+| Database | PostgreSQL on Neon                                                  |
 | Auth     | Clerk (readers, web + mobile) · Payload auth (CMS editors)          |
 | Search   | CMS/Postgres by default · Meilisearch when configured               |
 | Storage  | Cloudflare R2                                                       |
 | Email    | Resend (sending) · Cloudflare Email Routing (receiving)             |
 | Monitoring | Vercel Web Analytics (traffic) · Sentry (errors + performance) · UptimeRobot (uptime) |
-| Hosting  | Vercel (web) + Expo EAS (mobile)                                    |
+| Hosting  | Vercel Pro (web) + Railway (CMS) + Expo EAS (mobile, later)         |
+| Esport data | PandaScore (free plan): matches, competitions, teams, players  |
+| AI scout | Claude API (Haiku triage, Sonnet drafts) + a Discord bot            |
 | Monorepo | Turborepo + pnpm workspaces                                         |
 
 ## Structure

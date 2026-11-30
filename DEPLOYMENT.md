@@ -462,8 +462,9 @@ first two no-op without configuration, the third lives entirely outside the code
 break hydration, see PROGRESS gotchas). Nothing to configure in code —
 enable it in the **Vercel dashboard → project → Analytics**, redeploy, done.
 
-- **Free tier: 50 000 events/month** on Hobby, shared across all projects on the
-  account. Collection *pauses* at the limit rather than billing you.
+- **On Pro since 2026-11-23** (Hobby had 50 000 free events a month and paused
+  at the limit): events are billed from the 20 $ usage credit, a few cents a
+  week (2,340 events, 0.07 $, in the first week of the cycle).
 - **Cookieless and no personal data**, which is why the site carries no consent
   banner. If you later add anything that does set cookies or profile users, that
   changes — revisit `/privacy` at the same time.
