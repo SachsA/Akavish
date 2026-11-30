@@ -275,7 +275,7 @@ updated **root** `pnpm-lock.yaml` (CI uses `--frozen-lockfile` and will fail oth
   automatically (title and tags, else excerpt) and editable. Winners go
   through `ChampionReveal` (anti-spoil).
 - **Team pages** (2026-11-27, `/esport/teams/<slug>`, `cs2-vitality`): CMS
-  `esport-teams` (every team of an S / A / B edition, current roster) and
+  `esport-teams` (every team of an S to C edition, current roster) and
   `esport-lineups` (each team's players per edition, PandaScore's
   `expected_roster`), pure helpers in `apps/cms/src/esport/teams.ts`; laid
   out by `lib/esport-teams.ts` (roster history), results in

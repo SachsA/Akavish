@@ -234,6 +234,16 @@ commands and env vars.
    `NEXT_PUBLIC_APP_URL`, and search keys if used. See the reference below.
 4. Deploy. Vercel gives you a `*.vercel.app` URL; add your domain in §6.
 
+> **Keeping the bill down** (Pro plan, 20 $ of usage included): Observability
+> Plus is **off** (team settings → Add-Ons; it billed 1.20 $ per million events,
+> 5 $ in a week once robots crawled the esport pages), a team budget of 10 $
+> over the credit sends an email at 50 / 75 / 100 % (Settings → Billing →
+> Spend Management, *Pause production deployments* left **off**: it would take
+> the site down), and pushes that don't touch the site don't build
+> (`apps/web/vercel.json` → `scripts/vercel-ignore.sh`). Each deployment starts
+> with an empty page cache: batch the pushes. Rules in the code: `CLAUDE.md` →
+> Vercel cost rules.
+
 > Clerk keys: **production** (`pk_live_…` / `sk_live_…`) on the Production scope,
 > development (`pk_test_…`) on Preview, since live keys only work on the real
 > domain. Production since 2026-11-10 — §6.5.
@@ -1278,7 +1288,7 @@ mid-run leaves that run "processing", which blocked every next one until
 a run older than 20 minutes (log `[scout] stale run released`), so the scout
 resumes by itself within about 20 minutes of a deploy, and a missed digest
 goes out late. Step 1 observes: it collects
-38 RSS feeds, groups items into stories with Claude Haiku, scores them, and
+46 RSS feeds (Strafe, Hotspawn, Dota 2's Steam news and Dotabuff added on 2026-11-30), groups items into stories with Claude Haiku, scores them, and
 posts a digest to Discord at 8 am and 8 pm (Paris time). Step 2 writes: a story
 above the threshold becomes a **draft** article (Claude Sonnet), sent to Discord
 with Publish / Edit / Reject buttons. Nothing goes live without your click.

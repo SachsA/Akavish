@@ -50,7 +50,9 @@ workspace exposes a `type-check` script so CI covers apps _and_ shared packages.
 The **CMS** (Payload, port 3001) owns the content and the database. It exposes a
 REST API at `http://localhost:3001/api`. The **web** app (port 3000) is a thin
 frontend: its server components fetch published articles from the CMS via
-`CMS_URL` and render them, cached (5 min for lists, 1 h for the rest); the CMS
+`CMS_URL` and render them, cached (5 min for lists, 1 h for the rest; esport
+team and player pages 15 min, competitions, editions and the esport lists 1 h;
+links don't prefetch, to keep the Vercel bill down); the CMS
 pings the web's `/api/revalidate` after each public change with the cache tags
 of what changed, so only those pages rebuild and new articles show at once. The **mobile** app hits the same CMS API. Newsletter
 sign-ups go from the web's `/api/newsletter` to the CMS, which stores them and
@@ -59,6 +61,13 @@ Newsletter). The **AI scout** runs inside the CMS too: it reads games news
 feeds, groups and scores stories with Claude, drafts the best ones (with a
 cover and the official videos), and asks
 for a Publish / Edit / Reject click in a private Discord channel (`apps/cms/README.md` → AI scout).
+**Esport** data comes from PandaScore's free API, read by the CMS: matches every
+10 minutes (Results, Calendar, brackets), and every hour the competitions, their
+editions, teams, lineups and players for CS2, Valorant, LoL, R6 Siege, Rocket
+League and Dota 2, tier S to C (`apps/cms/README.md` → Esport data). The web
+has a page per competition, edition, stage, team and player, Teams and Players
+tabs, and links every team, player, competition and edition an esport article
+names.
 Published news also keeps the **games library** current: release dates per
 console, studios and publishers (`/games`, `/game/<slug>`, `/company/<slug>`, `/platform/<slug>`). Reader auth
 (login/signup) is handled by **Clerk** on the web; CMS editors log into Payload

@@ -630,7 +630,7 @@ Rocket League (`rl`) and, since 2026-11-30, Dota 2 (`dota2`; its competitions'
 history read by the first hourly run after the deploy, ~13 pages): the running matches, the next 7 days and the last 3
 days, and saves them in **Esport matches** / **Esport tournaments** (by
 PandaScore id; a match is rewritten only when its `modified_at` changes).
-Free plan (1,000 requests an hour, we use ~150): schedules, scores, winner,
+Free plan (1,000 requests an hour, we use ~210 with Dota 2 and tier C): schedules, scores, winner,
 tournaments with their tier (S > A > B > C > D), team names and logos, no
 per-map stats. Off without `PANDASCORE_TOKEN`. To check the mapping on the
 real API: `GET /api/esport/raw?game=cs2&list=past` logged in as an editor
@@ -678,8 +678,8 @@ before it starts: nothing months ahead.
 
 **Teams and lineups** (2026-11-27, `src/esport/teams.ts` pure and tested): the
 same run reads each tournament's `expected_roster` (the players registered,
-as they were then) and saves **Esport teams** (every team of an S / A / B
-edition: our `slug`, `cs2-vitality`, the PandaScore one kept as `pandaSlug`;
+as they were then) and saves **Esport teams** (every team of an S to C
+edition, C since 2026-11-30: our `slug`, `cs2-vitality`, the PandaScore one kept as `pandaSlug`;
 best tier of the last two years and last edition from its lineups) and
 **Esport lineups** (`esport-lineups`, one per team and edition, `key` =
 `<serie id>:<team id>`, the players: nickname, real name, country, role,

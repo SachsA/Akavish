@@ -15,7 +15,7 @@ the provider charges it, so a "25 $" plan shows up as 30 $ on the card.
 | Service | What it does | How it's billed | Per month | Notes |
 | --- | --- | --- | --- | --- |
 | Domain `akavish.gg` | The site's address | **yearly** (Porkbun) | ~4.2 | 50.80 $ paid on 2026-08-17, renews each August |
-| Vercel | The website (`akavish.gg`) | **Pro since 2026-11-23**: 20 $ every month (on the 23rd) | 20 | The 20 $ include 20 $ of usage credit; only usage beyond it is billed on top. First day: 0.44 $ used. Image optimisation stays off (`DEPLOYMENT.md` §4b), pushes that don't touch the site don't build (§3) |
+| Vercel | The website (`akavish.gg`) | **Pro since 2026-11-23**: 20 $ every month (on the 23rd) | 20 | The 20 $ include 20 $ of usage credit; only usage beyond it is billed on top. First day: 0.44 $ used. Image optimisation stays off (`DEPLOYMENT.md` §4b), pushes that don't touch the site don't build (§3), Observability Plus off and a 10 $ over-credit budget with email alerts since 2026-11-30 (§3) |
 | Clerk | Reader accounts | **monthly** (on the 10th) | 30 | 30 $ paid on 2026-11-10 (Pro, 25 $ + VAT). Taken for the production setup: social sign-in (OAuth) and no more "Development" label. Needed, stays |
 | Railway | CMS + AI scout (`cms.akavish.gg`) | Hobby: 5 $ minimum a month with 5 $ of usage included, then usage (on the 25th) | ~6 | Invoices: 6 $ (Aug), 1 $ (Sep), 6 $ (Oct). November's (Nov 25) is the first with the scout on all month |
 | Neon | Postgres | **Launch since 2026-11-19**: usage only, no fixed fee (on the 1st) | ~0-5 | 0.01 $ for Nov 19-23 (24.7 compute hours). Moved off Free after the 5 GB transfer cap was hit (`DEPLOYMENT.md`) |
@@ -31,7 +31,7 @@ VAT, on the 29th), used to build the site.
 | --- | --- | --- |
 | Cloudflare | DNS, R2 media (`media.akavish.gg`) + backups, email routing | R2: 10 GB storage free, no egress fees |
 | Resend | Newsletter confirmation emails | 100 emails/day |
-| PandaScore | Esport schedules, results, tournaments (scout step 4, since 2026-11-24), competitions and their past editions (since 2026-11-27) | Free plan: 1,000 requests an hour (we use ~175: ~150 for matches and brackets, ~25 for the competitions and the teams' rosters; the history ~35 once), no detailed stats. Paid plans start at 400 €/month per game: not needed. Liquipedia's data API (49 $/month per data type and game) was ruled out |
+| PandaScore | Esport schedules, results, tournaments (scout step 4, since 2026-11-24), competitions and their past editions (since 2026-11-27) | Free plan: 1,000 requests an hour (we use ~210 since Dota 2: ~170 for matches and brackets, ~40 for the competitions, tier S to C, and the teams' rosters; a history read ~60 pages once per new tier or game), no detailed stats. Paid plans start at 400 €/month per game: not needed. Liquipedia's data API (49 $/month per data type and game) was ruled out |
 | Sentry | Error tracking | Free tier's events/month |
 | UptimeRobot | Uptime checks (web + CMS) | Free plan |
 | GitHub | Code, CI, backup workflow | Free for this repo |
