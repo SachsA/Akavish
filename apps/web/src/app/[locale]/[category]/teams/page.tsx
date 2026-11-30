@@ -1,0 +1,26 @@
+// /esport/teams: the Teams tab, every game (index-view.tsx).
+import type { Metadata } from 'next'
+import { notFound } from 'next/navigation'
+import { LOCALES } from '@/lib/i18n/config'
+import { TeamsIndex, teamsIndexMetadata } from './index-view'
+
+// The sync runs hourly; the list's cache is the esport lists' 5 minutes.
+export const revalidate = 300
+
+export function generateStaticParams() {
+  return LOCALES.map((locale) => ({ locale, category: 'esport' }))
+}
+
+type Params = { params: Promise<{ locale: string; category: string }> }
+
+export async function generateMetadata({ params }: Params): Promise<Metadata> {
+  const { locale, category } = await params
+  if (category !== 'esport') return {}
+  return teamsIndexMetadata(locale, null)
+}
+
+export default async function Page({ params }: Params) {
+  const { locale, category } = await params
+  if (category !== 'esport') notFound()
+  return <TeamsIndex rawLocale={locale} game={null} />
+}

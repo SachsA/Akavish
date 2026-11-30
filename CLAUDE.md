@@ -312,7 +312,15 @@ updated **root** `pnpm-lock.yaml` (CI uses `--frozen-lockfile` and will fail oth
   "IEM Cologne 2024"). Team, player, competition, edition and stage pages
   carry `EsportCrumbs` + `EntityNav` (the page's own sections, anchors) instead
   of `EsportNav`, which stays on the section pages (News, Transfers, Results,
-  Calendar, Competitions list).
+  Calendar, Competitions list, Teams, Players).
+- **Teams and Players tabs** (2026-11-30, `/esport/teams[/<game>]`,
+  `/esport/players[/<game>]`; the game URL is handled by the `[slug]` page,
+  no team or player slug is a game's name): `teams/index-view.tsx`,
+  `players/index-view.tsx`, `fetchEsportTeamDirectory` /
+  `fetchEsportPlayerDirectory`, the search and grouping in
+  `lib/esport-team-directory.ts` / `lib/esport-player-directory.ts` (sorted
+  with `byName`, not `localeCompare`, and country names set on the server:
+  the browser must render the same list or hydration breaks).
 - **Calendars** (2026-11-27): the events calendar `/conferences/calendar`
   (CMS `events`, `lib/events.ts`, `components/EventsCalendar.tsx`, times in
   the reader's zone) and the release calendar `/games/releases`

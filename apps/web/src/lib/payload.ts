@@ -22,10 +22,12 @@ import type { LibraryCompany, LibraryGame, Release } from './game-library'
 import { matchEntities } from './entity-match'
 import { PLATFORM_FAMILIES, sortPlatforms, type PlatformFamily, type PlatformInfo } from './platforms'
 import { CACHE, CMS_TAG, TAGS } from './revalidate'
-import { rowOf, type EsportRow } from './esport'
+import { rowOf, type EsportGame, type EsportRow } from './esport'
 import { stageOf, type EsportStage } from './esport-tournaments'
 import { competitionOf, editionOf, type Competition, type Edition } from './esport-competitions'
 import { lineupOf, teamOf, type Lineup, type Team } from './esport-teams'
+import { directoryTeamOf, type DirectoryTeam } from './esport-team-directory'
+import { directoryPlayerOf, type DirectoryPlayer } from './esport-player-directory'
 import { playerOf, teamNow, type Player } from './esport-players'
 import { safeUrl, type CalendarEvent, type EventKind } from './events'
 
@@ -1319,6 +1321,40 @@ export async function fetchEsportTeamSlugs(): Promise<Array<{ slug: string; last
   return (await cmsDocs('esport-teams', qs, [TAGS.esport], CACHE.details)).flatMap((d) =>
     typeof d.slug === 'string' ? [{ slug: d.slug, lastAt: typeof d.lastAt === 'string' ? d.lastAt : null }] : []
   )
+}
+
+/**
+ * The Teams tab (/esport/teams[/<game>]): the teams of a tier S, A or B
+ * competition in the last 13 months, with their roster's nicknames.
+ */
+export async function fetchEsportTeamDirectory(game: EsportGame | null): Promise<DirectoryTeam[]> {
+  const qs = new URLSearchParams({ limit: '3000', depth: '0', sort: 'name' })
+  for (const f of ['slug', 'name', 'acronym', 'game', 'tier', 'logoUrl', 'location', 'players', 'aliases'])
+    qs.set(`select[${f}]`, 'true')
+  qs.set('where[and][0][lastAt][greater_than]', new Date(Date.now() - 400 * 86_400_000).toISOString().slice(0, 10))
+  qs.set('where[and][1][tier][in]', 's,a,b')
+  if (game) qs.set('where[and][2][game][equals]', game)
+  return (await cmsDocs('esport-teams', qs, [TAGS.esport])).flatMap((d) => {
+    const team = directoryTeamOf(d)
+    return team ? [team] : []
+  })
+}
+
+/**
+ * The Players tab (/esport/players[/<game>]): the players of a tier S, A or B
+ * competition in the last 13 months, with their team now (else their latest).
+ */
+export async function fetchEsportPlayerDirectory(game: EsportGame | null): Promise<DirectoryPlayer[]> {
+  const qs = new URLSearchParams({ limit: '6000', depth: '1' })
+  for (const f of ['slug', 'name', 'firstName', 'lastName', 'nationality', 'role', 'game', 'aliases', 'currentTeam', 'lastTeam'])
+    qs.set(`select[${f}]`, 'true')
+  for (const f of ['name', 'slug', 'tier']) qs.set(`populate[esport-teams][${f}]`, 'true')
+  qs.set('where[and][0][lastAt][greater_than]', new Date(Date.now() - 400 * 86_400_000).toISOString().slice(0, 10))
+  if (game) qs.set('where[and][1][game][equals]', game)
+  return (await cmsDocs('esport-players', qs, [TAGS.esport])).flatMap((d) => {
+    const p = directoryPlayerOf(d)
+    return p ? [p] : []
+  })
 }
 
 /** One edition (/esport/competitions/<competition>/<edition>): it, its competition, who played it. */

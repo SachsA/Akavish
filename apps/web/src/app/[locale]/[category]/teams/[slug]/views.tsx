@@ -121,6 +121,7 @@ export async function TeamView({
         crumbs={[
           { name: t.categories.esport.label, href: '/esport' },
           { name: game, href: `/esport/${team.game}` },
+          { name: t.esport.teams, href: `/esport/teams/${team.game}` },
           { name: team.name },
         ]}
       />
@@ -130,6 +131,7 @@ export async function TeamView({
             [
               { name: t.categories.esport.label, path: '/esport' },
               { name: game, path: `/esport/${team.game}` },
+              { name: t.esport.teams, path: `/esport/teams/${team.game}` },
               { name: team.name, path: `/esport/teams/${team.slug}` },
             ],
             locale
