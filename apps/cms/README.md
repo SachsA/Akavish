@@ -626,7 +626,8 @@ result article as "Result hidden", for the games and teams picked;
 
 `src/esport/`: every 10 minutes the `esportSync` task (queue `esport`) reads
 PandaScore's REST API for CS2 (`csgo`), Valorant, LoL, R6 (`r6siege`),
-Rocket League (`rl`) and, since 2026-11-30, Dota 2 (`dota2`; its competitions'
+Rocket League (`rl`) and, since 2026-11-30, Dota 2 (`dota2`, migration
+`20261130_140119_esport_dota2` adding it to the 7 `enum_esport_*_game` types; its competitions'
 history read by the first hourly run after the deploy, ~13 pages): the running matches, the next 7 days and the last 3
 days, and saves them in **Esport matches** / **Esport tournaments** (by
 PandaScore id; a match is rewritten only when its `modified_at` changes).
@@ -709,7 +710,9 @@ removed), a nickname that reads as a plain word ("frozen", "Spring", "Zeus")
 needs one of its teams named, two teams or players by the same name go to
 the more recent, all-capital team names are also found as articles write them
 ("1WIN" → "1win"); `POST /api/esport/retag` (editors) redoes every published
-esport article in the background. The job skips itself while another run
+esport article in the background, refreshing the site once at the end
+(`context.skipRevalidate` on each update, since 2026-11-30: one refresh per
+article dropped every cached page listing articles, a Vercel cost). The job skips itself while another run
 of it is on: on 2026-11-27 two history runs at once gave the 345 teams
 already stored a slug with their id appended; a history run puts the plain
 one back (`repairTeamSlugs`).
