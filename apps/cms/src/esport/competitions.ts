@@ -12,7 +12,9 @@
 
 import { API_BASE, PANDASCORE_SLUG, TIERS, tierOf, type EsportGame, type Tier } from './pandascore'
 
-export const BIG_TIERS: Tier[] = ['s', 'a', 'b']
+// Tier C too since 2026-11-30 (CCT, ESEA Advanced, regional leagues,
+// academies: Alex, "OK rajoute C"); tier D stays out (amateur cups).
+export const BIG_TIERS: Tier[] = ['s', 'a', 'b', 'c']
 
 /** One tournament (a stage) as the tournaments lists send it: only what we read. */
 export interface RawTournament {
@@ -239,10 +241,10 @@ export function editionsOf(
   return { leagues, series: out }
 }
 
-/** The tournaments lists one run reads for a game (tier S, A and B, 100 a page). */
+/** The tournaments lists one run reads for a game (tier S to C, 100 a page). */
 export function competitionUrls(game: EsportGame): string[] {
   const slug = PANDASCORE_SLUG[game]
-  const q = 'per_page=100&filter[tier]=s,a,b'
+  const q = `per_page=100&filter[tier]=${BIG_TIERS.join(',')}`
   return [
     `${API_BASE}/${slug}/tournaments/running?${q}`,
     `${API_BASE}/${slug}/tournaments/upcoming?${q}&sort=begin_at`,

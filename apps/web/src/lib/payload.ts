@@ -1169,7 +1169,7 @@ export async function fetchEsportCompetitions(): Promise<Competition[]> {
 export async function fetchEsportEditionsAround(): Promise<Edition[]> {
   const today = new Date()
   today.setUTCHours(0, 0, 0, 0)
-  const qs = editionQuery(new URLSearchParams({ limit: '300', sort: '-beginAt' }))
+  const qs = editionQuery(new URLSearchParams({ limit: '600', sort: '-beginAt' }))
   qs.set('where[or][0][endAt][greater_than_equal]', new Date(today.getTime() - 46 * 86_400_000).toISOString())
   qs.set('where[or][1][endAt][exists]', 'false')
   return (await cmsDocs('esport-series', qs, [TAGS.esport])).map(editionOf).filter((e): e is Edition => e !== null)
@@ -1281,6 +1281,8 @@ export async function fetchPlayerPages(pandaIds: number[]): Promise<Record<numbe
 export async function fetchEsportPlayerSlugs(): Promise<Array<{ slug: string; lastAt: string | null }>> {
   const qs = new URLSearchParams({ limit: '20000', depth: '0', 'select[slug]': 'true', 'select[lastAt]': 'true' })
   qs.set('where[lastAt][greater_than]', new Date(Date.now() - 730 * 86_400_000).toISOString().slice(0, 10))
+  // Players of a tier S to B team only (tier C came on 2026-11-30, thinner pages).
+  qs.set('where[lastTeam.tier][in]', 's,a,b')
   return (await cmsDocs('esport-players', qs, [TAGS.esport], CACHE.details)).flatMap((d) =>
     typeof d.slug === 'string' ? [{ slug: d.slug, lastAt: typeof d.lastAt === 'string' ? d.lastAt : null }] : []
   )
@@ -1318,13 +1320,15 @@ export async function fetchTeamPages(pandaIds: number[]): Promise<Record<number,
 export async function fetchEsportTeamSlugs(): Promise<Array<{ slug: string; lastAt: string | null }>> {
   const qs = new URLSearchParams({ limit: '5000', depth: '0', 'select[slug]': 'true', 'select[lastAt]': 'true' })
   qs.set('where[lastAt][greater_than]', new Date(Date.now() - 730 * 86_400_000).toISOString().slice(0, 10))
+  // Tier S to B only: the tier C pages (since 2026-11-30) are thinner.
+  qs.set('where[tier][in]', 's,a,b')
   return (await cmsDocs('esport-teams', qs, [TAGS.esport], CACHE.details)).flatMap((d) =>
     typeof d.slug === 'string' ? [{ slug: d.slug, lastAt: typeof d.lastAt === 'string' ? d.lastAt : null }] : []
   )
 }
 
 /**
- * The Teams tab (/esport/teams[/<game>]): the teams of a tier S, A or B
+ * The Teams tab (/esport/teams[/<game>]): the teams of a tier S to C
  * competition in the last 13 months, with their roster's nicknames.
  */
 export async function fetchEsportTeamDirectory(game: EsportGame | null): Promise<DirectoryTeam[]> {
@@ -1332,7 +1336,7 @@ export async function fetchEsportTeamDirectory(game: EsportGame | null): Promise
   for (const f of ['slug', 'name', 'acronym', 'game', 'tier', 'logoUrl', 'location', 'players', 'aliases'])
     qs.set(`select[${f}]`, 'true')
   qs.set('where[and][0][lastAt][greater_than]', new Date(Date.now() - 400 * 86_400_000).toISOString().slice(0, 10))
-  qs.set('where[and][1][tier][in]', 's,a,b')
+  qs.set('where[and][1][tier][in]', 's,a,b,c')
   if (game) qs.set('where[and][2][game][equals]', game)
   return (await cmsDocs('esport-teams', qs, [TAGS.esport])).flatMap((d) => {
     const team = directoryTeamOf(d)
@@ -1341,7 +1345,7 @@ export async function fetchEsportTeamDirectory(game: EsportGame | null): Promise
 }
 
 /**
- * The Players tab (/esport/players[/<game>]): the players of a tier S, A or B
+ * The Players tab (/esport/players[/<game>]): the players of a tier S to C
  * competition in the last 13 months, with their team now (else their latest).
  */
 export async function fetchEsportPlayerDirectory(game: EsportGame | null): Promise<DirectoryPlayer[]> {
@@ -1387,6 +1391,7 @@ export async function fetchEsportEditionPaths(): Promise<Array<{ path: string; e
   })
   qs.set('where[and][0][path][exists]', 'true')
   qs.set('where[and][1][beginAt][greater_than]', new Date(Date.now() - 3 * 365 * 86_400_000).toISOString().slice(0, 10))
+  qs.set('where[and][2][tier][in]', 's,a,b')
   return (await cmsDocs('esport-series', qs, [TAGS.esport], CACHE.details)).flatMap((d) =>
     typeof d.path === 'string' ? [{ path: d.path, endAt: typeof d.endAt === 'string' ? d.endAt : null }] : []
   )
@@ -1395,6 +1400,7 @@ export async function fetchEsportEditionPaths(): Promise<Array<{ path: string; e
 /** The competitions' slugs and last edition dates (the sitemap). */
 export async function fetchEsportCompetitionSlugs(): Promise<Array<{ slug: string; lastAt: string | null }>> {
   const qs = new URLSearchParams({ limit: '2000', depth: '0', 'select[slug]': 'true', 'select[lastAt]': 'true' })
+  qs.set('where[tier][in]', 's,a,b')
   return (await cmsDocs('esport-leagues', qs, [TAGS.esport], CACHE.details)).flatMap((d) =>
     typeof d.slug === 'string' ? [{ slug: d.slug, lastAt: typeof d.lastAt === 'string' ? d.lastAt : null }] : []
   )

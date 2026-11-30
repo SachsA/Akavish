@@ -44,8 +44,8 @@ import {
   type TeamNames,
 } from './teams'
 
-/** Pages of finished tournaments read for the history (100 each; CS2 has ~13). */
-const HISTORY_PAGES = 40
+/** Pages of finished tournaments read for the history (100 each; CS2 had ~13 for S to B, ~40 with C). */
+const HISTORY_PAGES = 70
 
 type Id = number | string
 type Row = { id: Id; pandaId: number } & Record<string, unknown>
@@ -674,7 +674,7 @@ export async function teamNamesList(
     depth: 0,
     pagination: false,
     overrideAccess: true,
-    select: { name: true, acronym: true, aliases: true, game: true, lastAt: true },
+    select: { name: true, acronym: true, aliases: true, game: true, lastAt: true, tier: true },
     req,
   } as never)
   return (
@@ -685,6 +685,7 @@ export async function teamNamesList(
       aliases?: string[] | null
       game?: EsportGame | null
       lastAt?: string | null
+      tier?: Tier | null
     }>
   ).flatMap((d) =>
     d.game
@@ -693,6 +694,7 @@ export async function teamNamesList(
             id: d.id,
             game: d.game,
             lastAt: d.lastAt ?? null,
+            tier: d.tier ?? null,
             names: teamNames(d.name, d.acronym ?? null, d.aliases ?? []),
           },
         ]
@@ -799,6 +801,9 @@ export async function editionNamesList(
 }
 
 /** The players articles can name: in a current roster, or in a lineup of the last year. */
+type TeamRef = Id | { id: Id; tier?: Tier | null } | null | undefined
+const refId = (x: NonNullable<TeamRef>): Id => (typeof x === 'object' ? x.id : x)
+
 export async function playerNamesList(
   payload: Payload,
   req?: PayloadRequest,
@@ -813,7 +818,7 @@ export async function playerNamesList(
       ],
     },
     limit: 20_000,
-    depth: 0,
+    depth: 1,
     pagination: false,
     overrideAccess: true,
     select: {
@@ -824,6 +829,8 @@ export async function playerNamesList(
       lastTeam: true,
       lastAt: true,
     },
+    // Their teams' tier only: a tier C player loses a shared nickname.
+    populate: { 'esport-teams': { tier: true } },
     req,
   } as never)
   return (
@@ -832,17 +839,21 @@ export async function playerNamesList(
       name: string
       aliases?: string[] | null
       game?: EsportGame | null
-      currentTeam?: Id | null
-      lastTeam?: Id | null
+      currentTeam?: TeamRef
+      lastTeam?: TeamRef
       lastAt?: string | null
     }>
-  ).map((d) => ({
-    id: d.id,
-    game: d.game ?? null,
-    names: [d.name, ...(d.aliases ?? [])],
-    teams: [d.currentTeam, d.lastTeam].filter((x): x is Id => x != null),
-    lastAt: d.lastAt ?? null,
-  }))
+  ).map((d) => {
+    const team = d.currentTeam ?? d.lastTeam
+    return {
+      id: d.id,
+      game: d.game ?? null,
+      names: [d.name, ...(d.aliases ?? [])],
+      teams: [d.currentTeam, d.lastTeam].flatMap((x) => (x == null ? [] : [refId(x)])),
+      lastAt: d.lastAt ?? null,
+      minor: !!team && typeof team === 'object' && team.tier === 'c',
+    }
+  })
 }
 
 /** The competitions an esport article names (title and tags, else excerpt). */
@@ -1113,6 +1124,14 @@ export async function runCompetitionSync(
           await payload.count({
             collection: 'esport-players',
             where: { game: { equals: game } },
+            overrideAccess: true,
+          })
+        ).totalDocs === 0 ||
+        // Tier C came on 2026-11-30: its history once (every game has some).
+        (
+          await payload.count({
+            collection: 'esport-series',
+            where: { and: [{ game: { equals: game } }, { tier: { equals: 'c' } }] },
             overrideAccess: true,
           })
         ).totalDocs === 0

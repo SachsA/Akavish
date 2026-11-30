@@ -10,6 +10,10 @@ import Link from '../LocaleLink'
 import { useI18n } from '../I18nProvider'
 import { ESPORT_GAME_BADGE, ESPORT_GAME_LABEL } from '@/lib/esport'
 import { groupByTier, searchTeams, type DirectoryTeam } from '@/lib/esport-team-directory'
+import { TierSection } from './TierSection'
+
+/** The levels shown open; tier C folded (2026-11-30). */
+const MAIN = ['s', 'a', 'b']
 
 export function TeamsDirectory({ teams, showGame }: { teams: DirectoryTeam[]; showGame: boolean }) {
   const { t } = useI18n()
@@ -29,13 +33,12 @@ export function TeamsDirectory({ teams, showGame }: { teams: DirectoryTeam[]; sh
       </form>
       {groups.length === 0 && <p className="text-zinc-400">{t.esport.teamsNone}</p>}
       {groups.map((g) => (
-        <section key={g.tier} aria-labelledby={`tier-${g.tier}`} className="mb-10">
-          <h2
-            id={`tier-${g.tier}`}
-            className="mb-4 pb-2 border-b border-zinc-800 text-sm font-semibold uppercase tracking-wider text-zinc-400"
-          >
-            {t.esport.tierLabel(g.tier)} ({g.teams.length})
-          </h2>
+        <TierSection
+          key={g.tier}
+          id={`tier-${g.tier}`}
+          title={`${t.esport.tierLabel(g.tier)} (${g.teams.length})`}
+          folded={!q.trim() && !MAIN.includes(g.tier)}
+        >
           <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {g.teams.map((team) => {
               const where = team.country ?? null
@@ -80,7 +83,7 @@ export function TeamsDirectory({ teams, showGame }: { teams: DirectoryTeam[]; sh
               )
             })}
           </ul>
-        </section>
+        </TierSection>
       ))}
     </div>
   )

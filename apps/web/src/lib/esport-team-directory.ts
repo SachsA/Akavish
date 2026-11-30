@@ -1,5 +1,5 @@
 // ─── The Teams tab (/esport/teams, 2026-11-30) ───────────────────────────────
-// Every team that played a tier S, A or B competition in the last 13 months,
+// Every team that played a tier S to C competition (C folded) in the last 13 months,
 // by level then name, each to its page; a search in the page (name, acronym,
 // alias, a player of its roster). Alex: "dans esports je veux bien rajouter un
 // onglet teams … on peut sélectionner le jeu et tout rechercher". Pure:

@@ -648,9 +648,12 @@ answer: `GET /api/esport/raw?tournament=<PandaScore id>&kind=brackets`
 
 **Competitions** (2026-11-27, `src/esport/competitions.ts` pure and tested,
 `competitions-sync.ts`): every hour the `esportCompetitions` task (queue
-`esport`, minute 23) reads, per game, the tier S / A / B tournaments on now,
-coming and the last 100 finished (`/<game>/tournaments/{running,upcoming,past}`
-with `filter[tier]=s,a,b`, ~20 requests), groups them by edition (PandaScore's
+`esport`, minute 23) reads, per game, the tier S / A / B / C tournaments on
+now, coming and the last 100 finished (`/<game>/tournaments/{running,upcoming,past}`
+with `filter[tier]=s,a,b,c`, ~20 requests; tier C since 2026-11-30, `BIG_TIERS`:
+CCT, ESEA Advanced, regional leagues, academies; a game without a tier C
+edition reads its whole history once more, ~60 pages for the five; tier D
+stays out), groups them by edition (PandaScore's
 *serie*) and competition (*league*), and saves **Esport competitions**
 (`esport-leagues`: name, our `slug` for the page, logo, best tier, `latest`
 edition and winner for the list), **Esport editions** (`esport-series`: dates,
@@ -705,6 +708,12 @@ esport article in the background. The job skips itself while another run
 of it is on: on 2026-11-27 two history runs at once gave the 345 teams
 already stored a slug with their id appended; a history run puts the plain
 one back (`repairTeamSlugs`).
+
+**Tier C teams and players in articles** (2026-11-30): a tier C team isn't
+found by a name that reads as a plain word ("Rebels"), and two teams by the
+same name go to the higher tier first, then the more recent (`TeamNames.tier`);
+a player of a tier C team loses a shared nickname to one of a bigger team
+(`PlayerNames.minor`).
 
 **Edition pages** (2026-11-30): each **Esport series** (an edition) gets
 `editionSlug` (its name slugified, its PandaScore id appended when two of the

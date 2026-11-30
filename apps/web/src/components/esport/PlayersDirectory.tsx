@@ -10,6 +10,10 @@ import Link from '../LocaleLink'
 import { useI18n } from '../I18nProvider'
 import { ESPORT_GAME_BADGE, ESPORT_GAME_LABEL, type Tier } from '@/lib/esport'
 import { groupPlayersByTier, searchPlayers, type DirectoryPlayer } from '@/lib/esport-player-directory'
+import { TierSection } from './TierSection'
+
+/** The levels shown open; tier C folded (2026-11-30). */
+const MAIN = ['s', 'a', 'b']
 
 const STEP = 60
 
@@ -37,13 +41,12 @@ export function PlayersDirectory({ players, showGame }: { players: DirectoryPlay
       {groups.map((g) => {
         const limit = shown[g.tier] ?? STEP
         return (
-          <section key={g.tier} aria-labelledby={`ptier-${g.tier}`} className="mb-10">
-            <h2
-              id={`ptier-${g.tier}`}
-              className="mb-4 pb-2 border-b border-zinc-800 text-sm font-semibold uppercase tracking-wider text-zinc-400"
-            >
-              {t.esport.playersOfTier(g.tier)} ({g.players.length})
-            </h2>
+          <TierSection
+            key={g.tier}
+            id={`ptier-${g.tier}`}
+            title={`${t.esport.playersOfTier(g.tier)} (${g.players.length})`}
+            folded={!q.trim() && !MAIN.includes(g.tier)}
+          >
             <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
               {g.players.slice(0, limit).map((p) => {
                 const where = p.country ?? null
@@ -81,7 +84,7 @@ export function PlayersDirectory({ players, showGame }: { players: DirectoryPlay
                 {t.esport.showMore(g.players.length - limit)}
               </button>
             )}
-          </section>
+          </TierSection>
         )
       })}
     </div>

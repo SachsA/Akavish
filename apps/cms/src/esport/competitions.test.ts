@@ -139,10 +139,13 @@ describe('editionsOf', () => {
     expect(s.country).toBe('CN')
     expect(s.endAt).toBe('2026-11-08T20:00:00Z')
   })
-  it('leaves out the editions under tier B, and their leagues', () => {
-    const { leagues, series } = editionsOf([t({ id: 1, tier: 'c' })], 'cs2', NOW)
+  it('leaves out the editions under tier C, and their leagues', () => {
+    const { leagues, series } = editionsOf([t({ id: 1, tier: 'd' })], 'cs2', NOW)
     expect(series.size).toBe(0)
     expect(leagues.size).toBe(0)
+  })
+  it('keeps the tier C ones (2026-11-30)', () => {
+    expect(editionsOf([t({ id: 1, tier: 'c' })], 'cs2', NOW).series.get(10)?.tier).toBe('c')
   })
   it('skips a winner that is not a team', () => {
     const { series } = editionsOf([t({ id: 1, winner_id: 4, winner_type: 'Player' })], 'cs2', NOW)
@@ -151,11 +154,11 @@ describe('editionsOf', () => {
 })
 
 describe('competitionUrls', () => {
-  it('reads tier S, A and B: on now, coming, finished', () => {
+  it('reads tier S, A, B and C: on now, coming, finished', () => {
     const urls = competitionUrls('cs2')
     expect(urls).toHaveLength(3)
     expect(
-      urls.every((u) => u.includes('/csgo/tournaments/') && u.includes('filter[tier]=s,a,b')),
+      urls.every((u) => u.includes('/csgo/tournaments/') && /filter\[tier\]=s,a,b,c(&|$)/.test(u)),
     ).toBe(true)
     expect(urls[2]).toContain('/past?')
   })

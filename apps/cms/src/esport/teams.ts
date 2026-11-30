@@ -170,6 +170,12 @@ export interface TeamNames {
   id: number | string
   /** Its latest edition: two teams going by the same name, the more recent wins. */
   lastAt?: string | null
+  /**
+   * Its best tier (2026-11-30, tier C teams came in): two teams by the same
+   * name, the higher tier wins first; a tier C team isn't found by a name that
+   * reads as a plain word ("Rebels", "Nova"), too likely an ordinary word.
+   */
+  tier?: Tier | null
   game: EsportGame
   /** Its name, acronym and aliases, as written ("MOUZ", "Team Vitality", "T1"). */
   names: string[]
@@ -228,6 +234,7 @@ export function detectTeams(
     if (game && t.game !== game) continue
     for (const n of new Set(t.names)) {
       if (!game && (owners.get(n) ?? 0) > 1) continue
+      if (t.tier === 'c' && plainWord(n)) continue
       const re = new RegExp(`(^|[^\\p{L}\\p{N}])${escape(n)}($|[^\\p{L}\\p{N}])`, 'u')
       if (lines.some((l) => re.test(l))) hits.push({ id: t.id, name: n })
     }
@@ -240,13 +247,20 @@ export function detectTeams(
         new RegExp(`(^|[^\\p{L}\\p{N}])${escape(h.name)}($|[^\\p{L}\\p{N}])`, 'u').test(o.name),
     )
   // Two teams going by the same name ("1win": the old 1WIN, and THE ONE with
-  // "1win" as alias): only the more recent one.
-  const lastAt = new Map(teams.map((t) => [t.id, t.lastAt ?? '']))
+  // "1win" as alias): only the higher tier, then the more recent one.
+  const order: Tier[] = ['s', 'a', 'b', 'c', 'd', 'unranked']
+  const byId = new Map(teams.map((t) => [t.id, t]))
+  const rank = (id: number | string) => {
+    const t = byId.get(id)
+    return { tier: order.indexOf(t?.tier ?? 'b'), at: t?.lastAt ?? '' }
+  }
   const outdated = (h: { id: number | string; name: string }) =>
-    hits.some(
-      (o) =>
-        o.id !== h.id && o.name === h.name && (lastAt.get(o.id) ?? '') > (lastAt.get(h.id) ?? ''),
-    )
+    hits.some((o) => {
+      if (o.id === h.id || o.name !== h.name) return false
+      const a = rank(o.id)
+      const b = rank(h.id)
+      return a.tier < b.tier || (a.tier === b.tier && a.at > b.at)
+    })
   return [...new Set(hits.filter((h) => !inLonger(h) && !outdated(h)).map((h) => h.id))]
 }
 
@@ -263,6 +277,8 @@ export interface PlayerNames {
   teams: Array<number | string>
   /** Its latest lineup: two players with the same nickname, the more recent wins. */
   lastAt?: string | null
+  /** Of a tier C team now or last (2026-11-30): loses a shared nickname to one of a bigger team. */
+  minor?: boolean
 }
 
 /** A nickname that reads as a plain word ("frozen", "Spring", "Cloud"): letters, at most a first capital. */
@@ -295,7 +311,12 @@ export function detectPlayers(
     })
     if (!hit) continue
     const old = best.get(hit)
-    if (!old || (p.lastAt ?? '') > (old.lastAt ?? '')) best.set(hit, p)
+    if (
+      !old ||
+      (old.minor && !p.minor) ||
+      (!!old.minor === !!p.minor && (p.lastAt ?? '') > (old.lastAt ?? ''))
+    )
+      best.set(hit, p)
   }
   return [...new Set([...best.values()].map((p) => p.id))]
 }

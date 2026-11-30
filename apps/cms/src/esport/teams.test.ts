@@ -218,3 +218,29 @@ describe('2026-11-30: names as articles write them, every mention', () => {
     expect(lexicalLines(null)).toEqual([])
   })
 })
+
+describe('tier C teams and players (2026-11-30)', () => {
+  it('a tier C team: not by a plain-word name, and it loses a shared name to a bigger team', () => {
+    const teams = [
+      { id: 1, game: 'cs2' as const, tier: 'c' as const, names: teamNames('Rebels', null) },
+      { id: 2, game: 'cs2' as const, tier: 'a' as const, lastAt: '2025-01-01', names: ['Nemiga'] },
+      { id: 3, game: 'cs2' as const, tier: 'c' as const, lastAt: '2026-11-01', names: ['Nemiga'] },
+      { id: 4, game: 'cs2' as const, tier: 'c' as const, names: ['ENTERPRISE'] },
+    ]
+    expect(detectTeams('The Rebels beat Nemiga and ENTERPRISE', teams, 'cs2')).toEqual([2, 4])
+  })
+  it('a tier C player loses a shared nickname to one of a bigger team', () => {
+    const players = [
+      { id: 1, game: 'cs2' as const, names: ['s1mple'], teams: [], lastAt: '2025-01-01' },
+      {
+        id: 2,
+        game: 'cs2' as const,
+        names: ['s1mple'],
+        teams: [],
+        lastAt: '2026-11-01',
+        minor: true,
+      },
+    ]
+    expect(detectPlayers('s1mple is back', players, 'cs2', [])).toEqual([1])
+  })
+})

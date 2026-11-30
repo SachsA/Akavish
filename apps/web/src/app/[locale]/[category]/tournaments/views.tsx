@@ -32,7 +32,9 @@ const TIER_CLASS: Record<Tier, string> = {
   unranked: 'border-zinc-800 text-zinc-500',
 }
 
-export const BIG: Tier[] = ['s', 'a', 'b']
+// The tiers with competitions and editions (C since 2026-11-30); the others are
+// the smaller tournaments of the week.
+export const BIG: Tier[] = ['s', 'a', 'b', 'c']
 
 export function TierBadge({ tier }: { tier: Tier }) {
   const t = getMessages()

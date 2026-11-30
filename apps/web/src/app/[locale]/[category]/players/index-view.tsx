@@ -1,5 +1,5 @@
 // /esport/players and /esport/players/<game> (2026-11-30): the Players tab.
-// Every player of a tier S, A or B competition in the last 13 months, by
+// Every player of a tier S to C competition in the last 13 months, by
 // their team's level, with a search (components/esport/PlayersDirectory.tsx).
 // One player: [slug]/views.tsx.
 import type { Metadata } from 'next'

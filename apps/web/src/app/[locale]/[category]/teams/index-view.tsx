@@ -1,5 +1,5 @@
 // /esport/teams and /esport/teams/<game> (2026-11-30): the Teams tab. Every
-// team of a tier S, A or B competition in the last 13 months, by level, with
+// team of a tier S to C competition in the last 13 months, by level, with
 // a search (components/esport/TeamsDirectory.tsx). One team: [slug]/views.tsx.
 import type { Metadata } from 'next'
 import { EsportNav } from '@/components/EsportNav'

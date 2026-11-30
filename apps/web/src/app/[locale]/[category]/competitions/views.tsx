@@ -185,9 +185,13 @@ export async function CompetitionsIndex({ rawLocale, game }: { rawLocale: string
   // The smaller tournaments of the week (tier C, D): not competitions here,
   // still a bracket each (what the Tournaments tab showed until 2026-11-27).
   const smaller = groupEvents(mine(stages)).filter((g) => !BIG.includes(g.tier))
-  const { running, upcoming, recent } = groupEditions(mine(editions))
-  const { active, archive } = sortCompetitions(mine(competitions))
-  const shown = [...running, ...upcoming, ...recent]
+  // Tier C (since 2026-11-30) apart, folded: the big ones stay on top.
+  const isMinor = (x: { tier: string }) => x.tier === 'c'
+  const { running, upcoming, recent } = groupEditions(mine(editions).filter((e) => !isMinor(e)))
+  const minorNow = (({ running: r, upcoming: u }) => [...r, ...u])(groupEditions(mine(editions).filter(isMinor)))
+  const { active, archive } = sortCompetitions(mine(competitions).filter((c) => !isMinor(c)))
+  const minorComps = (({ active: a, archive: o }) => [...a, ...o])(sortCompetitions(mine(competitions).filter(isMinor)))
+  const shown = [...running, ...upcoming, ...recent, ...minorNow]
   const pages = await fetchStagePages(
     [...new Set(shown.flatMap((e) => e.stages.flatMap((s) => (s.slug ? [s.slug] : []))))].slice(0, 300)
   ).catch(() => new Set<string>())
@@ -234,6 +238,18 @@ export async function CompetitionsIndex({ rawLocale, game }: { rawLocale: string
                 </section>
               )
           )}
+          {minorNow.length > 0 && (
+            <details className="mb-10">
+              <summary className="cursor-pointer text-sm font-semibold text-zinc-300 hover:text-white">
+                {t.esport.compMinorNow} ({minorNow.length})
+              </summary>
+              <div className="mt-4 grid gap-4 md:grid-cols-2">
+                {minorNow.map((e) => (
+                  <EditionCard key={e.id} e={e} pages={pages} locale={locale} />
+                ))}
+              </div>
+            </details>
+          )}
           {smaller.length > 0 && (
             <details className="mb-10">
               <summary className="cursor-pointer text-sm font-semibold text-zinc-300 hover:text-white">
@@ -253,6 +269,18 @@ export async function CompetitionsIndex({ rawLocale, game }: { rawLocale: string
                 <CompetitionRow key={c.id} c={c} />
               ))}
             </ul>
+            {minorComps.length > 0 && (
+              <details className="mt-6">
+                <summary className="cursor-pointer text-sm font-semibold text-zinc-300 hover:text-white">
+                  {t.esport.compMinor(minorComps.length)}
+                </summary>
+                <ul className="mt-2 divide-y divide-zinc-800">
+                  {minorComps.map((c) => (
+                    <CompetitionRow key={c.id} c={c} />
+                  ))}
+                </ul>
+              </details>
+            )}
             {archive.length > 0 && (
               <details className="mt-6">
                 <summary className="cursor-pointer text-sm font-semibold text-zinc-300 hover:text-white">

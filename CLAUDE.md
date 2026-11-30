@@ -321,6 +321,10 @@ updated **root** `pnpm-lock.yaml` (CI uses `--frozen-lockfile` and will fail oth
   `lib/esport-team-directory.ts` / `lib/esport-player-directory.ts` (sorted
   with `byName`, not `localeCompare`, and country names set on the server:
   the browser must render the same list or hydration breaks).
+- **Tier C** (2026-11-30): the competitions sync reads tier S to C
+  (`BIG_TIERS` in `src/esport/competitions.ts`); the web folds tier C
+  (Competitions, Teams and Players tabs) and keeps it out of the sitemap;
+  tier D only in Results, Calendar and the week's smaller tournaments.
 - **Calendars** (2026-11-27): the events calendar `/conferences/calendar`
   (CMS `events`, `lib/events.ts`, `components/EventsCalendar.tsx`, times in
   the reader's zone) and the release calendar `/games/releases`
