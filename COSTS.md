@@ -32,7 +32,7 @@ VAT, on the 29th), used to build the site.
 | Cloudflare | DNS, R2 media (`media.akavish.gg`) + backups, email routing | R2: 10 GB storage free, no egress fees |
 | Resend | Newsletter confirmation emails | 100 emails/day |
 | PandaScore | Esport schedules, results, tournaments (scout step 4, since 2026-11-24), competitions and their past editions (since 2026-11-27) | Free plan: 1,000 requests an hour (we use ~210 since Dota 2: ~170 for matches and brackets, ~40 for the competitions, tier S to C, and the teams' rosters; a history read ~60 pages once per new tier or game), no detailed stats. Paid plans start at 400 €/month per game: not needed. Liquipedia's data API (49 $/month per data type and game) was ruled out |
-| Sentry | Error tracking | Free tier's events/month |
+| Sentry | Error tracking | Free tier's events/month (5,000 errors, 5 million spans: traces sampled at 2% since 2026-12-01, the spans ran out on 11-30) |
 | UptimeRobot | Uptime checks (web + CMS) | Free plan |
 | GitHub | Code, CI, backup workflow | Free for this repo |
 | Discord | Scout bot, channels | Free |

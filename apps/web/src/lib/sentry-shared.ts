@@ -18,7 +18,10 @@ const isDev = process.env.NODE_ENV === 'development'
  * in production keeps the quota for errors, which are what actually matter;
  * raise it once there's a paid plan or a reason to profile.
  */
-export const TRACES_SAMPLE_RATE = isDev ? 1.0 : 0.1
+// 2% since 2026-12-01 (10% before): the robots crawling the esport pages
+// pushed the organisation past the free plan's 5 million spans in November.
+// Errors are always sent, whatever this rate.
+export const TRACES_SAMPLE_RATE = isDev ? 1.0 : 0.02
 
 export const SENTRY_ENVIRONMENT =
   process.env.NEXT_PUBLIC_SENTRY_ENVIRONMENT ?? process.env.NODE_ENV

@@ -14,11 +14,13 @@ export const SENTRY_DSN = process.env.SENTRY_DSN
 const isDev = process.env.NODE_ENV === 'development'
 
 /**
- * The CMS serves one editor, not the public — its request volume is a rounding
- * error next to the web app's. Sampling higher here is affordable and makes the
- * traces that do exist genuinely useful for spotting slow admin queries.
+ * 2% of the requests traced (50% until 2026-12-01). The CMS isn't only the
+ * editor's: every page the site renders asks it several times, the esport
+ * syncs run every 10 minutes and the robots crawling thousands of esport
+ * pages since 11-27 multiplied it all. November ended at the free plan's 5
+ * million spans (the rest dropped). Errors are always sent, whatever this rate.
  */
-export const TRACES_SAMPLE_RATE = isDev ? 1.0 : 0.5
+export const TRACES_SAMPLE_RATE = isDev ? 1.0 : 0.02
 
 export const SENTRY_ENVIRONMENT = process.env.SENTRY_ENVIRONMENT ?? process.env.NODE_ENV
 

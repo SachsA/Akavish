@@ -32,6 +32,8 @@ import {
   type Edition,
 } from '@/lib/esport-competitions'
 import { alternates } from '@/lib/i18n/metadata'
+import { localizePath } from '@/lib/i18n/config'
+import { absoluteUrl } from '@/lib/site'
 import { getMessages, setRequestLocale } from '@/lib/i18n/server'
 import {
   fetchArticles,
@@ -523,11 +525,28 @@ export async function EditionView({ rawLocale, found }: { rawLocale: string; fou
             '@type': 'SportsEvent',
             name: title,
             sport: ESPORT_GAME_LABEL[c.game],
+            // Google wants a location (2026-12-01, Search Console "Missing
+            // field 'location'"): the country when played on site, else online.
+            description: t.esport.editionBlurb(title, ESPORT_GAME_LABEL[c.game]),
+            url: absoluteUrl(localizePath(locale, `/esport/competitions/${e.path}`)),
+            ...(c.logo ? { image: c.logo } : {}),
             ...(e.beginAt ? { startDate: e.beginAt } : {}),
             ...(e.endAt ? { endDate: e.endAt } : {}),
+            eventStatus: 'https://schema.org/EventScheduled',
             eventAttendanceMode: e.country
               ? 'https://schema.org/OfflineEventAttendanceMode'
               : 'https://schema.org/OnlineEventAttendanceMode',
+            location: e.country
+              ? {
+                  '@type': 'Place',
+                  name: where ?? e.country,
+                  address: { '@type': 'PostalAddress', addressCountry: e.country },
+                }
+              : {
+                  '@type': 'VirtualLocation',
+                  url: absoluteUrl(localizePath(locale, `/esport/competitions/${e.path}`)),
+                },
+            organizer: { '@type': 'Organization', name: c.name },
             ...(lineups.length
               ? { competitor: lineups.map((l) => ({ '@type': 'SportsTeam', name: l.team!.name })) }
               : {}),

@@ -497,9 +497,11 @@ Notes on how it's wired:
   Clerk proxy matcher and `robots.ts` both exclude that path.
 - **The CMS has no browser SDK** — one editor, a heavy admin bundle, and the
   errors worth catching there are server-side anyway.
-- **Sampling**: traces are 10% in production on the web, 50% on the CMS (far
-  fewer requests). The free tier gives 5 000 errors + 10 000 performance units a
-  month; traces eat the latter quickly. Tune in each app's `lib/sentry-shared.ts`.
+- **Sampling**: traces are 2% in production on the web and the CMS since
+  2026-12-01 (10% and 50% before: November ended at the free plan's 5 million
+  spans, the rest dropped, once robots crawled the esport pages; every page the
+  site renders also calls the CMS several times). Errors are always sent
+  (5 000 a month free). Tune in each app's `lib/sentry-shared.ts`.
 - **Personal data collection is explicitly disabled** (`NO_PII_DATA_COLLECTION`
   in each app's `lib/sentry-shared.ts`): no IP address, cookies, headers, request
   bodies, query params or stack-frame variables. SDK v10's `dataCollection`
