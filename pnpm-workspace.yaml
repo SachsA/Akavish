@@ -41,9 +41,11 @@ overrides:
   'js-yaml@>=4.0.0 <4.3.2': '^4.3.2'
   # 2026-12-01, Dependabot alerts it couldn't fix itself (transitive):
   # cross-spawn command injection on Windows (critical, 7.1.0 fixes it) and
-  # glob's AbortSignal / braceExpandMax issues (13.0.7 fixes the 13.x line).
+  # glob's AbortSignal / braceExpandMax issues (the second is only fixed in
+  # 14.0.6: glob 13 moves to 14, used by Expo's CLI and fingerprint alone, to
+  # check with the app's next bundle, PROGRESS §7).
   'cross-spawn@>=7.0.0 <7.1.0': '^7.1.2'
-  'glob@>=9.0.0 <13.0.7': '^13.0.7'
+  'glob@>=9.0.0 <14.0.6': '^14.0.6'
   'happy-dom@<21.0.4': '^21.0.4'
   'shell-quote@<1.11.0': '^1.11.0'
   'nanoid@>=3.0.0 <3.3.18': '^3.3.18'
