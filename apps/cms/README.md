@@ -567,7 +567,11 @@ article has a **Français** group (`fr`: title, excerpt, content, SEO title and
 description, status, date), Media has `altFr`, Tags `nameFr`, Authors `bioFr`
 (migration `20261116_130858_french_version`, additive). Media also has a
 `credit` (`20261116_165443_media_credit`), shown under the cover as
-"Photo: …" / "Photo : …", the same in both languages.
+"Photo: …" / "Photo : …", the same in both languages. Since 2026-12-01 it
+reads "<what it shows> · <photographer / organiser>" ("Memento, LEC 2026 ·
+Wojciech Wandzel / Riot Games"): the site puts "Photo:" before the part
+after the last " · " (`apps/web/src/lib/photo-credit.ts`); no " · ", the
+whole text is the credit.
 
 - **When:** publishing an article, or changing the English of a published one
   (hash of title, excerpt, content and SEO in `fr.sourceHash`, keys sorted so

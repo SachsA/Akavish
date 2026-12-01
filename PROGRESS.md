@@ -598,6 +598,7 @@ this list every time the website gets a reader-facing feature.
 | Game pages, *Also covers* (11-12) | A game screen (cover, releases per console with their precision, developers / publishers linking their screen, its articles incl. `relatedGames`), linked from the article byline |
 | Tag and author pages | Tag and author screens, from the article's #tags and byline |
 | Review score /10 (11-12), coloured (11-18) | Score pill on the article screen and the cards, same colours as the site (`scoreColors` in `apps/web/src/lib/score.ts`: gold 10, green 7-9, yellow 5-6, red 0-4) |
+| Cover credit (11-16), caption apart (12-01) | Under the article screen's cover: "<caption> · Photo: <credit>" from the media's `credit` (`apps/web/src/lib/photo-credit.ts`, "Photo :" in French) |
 | Lists grouped by day (11-12), latest first (11-17) | Section lists open on the 4 newest in one row, then the whole list with Today / Yesterday / date headers, month headers for a quiet section (`groupByDate`, `autoUnit`; esport always by day), conferences by year |
 | Read next, previous / next (11-07) | Under the article |
 | Newsletter sign-up (11-09) | A form (same CMS endpoint, consent box) |
@@ -718,10 +719,12 @@ checklist it walks through.
   PGL (photos.pglesports.com), BLAST (flickr.com/photos/blastesports),
   StarLadder (flickr.com/photos/starladder), Riot (flickr.com/photos/lolesports
   and /valorantesports). Players' photos are fine. **Credit** on the media:
-  "Subject / Photographer / Organiser / Event[ / detail]", e.g. "Memento /
-  Wojciech Wandzel / Riot Games / LEC 2026", photographer left out when
-  unknown ("100 Thieves / PGL / PGL Major Singapore 2026 / Stage 3
-  Qualified"). BLAST: keep its watermark in frame. Picked by hand: Flickr's
+  "Subject, Event · Photographer / Organiser", e.g. "Memento, LEC 2026 ·
+  Wojciech Wandzel / Riot Games", shown "Memento, LEC 2026 · Photo: Wojciech
+  Wandzel / Riot Games" (`apps/web/src/lib/photo-credit.ts`); photographer
+  left out when unknown ("100 Thieves, PGL Major Singapore 2026, Stage 3
+  Qualified · PGL"). Every photo credit rewritten so on 2026-12-01 (one
+  name per organiser: BLAST, ESL, PGL, Esports World Cup). BLAST: keep its watermark in frame. Picked by hand: Flickr's
   API needs a paid Pro account and SmugMug (ESL, PGL) blocks robots, so the
   scout doesn't fetch from them (EWC alone wasn't worth it). Never
   Liquipedia's photos (permission given to them, not us).

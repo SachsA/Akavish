@@ -25,15 +25,17 @@ export const Media: CollectionConfig = {
       label: 'Alt (French)',
     },
     {
-      // Shown under the cover on the site ("Photo: BLAST / Luc Bouchon").
-      // Required in practice for any photo that isn't ours or official key
-      // art handed out for press use.
+      // Shown under the cover on the site. "<what it shows> · <photographer /
+      // organiser>" → "Memento, LEC 2026 · Photo: Wojciech Wandzel / Riot
+      // Games" (apps/web lib/photo-credit.ts, 2026-12-01); without " · " the
+      // whole text is the credit. Required in practice for any photo that
+      // isn't ours or official key art handed out for press use.
       name: 'credit',
       type: 'text',
       label: 'Credit',
       admin: {
         description:
-          'Crédit affiché sous l’image : « BLAST / Luc Bouchon », « Riot Games »… Le mot « Photo » est ajouté par le site. Vide = pas de crédit.',
+          'Crédit affiché sous l’image : « Sujet, Événement · Photographe / Organisateur » (« Memento, LEC 2026 · Wojciech Wandzel / Riot Games »), ou juste « Riot Games ». Le site ajoute « Photo : » devant la partie après « · ». Vide = pas de crédit.',
       },
     },
   ],

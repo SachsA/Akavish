@@ -188,7 +188,7 @@ export async function handleInteraction(
             id: 'credit',
             label: 'Crédit de l’image (facultatif)',
             required: false,
-            placeholder: 'BLAST / Luc Bouchon, Riot Games… (affiché sous l’image)',
+            placeholder: 'Sujet, Événement · Photographe / Organisateur (affiché sous l’image)',
             short: true,
           },
         ]),

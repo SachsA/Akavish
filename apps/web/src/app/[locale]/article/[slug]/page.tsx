@@ -31,6 +31,7 @@ import { absoluteUrl, SITE_NAME, SITE_URL } from '@/lib/site'
 import { categoryByValue } from '@/lib/categories'
 import { breadcrumbList } from '@/lib/structured-data'
 import { JsonLd } from '@/components/JsonLd'
+import { splitPhotoCredit } from '@/lib/photo-credit'
 
 // Safety net only: the CMS pings /api/revalidate on every change (lib/revalidate.ts).
 export const revalidate = 3600
@@ -295,9 +296,10 @@ export default async function ArticlePage({ params }: Params) {
               />
             </div>
             {article.coverImageCredit && (
-              // Photos that aren't ours (organisers, photographers) are credited.
+              // Photos that aren't ours (organisers, photographers) are credited:
+              // "Memento, LEC 2026 · Photo: Wojciech Wandzel / Riot Games".
               <figcaption className="mt-2 text-xs text-zinc-400">
-                {t.article.photoCredit(article.coverImageCredit)}
+                <CoverCredit text={article.coverImageCredit} photo={t.article.photoCredit} />
               </figcaption>
             )}
           </figure>
@@ -440,5 +442,17 @@ export default async function ArticlePage({ params }: Params) {
         </section>
       )}
     </div>
+  )
+}
+
+/** "<caption> · Photo: <credit>" (lib/photo-credit.ts). */
+function CoverCredit({ text, photo }: { text: string; photo: (credit: string) => string }) {
+  const { caption, credit } = splitPhotoCredit(text)
+  if (!credit) return <>{caption}</>
+  return (
+    <>
+      {caption && `${caption} · `}
+      {photo(credit)}
+    </>
   )
 }
