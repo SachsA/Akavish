@@ -15,6 +15,7 @@ import { postToDiscord, type DiscordMessage } from './discord'
 import { sendBotMessage } from './discord-bot'
 import { purgeOld } from './retention'
 import { rescoreRecent, triage } from './triage'
+import { staleBefore } from './stale'
 import { maybeEsportRecap } from '../esport/recap'
 
 export interface RunOptions {
@@ -108,16 +109,22 @@ export async function runScout(payload: Payload, opts: RunOptions = {}): Promise
   return report
 }
 
-/** A run older than this is dead: a run takes a minute or two. */
-const STALE_MS = 20 * 60_000
+/** When this server started: a run older than it was cut by a redeploy (stale.ts). */
+const BOOT_AT = new Date()
 
 /**
  * Remove scout runs left "processing" by a server that stopped mid-run (a
  * redeploy, a crash). Payload never retries such a job, and schedules no new
  * one while it exists: the scout would stay stopped (2026-11-18, from 17:45
- * to the evening, after a deploy). Called before each scheduling.
+ * to the evening, after a deploy). Called before each scheduling. Dead: older
+ * than this server once it has been up 2 minutes, else 20 minutes old
+ * (stale.ts).
  */
-export async function releaseStaleScoutRuns(payload: Payload, now = new Date()): Promise<number> {
+export async function releaseStaleScoutRuns(
+  payload: Payload,
+  now = new Date(),
+  bootAt = BOOT_AT,
+): Promise<number> {
   const { docs } = await payload.find({
     collection: 'payload-jobs',
     where: {
@@ -125,7 +132,7 @@ export async function releaseStaleScoutRuns(payload: Payload, now = new Date()):
         { taskSlug: { equals: 'scoutTick' } },
         { processing: { equals: true } },
         { completedAt: { exists: false } },
-        { updatedAt: { less_than: new Date(now.getTime() - STALE_MS).toISOString() } },
+        { updatedAt: { less_than: staleBefore(now, bootAt).toISOString() } },
       ],
     },
     limit: 20,

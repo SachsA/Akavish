@@ -1288,9 +1288,11 @@ inside the CMS as the `scoutTick` job, every 5 minutes, in its own `scout`
 queue. It is **off** until `SCOUT_ENABLED=true`. A redeploy that stops it
 mid-run leaves that run "processing", which blocked every next one until
 2026-11-18 (no digest, no drafts after a deploy): the next scheduling now drops
-a run older than 20 minutes (log `[scout] stale run released`), so the scout
-resumes by itself within about 20 minutes of a deploy, and a missed digest
-goes out late. Step 1 observes: it collects
+a run older than 20 minutes (log `[scout] stale run released`), and since
+2026-12-01 a run older than the server once it has been up 2 minutes
+(`scout/stale.ts`), so the scout resumes at the next 5-minute tick after a
+deploy (before: up to 20 minutes; on Dec 1 a CMS deploy stopped it from
+17:12 to 17:35), and a missed digest goes out late. Step 1 observes: it collects
 46 RSS feeds (Strafe, Hotspawn, Dota 2's Steam news and Dotabuff added on 2026-11-30), groups items into stories with Claude Haiku, scores them, and
 posts a digest to Discord at 8 am and 8 pm (Paris time). Step 2 writes: a story
 above the threshold becomes a **draft** article (Claude Sonnet), sent to Discord
