@@ -39,6 +39,11 @@ overrides:
   vite: '^7.3.7'
   'postcss@>=8.0.0 <8.5.23': '^8.5.23'
   'js-yaml@>=4.0.0 <4.3.2': '^4.3.2'
+  # 2026-12-01, Dependabot alerts it couldn't fix itself (transitive):
+  # cross-spawn command injection on Windows (critical, 7.1.0 fixes it) and
+  # glob's AbortSignal / braceExpandMax issues (13.0.7 fixes the 13.x line).
+  'cross-spawn@>=7.0.0 <7.1.0': '^7.1.2'
+  'glob@>=9.0.0 <13.0.7': '^13.0.7'
   'happy-dom@<21.0.4': '^21.0.4'
   'shell-quote@<1.11.0': '^1.11.0'
   'nanoid@>=3.0.0 <3.3.18': '^3.3.18'
