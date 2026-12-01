@@ -215,9 +215,11 @@ updated **root** `pnpm-lock.yaml` (CI uses `--frozen-lockfile` and will fail oth
   else the game's image used least lately (`media.ts`). *Autre image* on the
   Discord card runs the same order without the current cover; editors run the
   look online for one game now with `POST /api/scout/game-images`;
-  photos of people (esport) only with the owner's written OK and a **Credit**
-  on the media (shown under the cover), never Liquipedia's (permission given
-  to them, not us); esport cards say which photo to find (`photo_hint`);
+  esport photos (players included) from the organisers' own galleries, with a
+  detailed **Credit** on the media (shown under the cover): "Subject /
+  Photographer / Organiser / Event[ / detail]", photographer left out when
+  unknown (Alex's call, 2026-12-01; PROGRESS "Known notes"), never Liquipedia's; esport
+  cards say which photo to find (`photo_hint`);
   official YouTube videos go in a *Watch* section. Tags and game: the
   model picks existing ones and may create what's missing (at most 2 tags, a
   game only with its official title; cleaned up if the draft is rejected).
