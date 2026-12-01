@@ -2,8 +2,6 @@
 
 > Breaking gaming news, exclusive leaks, in-depth reviews. Fast. Serious. No fluff.
 
-![CI](https://github.com/SachsA/akavish/actions/workflows/ci.yml/badge.svg)
-
 ## Stack
 
 | Layer    | Tech                                                                |

@@ -29,6 +29,9 @@ cd apps/cms && pnpm test:int         # needs the local DB migrated
 
 Then commit to `main` and push. CI (`.github/workflows/ci.yml`) re-runs all of
 it plus the CMS e2e tests; Vercel and Railway deploy on their own once it's in.
+A push that only changes Markdown files doesn't run CI (the repo is private
+since 2026-12-01 and its Actions minutes count: `COSTS.md`), and doesn't build
+the website on Vercel either (`apps/web/scripts/vercel-ignore.sh`).
 
 ## Adding or changing a CMS field / collection
 

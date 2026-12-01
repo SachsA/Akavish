@@ -338,6 +338,8 @@ updated **root** `pnpm-lock.yaml` (CI uses `--frozen-lockfile` and will fail oth
   `context.skipRevalidate` and refreshes the site once (`revalidateWeb`);
   the sitemap lists no player page, and robots.txt refuses the AI training
   crawlers (`AI_TRAINING_BOTS` in `app/robots.ts`).
+- **Private repo** (2026-12-01): GitHub Actions minutes count (2,000 free a
+  month). CI skips Markdown-only pushes (`paths-ignore`); batch code pushes.
 - **Tier C** (2026-11-30): the competitions sync reads tier S to C
   (`BIG_TIERS` in `src/esport/competitions.ts`); the web folds tier C
   (Competitions, Teams and Players tabs) and keeps it out of the sitemap;
