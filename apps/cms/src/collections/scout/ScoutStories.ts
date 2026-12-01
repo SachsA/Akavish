@@ -156,6 +156,16 @@ export const ScoutStories: CollectionConfig = {
           admin: { readOnly: true, description: 'Consoles créées ou datées à la publication.' },
         },
         {
+          // An upcoming showcase, awards show or expo the draft announces,
+          // added to the events calendar when it's published (scout/event-facts.ts).
+          name: 'eventFacts',
+          type: 'json',
+          admin: {
+            readOnly: true,
+            description: 'Événement ajouté au calendrier à la publication.',
+          },
+        },
+        {
           // The current version's text as the scout wrote it, so a revision
           // shows the model what it wrote before the feedback.
           name: 'lastDraftText',

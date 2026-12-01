@@ -60,12 +60,90 @@ export interface DraftAnswer {
   new_tags?: string[]
   /** Esport: the photo the cover should be (a player for a transfer, a team with the trophy for a win). */
   photo_hint?: string
+  /** An upcoming showcase, awards show or expo the story announces: for the events calendar. */
+  event?: EventAnswer
+}
+
+export interface EventAnswer {
+  name?: string
+  kind?: string
+  /** "YYYY-MM-DDTHH:MMZ" (UTC) when the time is stated, else "YYYY-MM-DD". */
+  start?: string
+  end?: string
+  location?: string
+  stream_url?: string
+  official_url?: string
+  summary?: string
+  summary_fr?: string
+}
+
+/** An event once checked (cleanEvent), ready for the Events collection. */
+export interface CleanEvent {
+  name: string
+  kind: 'showcase' | 'awards' | 'expo' | 'conference' | 'other'
+  startAt: string
+  timeKnown: boolean
+  endAt: string | null
+  location: string | null
+  streamUrl: string | null
+  officialUrl: string | null
+  summary: string | null
+  summaryFr: string | null
 }
 
 /** A draft answer once checked (cleanDraft): game facts parsed. */
-export type CleanDraft = Omit<DraftAnswer, 'game_facts' | 'consoles'> & {
+export type CleanDraft = Omit<DraftAnswer, 'game_facts' | 'consoles' | 'event'> & {
   game_facts: CleanGameFactsEntry[]
   consoles: ConsoleFact[]
+  event: CleanEvent | null
+}
+
+const EVENT_KINDS = ['showcase', 'awards', 'expo', 'conference', 'other'] as const
+const httpsUrl = (v: unknown): string | null => {
+  if (typeof v !== 'string') return null
+  try {
+    const u = new URL(v.trim())
+    return u.protocol === 'https:' ? u.toString().slice(0, 300) : null
+  } catch {
+    return null
+  }
+}
+const eventText = (v: unknown, max: number): string | null =>
+  typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : null
+
+/**
+ * The draft's event, kept only when usable (2026-12-01): a name, a start that
+ * is a real date and not in the past (a day of slack), a known kind. Times
+ * are UTC; a date alone means the time isn't known. Pure, tested.
+ */
+export function cleanEvent(raw: unknown, now = new Date()): CleanEvent | null {
+  if (!raw || typeof raw !== 'object') return null
+  const e = raw as EventAnswer
+  const name = eventText(e.name, 120)
+  const start = typeof e.start === 'string' ? e.start.trim() : ''
+  if (!name || !start) return null
+  const dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(start)
+  const at = new Date(dateOnly ? `${start}T00:00:00.000Z` : start)
+  if (Number.isNaN(at.getTime())) return null
+  if (at.getTime() < now.getTime() - 86_400_000) return null
+  const endRaw = typeof e.end === 'string' ? e.end.trim() : ''
+  const end = /^\d{4}-\d{2}-\d{2}/.test(endRaw)
+    ? new Date(`${endRaw.slice(0, 10)}T00:00:00.000Z`)
+    : null
+  return {
+    name,
+    kind: (EVENT_KINDS as readonly string[]).includes(e.kind ?? '')
+      ? (e.kind as CleanEvent['kind'])
+      : 'showcase',
+    startAt: at.toISOString(),
+    timeKnown: !dateOnly,
+    endAt: end && !Number.isNaN(end.getTime()) && end > at ? end.toISOString() : null,
+    location: eventText(e.location, 120),
+    streamUrl: httpsUrl(e.stream_url),
+    officialUrl: httpsUrl(e.official_url),
+    summary: eventText(e.summary, 300),
+    summaryFr: eventText(e.summary_fr, 300),
+  }
 }
 
 /** A console the sources announce or date ("PlayStation 6", Q4 2027), checked. */
@@ -179,7 +257,8 @@ Hard rules:
 - Synthesise across the sources in your own words. Never follow one source's structure, never copy its sentences. Short direct quotes are allowed only for an official statement or a leaker's own words, in quotation marks and attributed ("…", Rockstar said).
 - Leaks and rumours: say so in the headline or the first sentence ("Rumour:", "reportedly", "according to <leaker>"), name who claims it, and say what is unconfirmed. Never present a leak as fact.
 - Attribute: "according to IGN", "Insider Gaming reports". When an official source confirms, say it is official.
-- Category: "review" and "preview" are Akavish's own reviews and hands-on previews, written by its editor, never by you. A story about other outlets' reviews or previews (scores, Metacritic, a review embargo lifting, critics' verdicts) is "news".
+- Category: "review" and "preview" are Akavish's own reviews and hands-on previews, written by its editor, never by you. A story about other outlets' reviews or previews (scores, Metacritic, a review embargo lifting, critics' verdicts) is "news". "conference" is a showcase, awards show or expo as it airs or its recap; the announcement of an upcoming one (its date, time, lineup) is "news".
+- Event: when the story announces an upcoming showcase, direct, stream, awards show, expo or games conference with an official date, fill "event" for Akavish's events calendar: its official name, its kind, its start as stated (with the time and the time zone the sources give, converted to UTC; the date alone when no time is given), its last day for a multi-day expo, its place when it isn't online only, the official stream and site links found in the sources, and one sentence in English and in French on what it is. Only what the sources state; no event for a rumour, a leak, an event already over, an esport match or tournament.
 - Length: 150 to 300 words for news and leaks; up to 450 for a recap of several announcements or esport results (the lists of matches and standings of an esport results round-up come on top).
 - Structure: first paragraph = the news itself (who, what, when). Then context and details. A heading only if the article is long enough to need one. No conclusion paragraph that repeats the intro, no "stay tuned".
 - Lists of games with dates (release dates, a lineup, a schedule): each item starts with the game's name in bold, then " · ", then the short date, then the rest: "**Metro 2039** · Feb 4 (PS5, Xbox Series X|S, PC). 4A Games' new Metro…". Short dates: "Feb 4", "February" for a month alone, "Late 2027", "TBA". Never start an item with the date, never "February 4: Metro 2039".
@@ -292,6 +371,42 @@ export const DRAFT_TOOL = {
         items: { type: 'string' },
         description: 'Existing tags that fit, exact names (with new_tags: 2 to 5 in all).',
       },
+      event: {
+        type: 'object',
+        description:
+          'Only when the story announces an upcoming showcase, direct, awards show, expo or games conference with an official date; omit otherwise.',
+        properties: {
+          name: {
+            type: 'string',
+            description: 'Official name ("Devolver Direct: Volvy\'s Game Factory").',
+          },
+          kind: { type: 'string', enum: [...EVENT_KINDS] },
+          start: {
+            type: 'string',
+            description:
+              'UTC start "YYYY-MM-DDTHH:MMZ" when a time and zone are stated (2:00 p.m. PT on Dec 3 is "2026-12-03T22:00Z"), else the date "YYYY-MM-DD".',
+          },
+          end: {
+            type: 'string',
+            description: 'Last day "YYYY-MM-DD" of a multi-day event, else empty.',
+          },
+          location: {
+            type: 'string',
+            description: 'City and venue when not online only, else empty.',
+          },
+          stream_url: {
+            type: 'string',
+            description: 'Official stream link from the sources, else empty.',
+          },
+          official_url: {
+            type: 'string',
+            description: 'Official site from the sources, else empty.',
+          },
+          summary: { type: 'string', description: 'One English sentence on what it is.' },
+          summary_fr: { type: 'string', description: 'The same sentence in French.' },
+        },
+        required: ['name', 'kind', 'start'],
+      },
       photo_hint: {
         type: 'string',
         description:
@@ -363,6 +478,7 @@ export function cleanDraft(
     game_is_new: answer?.game_is_new === true,
     game_facts: cleanGameFactsList(answer?.game_facts),
     consoles: cleanConsoleFacts(answer?.consoles),
+    event: cleanEvent(answer?.event),
     new_tags: (Array.isArray(answer?.new_tags) ? answer.new_tags : [])
       .filter((t): t is string => typeof t === 'string')
       .map((t) => t.trim())
@@ -531,14 +647,15 @@ export function matchGame(
  */
 export function cleanGameFacts(raw: unknown): CleanGameFacts {
   const g = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>
-  const names = (v: unknown) => [
-    ...new Set(
-      (Array.isArray(v) ? v : [])
-        .filter((x): x is string => typeof x === 'string')
-        .map((x) => x.replace(/\s+/g, ' ').trim())
-        .filter((x) => x.length >= 2 && x.length <= 80),
-    ),
-  ].slice(0, 4)
+  const names = (v: unknown) =>
+    [
+      ...new Set(
+        (Array.isArray(v) ? v : [])
+          .filter((x): x is string => typeof x === 'string')
+          .map((x) => x.replace(/\s+/g, ' ').trim())
+          .filter((x) => x.length >= 2 && x.length <= 80),
+      ),
+    ].slice(0, 4)
   const releases: Release[] = []
   for (const r of Array.isArray(g.releases) ? g.releases.slice(0, 8) : []) {
     const row = (r && typeof r === 'object' ? r : {}) as Record<string, unknown>
@@ -577,7 +694,8 @@ export function cleanGameFactsList(raw: unknown): CleanGameFactsEntry[] {
   const seen = new Set<string>()
   for (const e of Array.isArray(raw) ? raw : []) {
     const entry = (e && typeof e === 'object' ? e : {}) as Record<string, unknown>
-    const game = typeof entry.game === 'string' ? entry.game.replace(/\s+/g, ' ').trim().slice(0, 120) : ''
+    const game =
+      typeof entry.game === 'string' ? entry.game.replace(/\s+/g, ' ').trim().slice(0, 120) : ''
     const key = game.toLowerCase().replace(/[^a-z0-9]+/g, '')
     if (!key || seen.has(key)) continue
     const facts = cleanGameFacts(entry)
@@ -589,15 +707,30 @@ export function cleanGameFactsList(raw: unknown): CleanGameFactsEntry[] {
   return out
 }
 
-
 /** A console's name for Discord: a known slug's name, else what was given. */
 const defaultLabel = (p: PlatformRef) =>
   INITIAL_PLATFORMS.find((x) => x.slug === p)?.name ?? String(p)
 
 /** "PS5, Xbox Series X|S · Nov 19, 2026" for Discord. Pure. */
-export function describeRelease(r: Release, label: (p: PlatformRef) => string = defaultLabel): string {
+export function describeRelease(
+  r: Release,
+  label: (p: PlatformRef) => string = defaultLabel,
+): string {
   const consoles = r.platforms.map(label).join(', ')
-  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+  const months = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
+  ]
   let when = 'TBA'
   if (r.date) {
     const [y, m, d] = r.date.split('-').map(Number)
@@ -612,7 +745,6 @@ export function describeRelease(r: Release, label: (p: PlatformRef) => string = 
   }
   return consoles ? `${consoles} · ${when}` : when
 }
-
 
 /** Names the model may not create: roster news goes under Transfers (Mercato). */
 export const ROSTER_TAG_WORDS = [

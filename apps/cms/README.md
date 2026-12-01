@@ -427,6 +427,16 @@ it's 20 minutes old (`releaseStaleScoutRuns`, log `[scout] stale run released`).
    answer means no game (the triage's game is only a dry-run fallback). A
    game not listed comes back with `game_is_new` and is created with its
    `game_facts` entry (below), with the official cover as its own.
+   **Announced events** (2026-12-01, `event`, `cleanEvent`,
+   `scout/event-facts.ts`): a story announcing an upcoming showcase, direct,
+   awards show or expo with an official date is **news** (not *conference*,
+   which is the event as it airs or its recap) and carries its event (name,
+   kind, start in UTC or the date alone, last day, place, stream and site
+   links, a sentence EN + FR), stored on the story (`eventFacts`, migration
+   `20261201_132719_scout_event_facts`), shown on the card ("Calendrier : …,
+   23:00 (Paris)") and added to the events calendar on *Publier*
+   (`applyEventFacts`): the same event a few days around is completed (a time
+   announced later, empty links), never duplicated, an editor's text kept.
    **Game facts** (`game_facts`, `cleanGameFactsList`, `scout/game-facts.ts`):
    for every game the sources date or place officially (the story's and any
    other: a lineup, a showcase), its releases (consoles + "YYYY-MM-DD",

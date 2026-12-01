@@ -23,6 +23,7 @@ import {
   type ConsoleFact,
   type DraftAnswer,
   type DraftSource,
+  type CleanEvent,
 } from './draft-prompt'
 import { duplicateReason } from './dedupe'
 import { fetchPage, type PageRead } from './extract'
@@ -37,6 +38,7 @@ import {
   previewGameFacts,
 } from './game-facts'
 import { periodStarts } from './schedule'
+import { applyEventFacts, describeEvent } from './event-facts'
 
 const MAX_SOURCES = 6
 const PAGES_TO_READ = 4
@@ -53,6 +55,8 @@ type StoryWithDraft = StoryDoc & {
   gameFacts?: CleanGameFactsEntry[] | null
   /** Consoles it announces or dates, created or dated on Publish. */
   consoleFacts?: ConsoleFact[] | null
+  /** An upcoming showcase or expo it announces, added to the events calendar on Publish. */
+  eventFacts?: CleanEvent | null
 }
 
 const RANK = { official: 0, high: 1, variable: 2 } as const
@@ -497,6 +501,7 @@ export async function draftStory(
     gameFacts: ctx.config.dryRun
       ? []
       : [
+          ...(clean.event ? [describeEvent(clean.event)] : []),
           ...(await applyConsoleFacts(ctx, clean.consoles, false)),
           ...(await previewGameFacts(ctx, gameFacts)),
         ],
@@ -507,6 +512,7 @@ export async function draftStory(
       lastDraftText: bodyText,
       gameFacts,
       consoleFacts: clean.consoles,
+      eventFacts: clean.event,
       ...(feedback
         ? {
             feedback: [
@@ -758,6 +764,10 @@ export async function publishStory(ctx: ScoutContext, storyId: number): Promise<
   // Consoles first, so a game dated on a new console links to it.
   await applyConsoleFacts(ctx, story.consoleFacts ?? [], true)
   const facts = await applyGameFacts(ctx, story.gameFacts ?? [])
+  // An announced showcase or expo goes into the events calendar (2026-12-01).
+  await applyEventFacts(ctx, story.eventFacts).catch((err) =>
+    ctx.payload.logger.warn({ msg: '[scout] event not added to the calendar', error: String(err) }),
+  )
   const before = (await ctx.payload.findByID({
     collection: 'articles',
     id: articleRef,

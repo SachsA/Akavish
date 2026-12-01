@@ -1453,6 +1453,7 @@ it came from, and the videos; with no image it says so in orange.
 | Game | Sonnet: from *Games*, or created when missing | story not about one game (hardware, service, company, several games) |
 | *Also covers* | on *Publier*: the games the story dates (game facts) | no official date or console in the sources |
 | The games' releases, studios, publishers | on *Publier*, from the draft's game facts (shown on the card) | rumours, or nothing stated |
+| An event in the calendar (`/conferences/calendar`) | on *Publier*, when the story announces an upcoming showcase, awards show or expo (shown on the card: "Calendrier : …"; since 2026-12-01) | no official date, an event already over |
 | Tags (2 to 5) | Sonnet: existing tags, plus at most 2 created | never in practice |
 | Author | *Scout settings → defaultAuthor* | never |
 | `aiAssisted` | always ticked | never |

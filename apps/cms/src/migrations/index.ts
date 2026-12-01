@@ -38,6 +38,7 @@ import * as migration_20261127_155158_esport_teams from './20261127_155158_espor
 import * as migration_20261127_162421_esport_players from './20261127_162421_esport_players'
 import * as migration_20261130_111608_esport_editions from './20261130_111608_esport_editions'
 import * as migration_20261130_140119_esport_dota2 from './20261130_140119_esport_dota2'
+import * as migration_20261201_132719_scout_event_facts from './20261201_132719_scout_event_facts'
 
 export const migrations = [
   {
@@ -239,5 +240,10 @@ export const migrations = [
     up: migration_20261130_140119_esport_dota2.up,
     down: migration_20261130_140119_esport_dota2.down,
     name: '20261130_140119_esport_dota2',
+  },
+  {
+    up: migration_20261201_132719_scout_event_facts.up,
+    down: migration_20261201_132719_scout_event_facts.down,
+    name: '20261201_132719_scout_event_facts',
   },
 ]
