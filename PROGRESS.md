@@ -220,7 +220,7 @@ reload instead of after 30 s and a few reloads. Needs `REVALIDATE_SECRET`
 tags, author, studios and consoles) and only those pages rebuild; the timers
 went from 30 s to 5 min (home, sections) and 1 h (everything else). The full
 flush on every scout save cost ~15K Vercel ISR writes a day. **Automatic drafts are on since 2026-11-11** (threshold **50** since Nov 23,
-60 before; at most 25 a day since Nov 20), a few days ahead of the plan; the weekend review (Nov 14-15) tunes
+60 before; at most 50 a day since Dec 1, 25 from Nov 20), a few days ahead of the plan; the weekend review (Nov 14-15) tunes
 them, so they're ready for GTA VI on Thursday Nov 19.
 
 Everything else waits on something:
@@ -402,6 +402,11 @@ it is (no browser User-Agent, a feed that refuses it gets unticked).
   becomes the lead by itself.
 - ✅ Nov 18-19: `maxDraftsPerDay` to 40 for launch day, back to **25** on
   Nov 20. `featured` unticked on "GTA VI: everything we know" (id 5).
+- ✅ Dec 1: `maxDraftsPerDay` to **50** (Alex): the 25 were used up by
+  4 pm (11 of them just after midnight, the evening's leftovers) and 12
+  stories above the threshold waited, NAVI's Stage 3 qualification among
+  them. Real cost on Dec 1: ~0.03 $ a draft (Sonnet) + ~0.013 $ its
+  translation when published.
 
 **AI transparency:** articles drafted by the scout carry `aiAssisted`, which
 shows a one-line note under the article (web and app): "Researched and drafted

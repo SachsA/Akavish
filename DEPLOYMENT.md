@@ -1478,11 +1478,15 @@ On Discord:
 
 Only `SCOUT_DISCORD_OWNER_ID` can click; anyone else gets a private refusal.
 Automatic drafts (`draftsEnabled`): at most 3 per run and `maxDraftsPerDay`
-(25 since 2026-11-20) a day, only stories at or above the threshold, under 24 h old, not drafted
-yet. Measured in production (Nov 11): about 0.02 $ per draft or revision
-with Sonnet, and the Haiku triage about 0.03-0.06 $ a day. At 25 drafts a day
-that's at most ~0.50 $/day (~15 $/month); a normal day at threshold 60 gave 3
-to 16 stories; the threshold is 50 since 2026-11-23 (about 5 more a day). The digests and their "Rédiger…" menu keep coming either way.
+(50 since 2026-12-01, 25 from 2026-11-20) a day, only stories at or above the threshold, under 24 h old, not drafted
+yet. Measured in production (Dec 1): about 0.03 $ per draft or revision
+with Sonnet, 0.0025 $ its duplicate check, 0.013 $ its French translation
+once published, and the Haiku triage about 0.12 $ a day. A busy day of 40
+drafts is ~1.5 $ for the scout (~45 $/month if every day were like it,
+close to `SCOUT_MONTHLY_BUDGET_USD` = 50, after which the scout pauses
+itself); a normal day at threshold 60 gave 3 to 16 stories; the threshold
+is 50 since 2026-11-23 (about 5 more a day); on Dec 1 the 25 were gone by
+4 pm. The digests and their "Rédiger…" menu keep coming either way.
 
 **Day to day:** pause or resume with *Scout settings → paused* in `/admin`
 (the scout ticks it itself when the monthly budget is spent); move the draft
