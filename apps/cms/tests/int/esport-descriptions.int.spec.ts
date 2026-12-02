@@ -194,6 +194,19 @@ describe('esport descriptions', () => {
     expect((await read('esport-players', ids.player)).description).toContain(`Other Team ${RUN}`)
   })
 
+  it('a description from an older prompt is written again', async () => {
+    await payload.update({
+      collection: 'esport-leagues',
+      id: ids.league,
+      data: { descriptionKey: 'v1:0123456789abcdef' } as never,
+      overrideAccess: true,
+    })
+    const before = prompts.length
+    await runEsportDescriptions(payload, { fetchImpl: fakeClaude, apiKey: 'test', only: only() })
+    expect(prompts.length).toBe(before + 1)
+    expect(prompts[prompts.length - 1]).toContain(`Desc League ${RUN}`)
+  })
+
   it('stops at its monthly cap', async () => {
     process.env.ESPORT_DESC_MONTHLY_BUDGET_USD = '0.0000001'
     try {

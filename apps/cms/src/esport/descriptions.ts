@@ -15,10 +15,10 @@
 // Writes skip the site's revalidation: a page picks its description up at its
 // next timed refresh. Costs in `scout-usage` (purpose "esport-desc"), under
 // their own monthly cap (ESPORT_DESC_MONTHLY_BUDGET_USD, 10 $), outside the
-// scout's budget. About 0.00015 $ a description.
+// scout's budget. About 0.00021 $ a description (measured on the first 50).
 
 import { createHash } from 'node:crypto'
-import type { CollectionSlug, Payload } from 'payload'
+import type { CollectionSlug, Payload, Where } from 'payload'
 import { callTool, type FetchLike } from '../scout/anthropic'
 import { scoutConfig } from '../scout/config'
 import { costUsd } from '../scout/pricing'
@@ -222,8 +222,17 @@ export function seriesFacts(
 }
 
 /** The facts' fingerprint: same facts, same description, no new call. */
+/**
+ * The prompt's version, in every key: a new version rewrites the descriptions
+ * written with an older one (pickWork takes them first). v2 (2026-12-02): the
+ * levels are the data provider's, a competition isn't always a league.
+ */
+export const PROMPT_VERSION = 'v2'
+
 export function factsKey(f: Facts | null): string {
-  return f ? createHash('sha1').update(JSON.stringify(f)).digest('hex').slice(0, 16) : 'none'
+  return f
+    ? `${PROMPT_VERSION}:${createHash('sha1').update(JSON.stringify(f)).digest('hex').slice(0, 16)}`
+    : 'none'
 }
 
 // ─── The prompt (pure) ───────────────────────────────────────────────────────
@@ -233,8 +242,10 @@ export const DESC_SYSTEM = `You write the short description at the top of an esp
 Rules:
 - Use only the facts given. Never add anything you know or think you know about this player, team or competition: no achievements, no history, no stats, no opinions. If it isn't in the facts, it isn't in the text.
 - 1 to 3 sentences, 60 words at most in each language. Plain, neutral, factual. No superlatives, no hype, no emojis, no em dashes.
-- Names exactly as given (nicknames keep their spelling and capitals). Tiers are levels of competition: "a tier S team", "une équipe de niveau S".
-- "inOurRecords" counts are what Akavish tracks, not all-time totals: say "has won 3 titles we track" / "compte 3 titres suivis par Akavish", or leave the count out. Never write "has won X titles" alone.
+- Names exactly as given (nicknames keep their spelling and capitals).
+- Levels (S, A, B, C) are the esport data provider's, not Akavish's: "a tier S team", "a tier B competition" / "une équipe de niveau S", "une compétition de niveau B". Never "rated by Akavish" or "classée par Akavish".
+- A competition (kind "league") can be a recurring league, a circuit or a one-off event: call it a competition ("une compétition"), never a league unless its name says so.
+- "inOurRecords" counts are what Akavish lists, not all-time totals: "Akavish lists 9 editions since 2022" / "Akavish recense 9 éditions depuis 2022", "3 titles listed on Akavish" / "3 titres recensés sur Akavish", or leave the count out. Never write "has won X titles" alone.
 - Editions: use the status. "upcoming": it will take place; "running": it is under way; "past": it took place. Never name a winner: the facts never give one. Dates as written in each language ("December 3, 2026", "3 décembre 2026").
 - A player with formerTeam and no team: "last played for X" / "a joué pour X en dernier", never that they play there now.
 - French: natural French for a French gaming site, French typography (space before : ; ? !), the same facts as the English.`
@@ -311,9 +322,20 @@ async function pickWork(
     for (const kind of KINDS) {
       if (out.length >= limit) return out
       if (only && !only[kind]?.length) continue
-      const when =
+      const when: Where =
         pass === 'new'
-          ? { descriptionAt: { exists: false } }
+          ? {
+              or: [
+                { descriptionAt: { exists: false } },
+                // Written with an older prompt: written again.
+                {
+                  and: [
+                    { description: { exists: true } },
+                    { descriptionKey: { not_like: `${PROMPT_VERSION}:` } },
+                  ],
+                },
+              ],
+            }
           : {
               descriptionAt: {
                 less_than: new Date(now.getTime() - RECHECK_MS[kind]).toISOString(),
