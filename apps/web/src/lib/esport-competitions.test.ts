@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
+  OPEN_ALL_MAX,
+  opensAll,
   competitionOf,
   countryName,
   editionHref,
@@ -149,5 +151,16 @@ describe('formatting', () => {
     expect(countryName('SG', 'en')).toBe('Singapore')
     expect(countryName('SG', 'fr')).toBe('Singapour')
     expect(countryName(null, 'en')).toBeNull()
+  })
+})
+
+describe('opensAll', () => {
+  it('one game with few competitions: everything open', () => {
+    expect(opensAll('lol', 12)).toBe(true)
+    expect(opensAll('lol', OPEN_ALL_MAX)).toBe(true)
+  })
+  it('many competitions, or every game together: folded', () => {
+    expect(opensAll('cs2', OPEN_ALL_MAX + 1)).toBe(false)
+    expect(opensAll(null, 5)).toBe(false)
   })
 })

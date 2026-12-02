@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { daysUntil, groupByMonth, safeUrl, splitEvents, type CalendarEvent } from './events'
+import { daysUntil, groupByMonth, monthStrip, safeUrl, splitEvents, type CalendarEvent } from './events'
 
 const ev = (slug: string, startAt: string, extra: Partial<CalendarEvent> = {}): CalendarEvent => ({
   slug,
@@ -53,5 +53,18 @@ describe('events calendar', () => {
     expect(safeUrl('https://youtube.com/@thegameawards')).toBe('https://youtube.com/@thegameawards')
     expect(safeUrl('javascript:alert(1)')).toBeNull()
     expect(safeUrl(null)).toBeNull()
+  })
+})
+
+describe('monthStrip', () => {
+  it('the next months from now, empty ones included', () => {
+    const list = [ev('a', '2026-12-03T22:00:00Z'), ev('b', '2026-12-11T02:00:00Z'), ev('c', '2027-03-01T00:00:00Z')]
+    const strip = monthStrip(list, Date.parse('2026-12-02T10:00:00Z'), 4)
+    expect(strip).toEqual([
+      { month: '2026-12', count: 2 },
+      { month: '2027-01', count: 0 },
+      { month: '2027-02', count: 0 },
+      { month: '2027-03', count: 1 },
+    ])
   })
 })

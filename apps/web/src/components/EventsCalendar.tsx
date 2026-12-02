@@ -7,7 +7,7 @@
 
 import { useEffect, useState } from 'react'
 import { intlTag } from '@/lib/i18n/config'
-import { daysUntil, groupByMonth, type CalendarEvent } from '@/lib/events'
+import { daysUntil, groupByMonth, monthStrip, type CalendarEvent } from '@/lib/events'
 import { useI18n, useRegion } from './I18nProvider'
 import Link from './LocaleLink'
 
@@ -144,13 +144,49 @@ export function EventsCalendar({
       )}
       <section>
         <h2 className={heading}>{t.events.upcoming}</h2>
+        {upcoming.length > 0 && (
+          // The next 12 months at a glance, empty ones too: a calendar's
+          // overview over the list (2026-12-02, a friend's review).
+          <nav aria-label={t.events.months} className="mb-8 -mx-1 overflow-x-auto">
+            <ol className="flex gap-2 px-1 pb-1">
+              {monthStrip(upcoming, now).map((m) => {
+                const label = new Date(`${m.month}-15T12:00:00Z`).toLocaleDateString(tag, {
+                  month: 'short',
+                  year: '2-digit',
+                  timeZone: 'UTC',
+                })
+                const box = 'flex min-w-[4.5rem] flex-col items-center rounded-md border px-2 py-1.5 text-xs'
+                return (
+                  <li key={m.month}>
+                    {m.count > 0 ? (
+                      <a
+                        href={`#m-${m.month}`}
+                        className={`${box} border-zinc-700 text-zinc-200 hover:border-emerald-500 hover:text-white`}
+                      >
+                        <span className="whitespace-nowrap font-semibold capitalize">{label}</span>
+                        <span className="whitespace-nowrap text-emerald-400">{t.events.monthCount(m.count)}</span>
+                      </a>
+                    ) : (
+                      <span className={`${box} border-zinc-800 text-zinc-500`}>
+                        <span className="whitespace-nowrap capitalize">{label}</span>
+                        <span>–</span>
+                      </span>
+                    )}
+                  </li>
+                )
+              })}
+            </ol>
+          </nav>
+        )}
         {upcoming.length === 0 ? (
           <p className="text-zinc-400">{t.events.none}</p>
         ) : (
           <div className="space-y-8">
             {groupByMonth(upcoming).map((g) => (
               <div key={g.month}>
-                <h3 className={month}>{monthLabel(g.month)}</h3>
+                <h3 id={`m-${g.month}`} className={`${month} scroll-mt-24`}>
+                  {monthLabel(g.month)}
+                </h3>
                 <ul className="space-y-3">{g.events.map((e) => card(e, 'upcoming'))}</ul>
               </div>
             ))}

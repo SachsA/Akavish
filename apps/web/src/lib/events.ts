@@ -62,6 +62,21 @@ export function monthKey(e: CalendarEvent): string {
   return e.startAt.slice(0, 7)
 }
 
+/**
+ * The Schedule's month strip (2026-12-02): the next `n` months from `now`'s
+ * (YYYY-MM, UTC), each with how many upcoming events start in it, so the
+ * empty ones show too and the page reads like a calendar.
+ */
+export function monthStrip(events: CalendarEvent[], now: number, n = 12): Array<{ month: string; count: number }> {
+  const d = new Date(now)
+  const counts = new Map<string, number>()
+  for (const e of events) counts.set(monthKey(e), (counts.get(monthKey(e)) ?? 0) + 1)
+  return Array.from({ length: n }, (_, i) => {
+    const m = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + i, 1)).toISOString().slice(0, 7)
+    return { month: m, count: counts.get(m) ?? 0 }
+  })
+}
+
 /** Consecutive events of the same month together, in the list's order. */
 export function groupByMonth(events: CalendarEvent[]): Array<{ month: string; events: CalendarEvent[] }> {
   const out: Array<{ month: string; events: CalendarEvent[] }> = []

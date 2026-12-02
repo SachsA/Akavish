@@ -14,6 +14,8 @@ import {
   ESPORT_GAME_BADGE,
   ESPORT_GAME_LABEL,
   choicesOf,
+  dayCounts,
+  dayIn,
   filterRows,
   filtersToQuery,
   groupRows,
@@ -168,6 +170,9 @@ export function EsportMatches({
   // <html data-spoilers> (globals.css): right from the first paint, no flash.
   const [revealed, setRevealed] = useState<Set<number>>(() => new Set())
   const choices = useMemo(() => choicesOf(visible, filters, tz), [visible, filters, tz])
+  // The Schedule's day strip (2026-12-02: it read as a list, not a calendar).
+  const strip = useMemo(() => (mode === 'calendar' ? dayCounts(visible, filters, tz) : []), [visible, filters, tz, mode])
+  const today = dayIn(now, tz)
   const active = Boolean(filters.game || filters.tiers.length || filters.event || filters.day)
 
   const time = (iso: string) =>
@@ -234,22 +239,26 @@ export function EsportMatches({
               </option>
             ))}
           </select>
-          <label className="sr-only" htmlFor="esport-day">
-            {t.esport.day}
-          </label>
-          <select
-            id="esport-day"
-            className={field}
-            value={filters.day}
-            onChange={(e) => set({ day: e.target.value })}
-          >
-            <option value="">{t.esport.allDays}</option>
-            {(mode === 'results' ? [...choices.days].reverse() : choices.days).map((d) => (
-              <option key={d} value={d}>
-                {dayLabel(d)}
-              </option>
-            ))}
-          </select>
+          {mode === 'results' && (
+            <>
+              <label className="sr-only" htmlFor="esport-day">
+                {t.esport.day}
+              </label>
+              <select
+                id="esport-day"
+                className={field}
+                value={filters.day}
+                onChange={(e) => set({ day: e.target.value })}
+              >
+                <option value="">{t.esport.allDays}</option>
+                {[...choices.days].reverse().map((d) => (
+                  <option key={d} value={d}>
+                    {dayLabel(d)}
+                  </option>
+                ))}
+              </select>
+            </>
+          )}
           {active && (
             <button
               type="button"
@@ -260,6 +269,43 @@ export function EsportMatches({
             </button>
           )}
         </div>
+        {strip.length > 1 && (
+          // One box per day with its number of matches: pick one to see only
+          // it, again to see them all.
+          <div className="-mx-1 overflow-x-auto">
+            <ol aria-label={t.esport.day} className="flex gap-2 px-1 pb-1">
+              {strip.map(({ day, count }) => {
+                const on = filters.day === day
+                const date = new Date(`${day}T12:00:00Z`)
+                return (
+                  <li key={day}>
+                    <button
+                      type="button"
+                      aria-pressed={on}
+                      onClick={() => set({ day: on ? '' : day })}
+                      className={`flex min-w-[4.25rem] flex-col items-center rounded-md border px-2 py-1.5 text-xs transition-colors ${
+                        on
+                          ? 'border-emerald-500 bg-emerald-500/10 text-white'
+                          : day === today
+                            ? 'border-emerald-800 text-zinc-200 hover:border-emerald-500'
+                            : 'border-zinc-800 text-zinc-300 hover:border-zinc-600 hover:text-white'
+                      }`}
+                      suppressHydrationWarning
+                    >
+                      <span className="capitalize" suppressHydrationWarning>
+                        {day === today
+                          ? t.esport.today
+                          : date.toLocaleDateString(tag, { weekday: 'short', timeZone: 'UTC' })}
+                      </span>
+                      <span className="text-base font-bold leading-tight">{date.getUTCDate()}</span>
+                      <span className="text-zinc-400">{t.esport.matchCount(count)}</span>
+                    </button>
+                  </li>
+                )
+              })}
+            </ol>
+          </div>
+        )}
         <p className="text-xs text-zinc-400">
           {t.esport.count(shown.length)} · {t.esport.timeNote}
         </p>

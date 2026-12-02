@@ -25,6 +25,7 @@ import {
   editionTitle,
   formatPrize,
   groupEditions,
+  opensAll,
   palmares,
   sortCompetitions,
   type Competition,
@@ -77,9 +78,9 @@ function StageChips({ e, pages }: { e: Edition; pages: Set<string> }) {
               {s.name}
             </Link>
           ) : (
-            <span className="inline-flex h-7 items-center rounded-full border border-zinc-800 px-3 text-xs text-zinc-400">
-              {s.name}
-            </span>
+            // No bracket for this stage (yet): plain text, not a button that
+            // goes nowhere (2026-12-02, a friend's review).
+            <span className="inline-flex h-7 items-center text-xs text-zinc-500">{s.name}</span>
           )}
         </li>
       ))}
@@ -188,8 +189,10 @@ export async function CompetitionsIndex({ rawLocale, game }: { rawLocale: string
   // The smaller tournaments of the week (tier C, D): not competitions here,
   // still a bracket each (what the Tournaments tab showed until 2026-11-27).
   const smaller = groupEvents(mine(stages)).filter((g) => !BIG.includes(g.tier))
-  // Tier C (since 2026-11-30) apart, folded: the big ones stay on top.
-  const isMinor = (x: { tier: string }) => x.tier === 'c'
+  // Tier C (since 2026-11-30) apart, folded: the big ones stay on top. A game
+  // with few competitions shows them all open (opensAll, 2026-12-02).
+  const openAll = opensAll(game, mine(competitions).length)
+  const isMinor = (x: { tier: string }) => !openAll && x.tier === 'c'
   const { running, upcoming, recent } = groupEditions(mine(editions).filter((e) => !isMinor(e)))
   const minorNow = (({ running: r, upcoming: u }) => [...r, ...u])(groupEditions(mine(editions).filter(isMinor)))
   const { active, archive } = sortCompetitions(mine(competitions).filter((c) => !isMinor(c)))
@@ -272,9 +275,22 @@ export async function CompetitionsIndex({ rawLocale, game }: { rawLocale: string
                 <CompetitionRow key={c.id} c={c} />
               ))}
             </ul>
-            {/* Tier C: loaded when opened (the page stays light). */}
-            <MinorCompetitions count={minorComps.length} game={game} />
-            <MinorCompetitions count={archive.length} game={game} set="archive" />
+            {openAll ? (
+              // Few of them: the older ones under the others, nothing folded.
+              archive.length > 0 && (
+                <ul className="divide-y divide-zinc-800 border-t border-zinc-800">
+                  {archive.map((c) => (
+                    <CompetitionRow key={c.id} c={c} />
+                  ))}
+                </ul>
+              )
+            ) : (
+              <>
+                {/* Tier C: loaded when opened (the page stays light). */}
+                <MinorCompetitions count={minorComps.length} game={game} />
+                <MinorCompetitions count={archive.length} game={game} set="archive" />
+              </>
+            )}
           </section>
           <p className="mt-10 text-xs text-zinc-400">{t.esport.compSource}</p>
         </>

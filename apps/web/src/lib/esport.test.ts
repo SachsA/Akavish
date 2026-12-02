@@ -4,6 +4,7 @@ import {
   ESPORT_GAME_SLUGS,
   esportGameOfSlug,
   choicesOf,
+  dayCounts,
   filterRows,
   filtersToQuery,
   groupRows,
@@ -156,5 +157,29 @@ describe('esport game of a CMS game', () => {
     expect(esportGameOfSlug('tom-clancy-s-rainbow-six-siege-x')).toBe('r6')
     expect(esportGameOfSlug('gta-6')).toBeNull()
     expect(esportGameOfSlug(undefined)).toBeNull()
+  })
+})
+
+describe('dayCounts', () => {
+  const at = (pandaId: number, iso: string, game = 'cs2') => rowOf(doc({ pandaId, game, beginAt: iso, scheduledAt: iso }))!
+  const rows = [
+    at(1, '2026-12-02T10:00:00Z'),
+    at(2, '2026-12-02T23:30:00Z'),
+    at(3, '2026-12-03T12:00:00Z'),
+    at(4, '2026-12-03T12:00:00Z', 'valorant'),
+  ] as EsportRow[]
+  const none = { game: '', tiers: [], event: '', day: '' } as const
+
+  it('counts the matches of each day in the reader\'s zone, soonest first', () => {
+    // 23:30 UTC is already Dec 3 in Paris.
+    expect(dayCounts(rows, { ...none, tiers: [] }, 'Europe/Paris')).toEqual([
+      { day: '2026-12-02', count: 1 },
+      { day: '2026-12-03', count: 3 },
+    ])
+  })
+  it('follows the other filters, never the day itself', () => {
+    expect(dayCounts(rows, { ...none, tiers: [], game: 'valorant', day: '2026-12-02' }, 'UTC')).toEqual([
+      { day: '2026-12-03', count: 1 },
+    ])
   })
 })

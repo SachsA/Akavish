@@ -187,6 +187,20 @@ export function dayIn(iso: string, timeZone: string): string {
   return new Date(iso).toLocaleDateString('en-CA', { timeZone })
 }
 
+/**
+ * The days of the Schedule's day strip (2026-12-02: "un calendrier, pas une
+ * liste"): every day with a match under the other filters (game, level,
+ * tournament), soonest first, with how many.
+ */
+export function dayCounts(rows: EsportRow[], f: EsportFilters, timeZone: string): Array<{ day: string; count: number }> {
+  const counts = new Map<string, number>()
+  for (const r of filterRows(rows, { ...f, day: '' }, timeZone)) {
+    const d = dayIn(r.at, timeZone)
+    counts.set(d, (counts.get(d) ?? 0) + 1)
+  }
+  return [...counts.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([day, count]) => ({ day, count }))
+}
+
 export function filterRows(rows: EsportRow[], f: EsportFilters, timeZone: string): EsportRow[] {
   return rows.filter(
     (r) =>

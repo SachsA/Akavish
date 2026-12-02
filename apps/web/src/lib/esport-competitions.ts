@@ -204,6 +204,20 @@ export function groupEditions(editions: Edition[], now = new Date()) {
  * The competitions list: the ones with an edition in the last 13 months
  * (by tier, then the latest first), and the older ones apart.
  */
+/**
+ * A game with this many competitions or fewer shows them all at once, tier C
+ * and older ones included (2026-12-02, a friend's review: "dans le cas de LoL
+ * où il y a peu de compétitions, on pourrait toutes les afficher d'un coup").
+ * Folding only pays off with a lot of them, and with every game together. 80,
+ * not the 30 first planned: on 2026-12-02 LoL had 71 (Valorant 42, R6 38,
+ * Rocket League 20), so 30 would have opened Rocket League only; CS2 (206)
+ * and Dota 2 (96) stay folded.
+ */
+export const OPEN_ALL_MAX = 80
+
+/** Whether the Competitions tab shows everything open: one game picked, few competitions. */
+export const opensAll = (game: string | null, count: number): boolean => game !== null && count <= OPEN_ALL_MAX
+
 export function sortCompetitions(list: Competition[], now = new Date()) {
   const since = now.getTime() - 400 * 86_400_000
   const sorted = [...list].sort(
