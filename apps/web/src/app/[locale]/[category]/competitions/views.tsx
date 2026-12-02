@@ -565,7 +565,13 @@ export async function EditionView({ rawLocale, found }: { rawLocale: string; fou
                   '@type': 'VirtualLocation',
                   url: absoluteUrl(localizePath(locale, `/esport/competitions/${e.path}`)),
                 },
-            organizer: { '@type': 'Organization', name: c.name },
+            // Its url too (2026-12-02, Search Console "Missing field 'url' (in
+            // 'organizer')"): the competition's page here.
+            organizer: {
+              '@type': 'Organization',
+              name: c.name,
+              url: absoluteUrl(localizePath(locale, `/esport/competitions/${c.slug}`)),
+            },
             ...(lineups.length
               ? { competitor: lineups.map((l) => ({ '@type': 'SportsTeam', name: l.team!.name })) }
               : {}),
