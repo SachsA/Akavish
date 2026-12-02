@@ -39,8 +39,8 @@ const KINDS: DescKind[] = ['league', 'series', 'team', 'player']
 export const DESC_PURPOSE = 'esport-desc'
 /** Descriptions a run looks at (written or re-checked). */
 export const DESC_PER_RUN = 500
-/** Calls at once inside a run (500 in ~2-3 minutes; 50 and 5 until 2026-12-02 noon). */
-const PARALLEL = 10
+/** Calls at once inside a run (500 in ~3 minutes). 10 from noon on 2026-12-02 until the job stalled at 13:22 (cause unseen): back to the 5 that had worked. */
+const PARALLEL = 5
 const DAY = 86_400_000
 /** How long a description stands before its facts are read again. */
 const RECHECK_MS: Record<DescKind, number> = {

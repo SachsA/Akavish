@@ -16,7 +16,7 @@ export const EsportTeams: CollectionConfig = {
   admin: {
     group: 'Esport',
     useAsTitle: 'name',
-    defaultColumns: ['name', 'acronym', 'game', 'tier', 'lastAt'],
+    defaultColumns: ['name', 'acronym', 'game', 'tier', 'description', 'lastAt'],
     description:
       'From PandaScore, every hour. Only the aliases are yours: the rest is rewritten by the sync.',
   },

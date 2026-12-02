@@ -15,7 +15,7 @@ export const EsportSeries: CollectionConfig = {
   admin: {
     group: 'Esport',
     useAsTitle: 'name',
-    defaultColumns: ['name', 'league', 'game', 'tier', 'beginAt', 'winner'],
+    defaultColumns: ['name', 'league', 'game', 'tier', 'beginAt', 'description'],
     description: 'From PandaScore, every hour. Read-only: fixes are lost at the next sync.',
   },
   access: { read: () => true, create: () => false, update: editors, delete: editors },

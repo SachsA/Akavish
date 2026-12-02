@@ -132,7 +132,8 @@ export async function releaseStaleScoutRuns(
     where: {
       and: [
         { taskSlug: { equals: task } },
-        { processing: { equals: true } },
+        // Processing or not: a failed run left unfinished blocks the schedule
+        // as much as a cut one (the descriptions job stopped on 2026-12-02).
         { completedAt: { exists: false } },
         { updatedAt: { less_than: staleBefore(now, bootAt).toISOString() } },
       ],
