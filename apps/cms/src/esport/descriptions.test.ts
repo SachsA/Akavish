@@ -124,7 +124,7 @@ describe('helpers', () => {
     const f = teamFacts({ name: 'A', game: 'lol', location: 'KR' }, [])
     expect(factsKey(f)).toBe(factsKey(teamFacts({ name: 'A', game: 'lol', location: 'KR' }, [])))
     expect(factsKey(null)).toBe('none')
-    expect(factsKey(f)).toMatch(/^v2:[0-9a-f]{16}$/)
+    expect(factsKey(f)).toMatch(/^v3:[0-9a-f]{16}$/)
   })
   it('the answer: trimmed, no em dash, sane length', () => {
     expect(

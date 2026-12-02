@@ -198,7 +198,7 @@ describe('esport descriptions', () => {
     await payload.update({
       collection: 'esport-leagues',
       id: ids.league,
-      data: { descriptionKey: 'v1:0123456789abcdef' } as never,
+      data: { descriptionKey: 'v2:0123456789abcdef' } as never,
       overrideAccess: true,
     })
     const before = prompts.length

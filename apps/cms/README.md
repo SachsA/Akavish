@@ -683,7 +683,7 @@ editions tracked and first year (competitions); dates, status, country, prize,
 stages (editions). Never a winner of a competition or an edition (the site
 hides them behind the anti-spoil switch). Too few facts, no description and
 no call; same facts, no call. The key starts with the prompt's version
-(`PROMPT_VERSION`, v2 since 2026-12-02): a new version gets every written
+(`PROMPT_VERSION`, v3 since 2026-12-02): a new version gets every written
 description redone, those first. Haiku (`SCOUT_TRIAGE_MODEL`), 5 at a time; the
 writes skip the site's revalidation (pages pick it up on their timer). Costs
 in `scout-usage` (purpose `esport-desc`), capped by

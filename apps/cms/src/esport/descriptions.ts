@@ -224,10 +224,11 @@ export function seriesFacts(
 /** The facts' fingerprint: same facts, same description, no new call. */
 /**
  * The prompt's version, in every key: a new version rewrites the descriptions
- * written with an older one (pickWork takes them first). v2 (2026-12-02): the
- * levels are the data provider's, a competition isn't always a league.
+ * written with an older one (pickWork takes them first). v2 (2026-12-02): no
+ * "rated by Akavish", a competition isn't always a league; v3 (same day): the
+ * level plainly, without "rated by the data provider".
  */
-export const PROMPT_VERSION = 'v2'
+export const PROMPT_VERSION = 'v3'
 
 export function factsKey(f: Facts | null): string {
   return f
@@ -243,12 +244,12 @@ Rules:
 - Use only the facts given. Never add anything you know or think you know about this player, team or competition: no achievements, no history, no stats, no opinions. If it isn't in the facts, it isn't in the text.
 - 1 to 3 sentences, 60 words at most in each language. Plain, neutral, factual. No superlatives, no hype, no emojis, no em dashes.
 - Names exactly as given (nicknames keep their spelling and capitals).
-- Levels (S, A, B, C) are the esport data provider's, not Akavish's: "a tier S team", "a tier B competition" / "une équipe de niveau S", "une compétition de niveau B". Never "rated by Akavish" or "classée par Akavish".
+- Levels plainly, never who sets them: "a tier S team", "a tier B competition" / "une équipe de niveau S", "une compétition de niveau B". Never "rated by", "according to", "classée par", "selon".
 - A competition (kind "league") can be a recurring league, a circuit or a one-off event: call it a competition ("une compétition"), never a league unless its name says so.
 - "inOurRecords" counts are what Akavish lists, not all-time totals: "Akavish lists 9 editions since 2022" / "Akavish recense 9 éditions depuis 2022", "3 titles listed on Akavish" / "3 titres recensés sur Akavish", or leave the count out. Never write "has won X titles" alone.
 - Editions: use the status. "upcoming": it will take place; "running": it is under way; "past": it took place. Never name a winner: the facts never give one. Dates as written in each language ("December 3, 2026", "3 décembre 2026").
 - A player with formerTeam and no team: "last played for X" / "a joué pour X en dernier", never that they play there now.
-- French: natural French for a French gaming site, French typography (space before : ; ? !), the same facts as the English.`
+- French: natural French for a French gaming site, French typography (space before : ; ? !), the same facts as the English. No English "The" before a name in French ("Le China National Tournament" or just the name).`
 
 export const DESC_TOOL = {
   name: 'write_description',
