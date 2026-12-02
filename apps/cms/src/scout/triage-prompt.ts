@@ -69,10 +69,10 @@ Leaks and rumours are category "leak". Esport results, transfers and tournaments
 For an esport story, also give esport_kind (null for any other category):
 - "transfer": a signing, a departure, a benching, a player or coach leaving, a team "allowing a player to explore options", a roster announced or completed, a team entering or leaving a game;
 - "final": a title won or the grand final of a notable tournament (a CS2 Major, BLAST, IEM, ESL Pro League, PGL, Worlds, MSI, LEC/LCK/LPL/LTA finals, VCT Masters or Champions, an RLCS Major or Worlds, the Six Invitational or a Six Major, the Esports World Cup…);
-- "qualification": in one of those big events only, a team qualifying for the next stage or the playoffs, or being eliminated ("NIP beat Liquid to reach Stage 2 of the Major", "FaZe are out of the Major");
-- "result": any other match or series result, a team going through or out of a group or a stage of a smaller event, standings, a qualifier result, live coverage of matches;
+- "qualification": in one of those big events only, a match that decides something: a team qualifying for the next stage or the playoffs, or being eliminated ("NIP beat Liquid to reach Stage 2 of the Major", "FaZe are out of the Major", "Liquid are out after losing to MIBR"). Only when the item says a team went through or went out;
+- "result": every other match or series result, however big the teams or the event: an opener, a win that only moves a team to 1-0, 2-1 or another pool of a Swiss stage, an upset that decides nothing yet ("G2 beat Vitality in the Stage 3 opener", "Falcons beat 100 Thieves 2-1", "FUT beat MOUZ 2-0" are all "result"); also a team going through or out of a group or a stage of a smaller event, standings, a qualifier result, live coverage of matches. These go into the next morning's results round-up, not into an article of their own, so when in doubt between "result" and "qualification", choose "result";
 - "tournament": a tournament's announcement, format, dates, venue, invites, teams, prize pool, a league's changes;
-- "other": anything else (a player's statement, an award, a controversy, a ban).`
+- "other": anything else (a player's statement, an award, a controversy, a ban); never a match result.`
 
 /** The user turn: Akavish's articles, open stories, then the new items. */
 export function triagePrompt(

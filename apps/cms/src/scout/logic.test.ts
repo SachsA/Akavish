@@ -143,6 +143,16 @@ describe('triage guide', () => {
     expect(TRIAGE_SYSTEM).toContain('Nvidia')
     expect(TRIAGE_SYSTEM).toMatch(/games news even when they aren't about a game/)
   })
+  it('a plain win is a result, even at a Major; only a decisive match is a qualification (2026-12-02)', async () => {
+    const { TRIAGE_SYSTEM } = await import('./triage-prompt')
+    // G2-Vitality, FUT-MOUZ, Spirit-Astralis, Falcons-100T got their own
+    // article on 2026-12-02: Stage 3 openers that decided nothing.
+    expect(TRIAGE_SYSTEM).toMatch(/"G2 beat Vitality in the Stage 3 opener".*are all "result"/)
+    expect(TRIAGE_SYSTEM).toMatch(
+      /when in doubt between "result" and "qualification", choose "result"/,
+    )
+    expect(TRIAGE_SYSTEM).toMatch(/"other": .*never a match result/)
+  })
 })
 
 describe('Paris clock and digests', () => {

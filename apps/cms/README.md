@@ -377,7 +377,9 @@ server has been up 2 minutes (a redeploy cut it; `scout/stale.ts`, since
    roster), `final` (title, grand final of a notable event), `qualification`
    (since 2026-11-25: a team qualified or eliminated in one of the big events
    the prompt lists, e.g. a CS2 Major stage), `result` (any other match or
-   stage result), `tournament` (format, dates, invites), `other`; null on any
+   stage result; since 2026-12-02 the prompt insists: a plain win at a Major,
+   an opener, a move to another Swiss pool, is `result` too, and `result`
+   when in doubt), `tournament` (format, dates, invites), `other`; null on any
    other category, `other` when the model gives none. A `result` is never
    auto-drafted (the morning recap below covers it); `final`, `result` and
    `qualification` drafts are ticked *Gives a result away*; a
