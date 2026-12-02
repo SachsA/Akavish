@@ -722,7 +722,8 @@ checklist it walks through.
   (`releaseStaleScoutRuns`). Since 2026-12-01 (a CMS deploy stopped the
   scout from 17:12 to 17:35), also a run older than the server itself once
   it has been up 2 minutes (`scout/stale.ts`): after a deploy the scout
-  resumes at the next 5-minute tick. If Discord goes quiet, check `scout-sources`
+  resumes at the next 5-minute tick. The esport descriptions job gets the same release since
+  2026-12-02 (a deploy blocked it from 11:54 that day). If Discord goes quiet, check `scout-sources`
   *lastFetchedAt* in /admin: it moves every 5 minutes when the scout runs.
 - **Consoles are documents, matched by name** (2026-11-18). A release links
   to *Platforms*; the scout matches a console on its slug, name or alias and

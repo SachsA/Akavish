@@ -342,7 +342,30 @@ export default buildConfig({
         // (src/esport/descriptions.ts). Nothing without ANTHROPIC_API_KEY, or
         // with ESPORT_DESCRIPTIONS=off; own monthly cap.
         slug: 'esportDescriptions',
-        schedule: [{ cron: '30 */5 * * * *', queue: 'descriptions' }],
+        schedule: [
+          {
+            cron: '30 */5 * * * *',
+            queue: 'descriptions',
+            hooks: {
+              // A run cut by a redeploy blocked every next one (2026-12-02,
+              // 11:54 to 12:10): released like the scout's (scout/stale.ts).
+              beforeSchedule: async (args) => {
+                await releaseStaleScoutRuns(
+                  args.req.payload,
+                  undefined,
+                  undefined,
+                  'esportDescriptions',
+                ).catch((err) =>
+                  args.req.payload.logger.error({
+                    msg: '[esport-desc] stale run check failed',
+                    error: String(err),
+                  }),
+                )
+                return args.defaultBeforeSchedule(args)
+              },
+            },
+          },
+        ],
         retries: 0,
         handler: async ({ req }) => {
           const run = await runEsportDescriptions(req.payload)

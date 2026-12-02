@@ -124,12 +124,14 @@ export async function releaseStaleScoutRuns(
   payload: Payload,
   now = new Date(),
   bootAt = BOOT_AT,
+  /** The scheduled task (the esport descriptions use it too since 2026-12-02). */
+  task: 'scoutTick' | 'esportDescriptions' = 'scoutTick',
 ): Promise<number> {
   const { docs } = await payload.find({
     collection: 'payload-jobs',
     where: {
       and: [
-        { taskSlug: { equals: 'scoutTick' } },
+        { taskSlug: { equals: task } },
         { processing: { equals: true } },
         { completedAt: { exists: false } },
         { updatedAt: { less_than: staleBefore(now, bootAt).toISOString() } },
@@ -141,7 +143,12 @@ export async function releaseStaleScoutRuns(
   })
   for (const job of docs) {
     await payload.delete({ collection: 'payload-jobs', id: job.id, overrideAccess: true })
-    payload.logger.warn({ msg: '[scout] stale run released', job: job.id, since: job.updatedAt })
+    payload.logger.warn({
+      msg: '[scout] stale run released',
+      task,
+      job: job.id,
+      since: job.updatedAt,
+    })
   }
   return docs.length
 }

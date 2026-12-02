@@ -480,7 +480,9 @@ describe('scout step 2 (drafts)', () => {
                         game: 'Scouttest Other Game',
                         is_new: true,
                         // A console the site doesn't have yet, by its name: created on Publish.
-                        releases: [{ platforms: ['pc', 'Scouttest PlayStation 6'], date: '2027-Q2' }],
+                        releases: [
+                          { platforms: ['pc', 'Scouttest PlayStation 6'], date: '2027-Q2' },
+                        ],
                       },
                       // The rehearsal's recap: a game its Publish would create.
                       ...(text.includes('Rehearsal Quest')
@@ -860,8 +862,17 @@ describe('scout step 2 (drafts)', () => {
         depth: 0,
         overrideAccess: true,
       })
-    ).docs[0] as unknown as { id: number; family: string; releasePrecision: string; releaseDate: string }
-    expect(ps6).toMatchObject({ family: 'playstation', releasePrecision: 'quarter', releaseDate: '2027-10-01T00:00:00.000Z' })
+    ).docs[0] as unknown as {
+      id: number
+      family: string
+      releasePrecision: string
+      releaseDate: string
+    }
+    expect(ps6).toMatchObject({
+      family: 'playstation',
+      releasePrecision: 'quarter',
+      releaseDate: '2027-10-01T00:00:00.000Z',
+    })
     expect(other.platforms).toContain(ps6.id)
     expect((article.relatedGames as Array<{ id: number }>).map((g) => g.id)).toEqual([other.id])
   })
@@ -931,7 +942,10 @@ describe('scout step 2 (drafts)', () => {
       where: { id: { in: indie.game.platforms ?? [] } } as never,
       overrideAccess: true,
     })
-    expect(consoles.docs.map((p) => (p as unknown as { slug: string }).slug).sort()).toEqual(['pc', 'switch-2'])
+    expect(consoles.docs.map((p) => (p as unknown as { slug: string }).slug).sort()).toEqual([
+      'pc',
+      'switch-2',
+    ])
     expect(indie.game.developers).toHaveLength(1)
     expect(indie.tags.map((t) => t.name)).toEqual(['Scouttest Patches'])
     expect(JSON.stringify(discordPosts.at(-1)!.body)).toContain(
@@ -1324,6 +1338,32 @@ describe('scout schedule', () => {
     })
     expect(left.docs.map((d) => d.id)).toEqual([fresh.id])
     await payload.delete({ collection: 'payload-jobs', id: fresh.id, overrideAccess: true })
+  })
+
+  it('the esport descriptions job gets the same release, only its own runs', async () => {
+    const mk = async (taskSlug: string, queue: string) =>
+      (await payload.create({
+        collection: 'payload-jobs',
+        data: { taskSlug, queue, processing: true, input: {} } as never,
+        overrideAccess: true,
+      })) as unknown as { id: number | string }
+    const desc = await mk('esportDescriptions', 'descriptions')
+    const scout = await mk('scoutTick', 'scout')
+    for (const id of [desc.id, scout.id]) {
+      await payload.db.updateOne({
+        collection: 'payload-jobs',
+        id,
+        data: { updatedAt: new Date(Date.now() - 3_600_000).toISOString() },
+      })
+    }
+    expect(await releaseStaleScoutRuns(payload, undefined, undefined, 'esportDescriptions')).toBe(1)
+    const left = await payload.find({
+      collection: 'payload-jobs',
+      where: { id: { in: [desc.id, scout.id] } },
+      overrideAccess: true,
+    })
+    expect(left.docs.map((d) => d.id)).toEqual([scout.id])
+    await payload.delete({ collection: 'payload-jobs', id: scout.id, overrideAccess: true })
   })
 })
 
