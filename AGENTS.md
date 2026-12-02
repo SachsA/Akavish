@@ -379,7 +379,7 @@ updated **root** `pnpm-lock.yaml` (CI uses `--frozen-lockfile` and will fail oth
   with each group / Swiss stage's standings computed from all its matches.
   Scout stories carry an *Esport kind*: `result` is never auto-drafted (the
   recap covers it, even a plain win at a Major; `qualification`, a team
-  qualified or eliminated in a big event, is), a `transfer` draft gets the `transfers` tag (Mercato),
+  qualified or eliminated in a big event, any knockout match there included, is), a `transfer` draft gets the `transfers` tag (Mercato),
   the only roster tag (`ROSTER_TAG_WORDS` blocks the model creating another).
 - **Media sizes are WebP** (`Media.ts`, `MEDIA_SIZE_FORMAT`); the original
   stays as uploaded and the site never shows it. A new size gets

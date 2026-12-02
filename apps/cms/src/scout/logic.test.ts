@@ -152,6 +152,8 @@ describe('triage guide', () => {
       /when in doubt between "result" and "qualification", choose "result"/,
     )
     expect(TRIAGE_SYSTEM).toMatch(/"other": .*never a match result/)
+    // A quarterfinal or a semifinal of a big event: its loser is out.
+    expect(TRIAGE_SYSTEM).toMatch(/Every knockout match of those big events is a "qualification"/)
   })
 })
 
