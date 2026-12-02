@@ -39,7 +39,7 @@ const KINDS: DescKind[] = ['league', 'series', 'team', 'player']
 export const DESC_PURPOSE = 'esport-desc'
 /** Descriptions a run looks at (written or re-checked). */
 export const DESC_PER_RUN = 500
-/** Calls at once inside a run (500 in ~3 minutes). 10 from noon on 2026-12-02 until the job stalled at 13:22 (cause unseen): back to the 5 that had worked. */
+/** Calls at once inside a run: 500 in ~3-4 minutes. */
 const PARALLEL = 5
 const DAY = 86_400_000
 /** How long a description stands before its facts are read again. */
@@ -328,11 +328,19 @@ async function pickWork(
           ? {
               or: [
                 { descriptionAt: { exists: false } },
-                // Written with an older prompt: written again.
+                // Written with an older prompt: written again. A key outside
+                // "v3:…" (as text, between "v3:" and "v3;"). Not `not_like`:
+                // Payload's matched every doc, the job looked at the same 473
+                // competitions every run and wrote nothing (2026-12-02, 13:22).
                 {
                   and: [
                     { description: { exists: true } },
-                    { descriptionKey: { not_like: `${PROMPT_VERSION}:` } },
+                    {
+                      or: [
+                        { descriptionKey: { less_than: `${PROMPT_VERSION}:` } },
+                        { descriptionKey: { greater_than_equal: `${PROMPT_VERSION};` } },
+                      ],
+                    },
                   ],
                 },
               ],

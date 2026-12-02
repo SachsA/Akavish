@@ -179,8 +179,15 @@ describe('esport descriptions', () => {
 
   it('the next run makes no call; a transfer gets the player rewritten', async () => {
     const before = prompts.length
-    await runEsportDescriptions(payload, { fetchImpl: fakeClaude, apiKey: 'test', only: only() })
+    const again = await runEsportDescriptions(payload, {
+      fetchImpl: fakeClaude,
+      apiKey: 'test',
+      only: only(),
+    })
     expect(prompts.length).toBe(before)
+    // Not even looked at: nothing to do before the re-check (2026-12-02: a
+    // query matched the up-to-date ones and the job turned on them forever).
+    expect(again.looked).toBe(0)
 
     await payload.update({
       collection: 'esport-players',
