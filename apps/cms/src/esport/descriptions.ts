@@ -8,7 +8,7 @@
 // anti-spoil switch); a team's titles once two weeks old.
 //
 // The `esportDescriptions` job (payload.config.ts, every 5 minutes) takes up
-// to 50: first those never looked at or whose facts changed (the hook in
+// to 500: first those never looked at or whose facts changed (the hook in
 // description-fields.ts empties `descriptionAt`), then a re-check of the
 // oldest (editions every day, the rest every week: an edition's status moves
 // with the calendar). Same facts as last time (`descriptionKey`), no call.
@@ -38,9 +38,9 @@ const KINDS: DescKind[] = ['league', 'series', 'team', 'player']
 
 export const DESC_PURPOSE = 'esport-desc'
 /** Descriptions a run looks at (written or re-checked). */
-export const DESC_PER_RUN = 50
-/** Calls at once inside a run. */
-const PARALLEL = 5
+export const DESC_PER_RUN = 500
+/** Calls at once inside a run (500 in ~2-3 minutes; 50 and 5 until 2026-12-02 noon). */
+const PARALLEL = 10
 const DAY = 86_400_000
 /** How long a description stands before its facts are read again. */
 const RECHECK_MS: Record<DescKind, number> = {
@@ -459,6 +459,20 @@ async function factsFor(
   return out
 }
 
+/**
+ * A failure worth trying again at the next run, not in a week: Claude busy or
+ * rate-limited (429, 529, 5xx), a timeout, the network. `stop`: the API asks
+ * to slow down, so the run ends there.
+ */
+export function transientFailure(message: string): { retry: boolean; stop: boolean } {
+  const status = Number(message.match(/^Claude API (\d{3})/)?.[1] ?? 0)
+  if (status === 429 || status === 529) return { retry: true, stop: true }
+  if (status >= 500 || /timeout|timed out|aborted|fetch failed|ECONNRESET|socket/i.test(message)) {
+    return { retry: true, stop: false }
+  }
+  return { retry: false, stop: false }
+}
+
 export interface DescRun {
   looked: number
   written: number
@@ -505,8 +519,9 @@ export async function runEsportDescriptions(
     })
 
   const queue = [...work]
+  let stop = false
   const worker = async () => {
-    for (let w = queue.shift(); w; w = queue.shift()) {
+    for (let w = queue.shift(); w && !stop; w = queue.shift()) {
       const { kind, doc } = w
       run.looked++
       const f = facts.get(doc) ?? null
@@ -559,14 +574,13 @@ export async function runEsportDescriptions(
         run.written++
       } catch (err) {
         run.failed++
-        payload.logger.warn({
-          msg: '[esport-desc] failed',
-          kind,
-          id: doc.id,
-          error: err instanceof Error ? err.message : String(err),
-        })
-        // Looked at anyway, or the same doc would come back every run.
-        await save(kind, doc, {}).catch(() => {})
+        const message = err instanceof Error ? err.message : String(err)
+        payload.logger.warn({ msg: '[esport-desc] failed', kind, id: doc.id, error: message })
+        const t = transientFailure(message)
+        if (t.stop) stop = true
+        // Claude busy: tried again next run. Anything else: looked at anyway,
+        // or the same doc would come back every run.
+        if (!t.retry) await save(kind, doc, {}).catch(() => {})
       }
     }
   }

@@ -338,7 +338,7 @@ export default buildConfig({
         },
       },
       {
-        // Every 5 minutes: up to 50 esport descriptions written or checked
+        // Every 5 minutes: up to 500 esport descriptions written or checked
         // (src/esport/descriptions.ts). Nothing without ANTHROPIC_API_KEY, or
         // with ESPORT_DESCRIPTIONS=off; own monthly cap.
         slug: 'esportDescriptions',

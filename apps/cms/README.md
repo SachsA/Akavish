@@ -674,7 +674,7 @@ competitions and editions have `description` / `descriptionFr` (shown under
 the page title and as its meta description), `descriptionKey` (fingerprint of
 the facts it was written from) and `descriptionAt` (last looked at). The
 `esportDescriptions` task (queue `descriptions`, every 5 minutes) takes up to
-50: never looked at first (a new doc, or one whose facts changed: the
+500: never looked at first (a new doc, or one whose facts changed: the
 `descriptionOutdated` hook in `description-fields.ts` empties
 `descriptionAt`), then a re-check of the oldest (editions daily, the rest
 weekly). Facts only from our own data: nickname, real name, country, role,
@@ -684,7 +684,7 @@ stages (editions). Never a winner of a competition or an edition (the site
 hides them behind the anti-spoil switch). Too few facts, no description and
 no call; same facts, no call. The key starts with the prompt's version
 (`PROMPT_VERSION`, v3 since 2026-12-02): a new version gets every written
-description redone, those first. Haiku (`SCOUT_TRIAGE_MODEL`), 5 at a time; the
+description redone, those first. Haiku (`SCOUT_TRIAGE_MODEL`), 10 at a time; Claude busy or rate-limited (429, 529, 5xx, timeout) leaves the doc for the next run, a 429 / 529 ends the run; the
 writes skip the site's revalidation (pages pick it up on their timer). Costs
 in `scout-usage` (purpose `esport-desc`), capped by
 `ESPORT_DESC_MONTHLY_BUDGET_USD` (10 $) and left out of the scout's own

@@ -8,6 +8,7 @@ import {
   playerFacts,
   seriesFacts,
   seriesStatus,
+  transientFailure,
   teamFacts,
 } from './descriptions'
 
@@ -177,5 +178,29 @@ describe('the outdated hook', () => {
       context: { descriptionJob: true },
     } as never) as Record<string, unknown>
     expect(out).not.toHaveProperty('descriptionAt')
+  })
+})
+
+describe('transientFailure', () => {
+  it('rate limit or overload: retry, and stop the run', () => {
+    expect(transientFailure('Claude API 429: rate_limit_error')).toEqual({
+      retry: true,
+      stop: true,
+    })
+    expect(transientFailure('Claude API 529: overloaded')).toEqual({ retry: true, stop: true })
+  })
+  it('a server error or a timeout: retry, carry on', () => {
+    expect(transientFailure('Claude API 500: oops')).toEqual({ retry: true, stop: false })
+    expect(transientFailure('The operation was aborted due to timeout')).toEqual({
+      retry: true,
+      stop: false,
+    })
+  })
+  it('anything else: not again before the re-check', () => {
+    expect(transientFailure('Claude API 400: bad request')).toEqual({ retry: false, stop: false })
+    expect(transientFailure('Claude API: no tool call in the answer')).toEqual({
+      retry: false,
+      stop: false,
+    })
   })
 })
