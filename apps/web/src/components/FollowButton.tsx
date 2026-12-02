@@ -2,6 +2,7 @@
 
 import { SignInButton, useAuth } from '@clerk/nextjs'
 import { useEffect, useState } from 'react'
+import Link from './LocaleLink'
 import { StarIcon } from './StarIcon'
 import { useI18n } from './I18nProvider'
 import { readerMessage } from '@/lib/reader-messages'
@@ -12,10 +13,12 @@ const idle = 'border-zinc-800 text-zinc-300 hover:text-white hover:border-zinc-7
 const on = 'border-emerald-700 text-emerald-400 hover:border-emerald-500'
 
 /**
- * "Follow" on a game page: the game joins the reader's list on /account,
- * with its news. Signed out, it opens Clerk's sign-in instead. The page is
- * cached for everyone, so whether this reader follows it is asked once loaded.
- * Same pattern as SaveButton.
+ * "Follow" on a game page: the game joins the reader's list (/games/followed,
+ * also on /account), with its news. Right after a follow it says so, with the
+ * link (2026-12-02: a reader followed a game and didn't see what it did).
+ * Signed out, it opens Clerk's sign-in instead. The page is cached for
+ * everyone, so whether this reader follows it is asked once loaded. Same
+ * pattern as SaveButton.
  */
 export function FollowButton({ gameId }: { gameId: string }) {
   const { t, locale } = useI18n()
@@ -23,6 +26,8 @@ export function FollowButton({ gameId }: { gameId: string }) {
   const [saved, setSaved] = useState<boolean | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // Set by a click on Follow only, not when the page finds it already followed.
+  const [justFollowed, setJustFollowed] = useState(false)
 
   useEffect(() => {
     if (!isSignedIn) return
@@ -56,6 +61,7 @@ export function FollowButton({ gameId }: { gameId: string }) {
     const next = !saved
     setBusy(true)
     setError(null)
+    setJustFollowed(false)
     setSaved(next) // optimistic
     try {
       const res = await fetch(
@@ -72,6 +78,7 @@ export function FollowButton({ gameId }: { gameId: string }) {
         const data = await res.json().catch(() => ({}))
         throw new Error(data.code ? readerMessage(data.code, locale) : t.follow.failed)
       }
+      setJustFollowed(next)
     } catch (err) {
       setSaved(!next)
       setError((err as Error).message)
@@ -93,6 +100,14 @@ export function FollowButton({ gameId }: { gameId: string }) {
         <StarIcon filled={saved === true} />
         {saved ? t.follow.following : t.follow.follow}
       </button>
+      {justFollowed && saved && !error && (
+        <span role="status" className="text-xs text-zinc-400">
+          {t.follow.added}{' '}
+          <Link href="/games/followed" className="text-emerald-400 underline underline-offset-2 hover:text-emerald-300">
+            {t.follow.seeList}
+          </Link>
+        </span>
+      )}
       {error && (
         <span role="status" className="text-xs text-danger max-w-56">
           {error}

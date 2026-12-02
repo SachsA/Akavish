@@ -113,7 +113,9 @@ export const fr: Messages = {
     follow: 'Suivre',
     following: 'Suivi',
     failed: "Ça n'a pas marché, réessayez.",
-    hint: 'Suivre ce jeu : ses actus se regroupent sur votre page de compte.',
+    hint: 'Suivre ce jeu : ses actus se regroupent dans Mes jeux.',
+    added: 'Ajouté à Mes jeux :',
+    seeList: 'voir ses actus',
   },
   games: {
     title: 'Jeux',
@@ -154,6 +156,11 @@ export const fr: Messages = {
     tabs: 'Jeux',
     libraryTab: 'Bibliothèque',
     releasesTab: 'Calendrier des sorties',
+    followedTab: 'Mes jeux',
+    followedTitle: 'Mes jeux',
+    followedIntro: 'Les jeux que vous suivez et leurs dernières actus.',
+    followedSignedOut: 'Connectez-vous pour suivre des jeux : leurs actus se regrouperont ici.',
+    followedSignIn: 'Se connecter',
     releasesTitle: 'Calendrier des sorties',
     releasesDescription:
       'Toutes les sorties de jeux à venir, mois par mois, avec leurs consoles, et ce qui est sorti ces six derniers mois. Filtrez par console.',

@@ -350,7 +350,10 @@ updated **root** `pnpm-lock.yaml` (CI uses `--frozen-lockfile` and will fail oth
   (CMS `events`, `lib/events.ts`, `components/EventsCalendar.tsx`, times in
   the reader's zone) and the release calendar `/games/releases`
   (`lib/release-calendar.ts`, `components/ReleaseCalendar.tsx`, same data as
-  `/games`), each a tab next to its section.
+  `/games`), each a tab next to its section. Games also has *My games*
+  (`/games/followed`, 2026-12-02): personal, rendered per visit, `noindex`.
+- **Loading** (2026-12-02): `app/[locale]/loading.tsx` + `LoadingBar` show at
+  once while a navigation waits (links don't prefetch since 2026-11-30).
 - **Esport follows and the bell**: CMS `src/lib/esport-follows.ts` (follows,
   notifications made by the sync and by article publishing), web
   `/api/esport-follows`, `/api/notifications`, `/api/notify-settings`, one

@@ -115,7 +115,9 @@ export const en = {
     follow: 'Follow',
     following: 'Following',
     failed: 'Didn’t work, try again.',
-    hint: 'Follow this game: its news gathers on your account page.',
+    hint: 'Follow this game: its news gathers in My games.',
+    added: 'Added to My games:',
+    seeList: 'see its news',
   },
   games: {
     title: 'Games',
@@ -156,6 +158,11 @@ export const en = {
     tabs: 'Games',
     libraryTab: 'Library',
     releasesTab: 'Release calendar',
+    followedTab: 'My games',
+    followedTitle: 'My games',
+    followedIntro: 'The games you follow and their latest news.',
+    followedSignedOut: 'Sign in to follow games: their news will gather here.',
+    followedSignIn: 'Sign in',
     releasesTitle: 'Release calendar',
     releasesDescription:
       'Every game release coming up, month by month, with its consoles, and what came out in the last six months. Filter by console.',
