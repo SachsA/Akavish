@@ -201,16 +201,25 @@ describe('esport descriptions', () => {
     expect((await read('esport-players', ids.player)).description).toContain(`Other Team ${RUN}`)
   })
 
-  it('a description from an older prompt is written again', async () => {
+  it('a description from an older prompt is written again at its re-check', async () => {
     await payload.update({
       collection: 'esport-leagues',
       id: ids.league,
       data: { descriptionKey: 'v2:0123456789abcdef' } as never,
       overrideAccess: true,
+      context: { descriptionJob: true },
     })
     const before = prompts.length
+    // Not before its re-check: a week for a competition.
     await runEsportDescriptions(payload, { fetchImpl: fakeClaude, apiKey: 'test', only: only() })
-    expect(prompts.length).toBe(before + 1)
+    expect(prompts.length).toBe(before)
+    await runEsportDescriptions(payload, {
+      fetchImpl: fakeClaude,
+      apiKey: 'test',
+      only: only(),
+      now: new Date(Date.now() + 8 * 86_400_000),
+    })
+    expect(prompts.length).toBeGreaterThanOrEqual(before + 1)
     expect(prompts[prompts.length - 1]).toContain(`Desc League ${RUN}`)
   })
 

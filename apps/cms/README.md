@@ -684,7 +684,8 @@ stages (editions). Never a winner of a competition or an edition (the site
 hides them behind the anti-spoil switch). Too few facts, no description and
 no call; same facts, no call. The key starts with the prompt's version
 (`PROMPT_VERSION`, v3 since 2026-12-02): a new version gets every written
-description redone, those first. A run cut by a redeploy is released like the scout's (`releaseStaleScoutRuns(…, 'esportDescriptions')`: it blocked the job from 11:54 to ~12:20 on 2026-12-02). Haiku (`SCOUT_TRIAGE_MODEL`), 10 at a time; Claude busy or rate-limited (429, 529, 5xx, timeout) leaves the doc for the next run, a 429 / 529 ends the run; the
+description redone at its re-check (no query on the key: Payload's
+`not_like` matched every doc, and a text range depends on the collation). A run cut by a redeploy is released like the scout's (`releaseStaleScoutRuns(…, 'esportDescriptions')`: it blocked the job from 11:54 to ~12:20 on 2026-12-02). Haiku (`SCOUT_TRIAGE_MODEL`), 5 at a time; Claude busy or rate-limited (429, 529, 5xx, timeout) leaves the doc for the next run, a 429 / 529 ends the run; the
 writes skip the site's revalidation (pages pick it up on their timer). Costs
 in `scout-usage` (purpose `esport-desc`), capped by
 `ESPORT_DESC_MONTHLY_BUDGET_USD` (10 $) and left out of the scout's own

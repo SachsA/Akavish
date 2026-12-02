@@ -223,8 +223,8 @@ export function seriesFacts(
 
 /** The facts' fingerprint: same facts, same description, no new call. */
 /**
- * The prompt's version, in every key: a new version rewrites the descriptions
- * written with an older one (pickWork takes them first). v2 (2026-12-02): no
+ * The prompt's version, in every key: a description written with an older
+ * one is rewritten at its next re-check. v2 (2026-12-02): no
  * "rated by Akavish", a competition isn't always a league; v3 (same day): the
  * level plainly, without "rated by the data provider".
  */
@@ -325,26 +325,12 @@ async function pickWork(
       if (only && !only[kind]?.length) continue
       const when: Where =
         pass === 'new'
-          ? {
-              or: [
-                { descriptionAt: { exists: false } },
-                // Written with an older prompt: written again. A key outside
-                // "v3:…" (as text, between "v3:" and "v3;"). Not `not_like`:
-                // Payload's matched every doc, the job looked at the same 473
-                // competitions every run and wrote nothing (2026-12-02, 13:22).
-                {
-                  and: [
-                    { description: { exists: true } },
-                    {
-                      or: [
-                        { descriptionKey: { less_than: `${PROMPT_VERSION}:` } },
-                        { descriptionKey: { greater_than_equal: `${PROMPT_VERSION};` } },
-                      ],
-                    },
-                  ],
-                },
-              ],
-            }
+          ? // Never looked at, or facts changed. One written with an older
+            // prompt is redone at its re-check (the version is in the key).
+            // No query on the key: `not_like` matched every doc and a text
+            // range depends on the database's collation (2026-12-02: the job
+            // took the same 473 competitions every run from 13:22).
+            { descriptionAt: { exists: false } }
           : {
               descriptionAt: {
                 less_than: new Date(now.getTime() - RECHECK_MS[kind]).toISOString(),

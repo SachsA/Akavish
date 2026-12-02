@@ -133,7 +133,7 @@ Railway and Vercel are connected to the GitHub repo and **auto-deploy on push to
 the push touched _its_ app's files.
 
 - Changed `apps/web/**` → **Vercel** redeploys the web.
-- Changed `apps/cms/**` → **Railway** redeploys the CMS.
+- Changed `apps/cms/**` → **Railway** redeploys the CMS, **once the GitHub CI has passed** (a red CI shows the deploy as *Skipped: CI check suite failed*, and the CMS keeps the previous version: seen on 2026-12-02).
 - Changed only docs / `.env.example` / the _other_ app → the platform **skips**
   the build (nothing to deploy — this is expected, not a bug).
 
