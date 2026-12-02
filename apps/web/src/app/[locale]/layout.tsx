@@ -5,6 +5,7 @@ import { frFR } from '@clerk/localizations'
 import Link from '@/components/LocaleLink'
 import { SITE_URL, SITE_NAME, SITE_TWITTER, SITE_SOCIALS } from '@/lib/site'
 import { DeferredAnalytics } from '@/components/DeferredAnalytics'
+import { NavigationProgress } from '@/components/NavigationProgress'
 import { SpoilerSync } from '@/components/SpoilerSync'
 import { SpoilerScope } from '@/components/SpoilerScope'
 import { RESTORE_SPOILERS } from '@/lib/spoilers'
@@ -113,6 +114,7 @@ export default async function RootLayout({
               needs no consent banner. Only actually collects when deployed on
               Vercel; a no-op locally. 50k events/month on the Hobby plan. */}
           <DeferredAnalytics />
+          <NavigationProgress />
           <SpoilerSync />
           <SpoilerScope />
           </I18nProvider>

@@ -294,9 +294,9 @@ test('release calendar: upcoming by period, console filter; events calendar next
   await expect(page).toHaveURL(/\/games$/)
 
   await page.goto('/conferences')
-  await page.getByRole('navigation', { name: 'Conferences' }).getByRole('link', { name: 'Calendar' }).click()
+  await page.getByRole('navigation', { name: 'Conferences' }).getByRole('link', { name: 'Schedule' }).click()
   await expect(page).toHaveURL(/\/conferences\/calendar$/)
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Events calendar')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Events schedule')
   await expect(page.getByRole('heading', { name: 'Coming up' })).toBeVisible()
   // Only these two sections have a calendar.
   expect((await page.goto('/reviews/calendar'))?.status()).toBe(404)
@@ -357,7 +357,7 @@ test('esport: tabs for news, results, transfers and calendar; only under /esport
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Esport results')
   await expect(page.getByText('Match data: PandaScore.').or(page.getByText('No matches to show right now.'))).toBeVisible()
   await page.goto('/fr/esport/calendar')
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Calendrier esport')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Programme esport')
   await page.goto('/fr/esport/transfers')
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Mercato esport')
   expect((await page.goto('/news/results'))?.status()).toBe(404)

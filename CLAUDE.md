@@ -360,8 +360,11 @@ updated **root** `pnpm-lock.yaml` (CI uses `--frozen-lockfile` and will fail oth
   called *Programme* / *Schedule* since 2026-12-02 (day strip `dayCounts`,
   month strip `monthStrip`). Games also has *My games*
   (`/games/followed`, 2026-12-02): personal, rendered per visit, `noindex`.
-- **Loading** (2026-12-02): `app/[locale]/loading.tsx` + `LoadingBar` show at
-  once while a navigation waits (links don't prefetch since 2026-11-30).
+- **Loading** (2026-12-02): `components/NavigationProgress.tsx` (in the
+  layout) shows `LoadingBar` from a click on a link to another page until the
+  path changes (links don't prefetch since 2026-11-30). Never a
+  `loading.tsx` on pages that can 404: tried that day, wrong URLs answered
+  200 (CONTRIBUTING).
 - **Esport follows and the bell**: CMS `src/lib/esport-follows.ts` (follows,
   notifications made by the sync and by article publishing), web
   `/api/esport-follows`, `/api/notifications`, `/api/notify-settings`, one

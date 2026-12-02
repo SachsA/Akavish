@@ -1,6 +1,5 @@
 // The thin bar at the top of the page while a navigation waits for the server
-// (app/[locale]/loading.tsx and (home)/loading.tsx). Decorative: the skeleton
-// under it is what shows the page is coming.
+// (NavigationProgress). Decorative.
 
 export function LoadingBar() {
   return (
