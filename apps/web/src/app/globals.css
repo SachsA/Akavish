@@ -298,3 +298,16 @@ html[data-spoilers='hide']:not([data-sp-off~='brackets']) .akv-zone:not([data-re
     width: 100%;
   }
 }
+
+/* Drop-down menus: our own chevron, as far from the right edge as the text is
+   from the left (2026-12-02, Alex: the browser's arrow sat against the border).
+   Unlayered, so it wins over the px-2 of the fields. */
+select:not([multiple]) {
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23a1a1aa' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 8 4 4 4-4'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.5rem center;
+  background-size: 1rem;
+  padding-right: 2rem;
+}
