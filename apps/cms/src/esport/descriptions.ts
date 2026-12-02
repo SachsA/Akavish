@@ -57,7 +57,8 @@ const BUDGET_USD = () => {
 
 // ─── Facts (pure) ────────────────────────────────────────────────────────────
 
-export type Facts = Record<string, unknown> & { kind: DescKind }
+// An edition's facts say "edition" (the collection is esport-series).
+export type Facts = Record<string, unknown> & { kind: Exclude<DescKind, 'series'> | 'edition' }
 
 const str = (v: unknown): string | null => (typeof v === 'string' && v.trim() ? v.trim() : null)
 const TIER_WORD: Record<string, string> = {
@@ -206,7 +207,8 @@ export function seriesFacts(
       })
     : []
   return compact({
-    kind: 'series' as const,
+    // "edition", not PandaScore's "series": the model wrote "a Dota 2 series".
+    kind: 'edition' as const,
     competition,
     edition: name,
     year: (typeof doc.year === 'number' ? doc.year : null) ?? yearOf(doc.beginAt),
@@ -244,9 +246,10 @@ Rules:
 - Use only the facts given. Never add anything you know or think you know about this player, team or competition: no achievements, no history, no stats, no opinions. If it isn't in the facts, it isn't in the text.
 - 1 to 3 sentences, 60 words at most in each language. Plain, neutral, factual. No superlatives, no hype, no emojis, no em dashes.
 - Names exactly as given (nicknames keep their spelling and capitals).
-- Levels plainly, never who sets them: "a tier S team", "a tier B competition" / "une équipe de niveau S", "une compétition de niveau B". Never "rated by", "according to", "classée par", "selon".
+- Levels plainly, never who sets them, always in this form: "a tier S team", "a tier B competition" / "une équipe de niveau S", "une compétition de niveau B" ("Mineski-X is a tier A Dota 2 team from the Philippines"). Never the words "rated", "ranked", "according to", "classée", "selon", and never "on Akavish" after a level.
 - A competition (kind "league") can be a recurring league, a circuit or a one-off event: call it a competition ("une compétition"), never a league unless its name says so.
 - "inOurRecords" counts are what Akavish lists, not all-time totals: "Akavish lists 9 editions since 2022" / "Akavish recense 9 éditions depuis 2022", "3 titles listed on Akavish" / "3 titres recensés sur Akavish", or leave the count out. Never write "has won X titles" alone.
+- An edition (kind "edition") is one tournament of a competition: "the 2016 edition of WePlay", "a tier B Dota 2 tournament" / "l'édition 2016 de WePlay", "un tournoi de Dota 2 de niveau B". Never "series" / "série". A prize pool is "a prize pool of" / "un cashprize de", never "cagnotte".
 - Editions: use the status. "upcoming": it will take place; "running": it is under way; "past": it took place. Never name a winner: the facts never give one. Dates as written in each language ("December 3, 2026", "3 décembre 2026").
 - A player with formerTeam and no team: "last played for X" / "a joué pour X en dernier", never that they play there now.
 - French: natural French for a French gaming site, French typography (space before : ; ? !), the same facts as the English. No English "The" before a name in French ("Le China National Tournament" or just the name).`

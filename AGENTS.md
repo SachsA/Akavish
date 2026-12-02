@@ -299,7 +299,9 @@ updated **root** `pnpm-lock.yaml` (CI uses `--frozen-lockfile` and will fail oth
   only (CMS `src/esport/descriptions.ts`, job `esportDescriptions` every 5
   min, own cap `ESPORT_DESC_MONTHLY_BUDGET_USD`; web
   `lib/esport-description.ts`, `EsportDescriptionText`). Never a winner
-  (anti-spoil); writes skip revalidation.
+  (anti-spoil); writes skip revalidation. An edition's facts say kind
+  `edition` (not `series`), and the prompt bans "rated", "series" /
+  "série" and "cagnotte".
 - **Esport names everywhere** (2026-11-30): an article's competitions, teams
   and players are found in its whole text (title, tags, excerpt, body:
   `lexicalLines`), added on every save that changes the text (never

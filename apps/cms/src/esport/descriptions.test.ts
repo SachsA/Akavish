@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { descriptionOutdated } from './description-fields'
 import {
   cleanDesc,
+  DESC_SYSTEM,
   countryOf,
   factsKey,
   leagueFacts,
@@ -111,6 +112,13 @@ describe('competition and edition facts', () => {
     // Different facts, different fingerprint: written again.
     expect(factsKey(running)).not.toBe(factsKey(later))
     expect(seriesFacts(doc, null, NOW)).toBeNull()
+    // "edition", not PandaScore's "series" (the model wrote "a Dota 2 series").
+    expect(running?.kind).toBe('edition')
+  })
+  it('the prompt: a level without "rated", an edition without "series" or "cagnotte"', () => {
+    expect(DESC_SYSTEM).toMatch(/Never the words "rated"/)
+    expect(DESC_SYSTEM).toMatch(/Never "series" \/ "série"/)
+    expect(DESC_SYSTEM).toMatch(/never "cagnotte"/)
   })
 })
 

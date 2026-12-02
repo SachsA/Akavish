@@ -688,7 +688,15 @@ hides them behind the anti-spoil switch). Too few facts, no description and
 no call; same facts, no call. The key starts with the prompt's version
 (`PROMPT_VERSION`, v3 since 2026-12-02): a new version gets every written
 description redone at its re-check (no query on the key: Payload's
-`not_like` matched every doc, and a text range depends on the collation). A run cut by a redeploy is released like the scout's (`releaseStaleScoutRuns(…, 'esportDescriptions')`: it blocked the job from 11:54 to ~12:20 on 2026-12-02). Haiku (`SCOUT_TRIAGE_MODEL`), 5 at a time; Claude busy or rate-limited (429, 529, 5xx, timeout) leaves the doc for the next run, a 429 / 529 ends the run; the
+`not_like` matched every doc, and a text range depends on the collation).
+Wording (2026-12-02, after the first pass): an edition's facts say kind
+`edition`, not PandaScore's `series` (the model wrote "a Dota 2 series"),
+which changed every edition's key, so they are all redone at their daily
+re-check; the prompt bans "rated" / "ranked" before a level, "series" /
+"série" and "cagnotte" (FR "cashprize"). The ~1,000 teams and competitions
+that said "rated tier B" were cleared by hand (descriptionKey and
+descriptionAt emptied) to be redone at once (~0.2 $), without bumping
+`PROMPT_VERSION` (that would redo all 30,000, ~6 $). A run cut by a redeploy is released like the scout's (`releaseStaleScoutRuns(…, 'esportDescriptions')`: it blocked the job from 11:54 to ~12:20 on 2026-12-02). Haiku (`SCOUT_TRIAGE_MODEL`), 5 at a time; Claude busy or rate-limited (429, 529, 5xx, timeout) leaves the doc for the next run, a 429 / 529 ends the run; the
 writes skip the site's revalidation (pages pick it up on their timer). Costs
 in `scout-usage` (purpose `esport-desc`), capped by
 `ESPORT_DESC_MONTHLY_BUDGET_USD` (10 $) and left out of the scout's own
