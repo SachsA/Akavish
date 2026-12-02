@@ -1,5 +1,6 @@
 import type { CollectionConfig } from 'payload'
 import { editors } from '../../access/roles'
+import { descriptionFields, descriptionOutdated } from '../../esport/description-fields'
 import { ESPORT_GAMES, GAME_LABEL } from '../../esport/pandascore'
 
 /**
@@ -21,6 +22,21 @@ export const EsportPlayers: CollectionConfig = {
   access: { read: () => true, create: () => false, update: editors, delete: editors },
   // What an article or a lineup shows of a player.
   defaultPopulate: { pandaId: true, name: true, slug: true, game: true, aliases: true },
+  // The short description (esport/descriptions.ts): looked at again when one of these changes.
+  hooks: {
+    beforeChange: [
+      descriptionOutdated([
+        'name',
+        'firstName',
+        'lastName',
+        'nationality',
+        'role',
+        'game',
+        'currentTeam',
+        'lastTeam',
+      ]),
+    ],
+  },
   fields: [
     {
       name: 'pandaId',
@@ -75,5 +91,6 @@ export const EsportPlayers: CollectionConfig = {
         description: 'Other names articles use: an article naming one gets this player ticked.',
       },
     },
+    ...descriptionFields,
   ],
 }

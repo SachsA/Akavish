@@ -1,5 +1,6 @@
 import type { CollectionConfig } from 'payload'
 import { editors } from '../../access/roles'
+import { descriptionFields, descriptionOutdated } from '../../esport/description-fields'
 import { ESPORT_GAMES, GAME_LABEL, TIERS } from '../../esport/pandascore'
 
 /**
@@ -29,6 +30,10 @@ export const EsportTeams: CollectionConfig = {
     slug: true,
     logoUrl: true,
     aliases: true,
+  },
+  // The short description (esport/descriptions.ts): looked at again when one of these changes.
+  hooks: {
+    beforeChange: [descriptionOutdated(['name', 'acronym', 'game', 'location', 'tier', 'players'])],
   },
   fields: [
     {
@@ -92,5 +97,6 @@ export const EsportTeams: CollectionConfig = {
       },
     },
     { name: 'playersAt', type: 'date', admin: { readOnly: true } },
+    ...descriptionFields,
   ],
 }

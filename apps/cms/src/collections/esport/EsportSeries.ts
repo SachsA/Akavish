@@ -1,5 +1,6 @@
 import type { CollectionConfig } from 'payload'
 import { editors } from '../../access/roles'
+import { descriptionFields, descriptionOutdated } from '../../esport/description-fields'
 import { ESPORT_GAMES, GAME_LABEL, TIERS } from '../../esport/pandascore'
 
 /**
@@ -20,6 +21,23 @@ export const EsportSeries: CollectionConfig = {
   access: { read: () => true, create: () => false, update: editors, delete: editors },
   // What an article or a lineup shows of an edition: its page and the names that link to it.
   defaultPopulate: { pandaId: true, name: true, game: true, path: true, linkNames: true },
+  // The short description (esport/descriptions.ts): looked at again when one of these changes.
+  hooks: {
+    beforeChange: [
+      descriptionOutdated([
+        'name',
+        'game',
+        'league',
+        'beginAt',
+        'endAt',
+        'tier',
+        'winner',
+        'prizePool',
+        'country',
+        'stages',
+      ]),
+    ],
+  },
   fields: [
     {
       name: 'pandaId',
@@ -93,5 +111,6 @@ export const EsportSeries: CollectionConfig = {
         description: 'Its stages (PandaScore tournaments): name, slug, tier, dates, winner id.',
       },
     },
+    ...descriptionFields,
   ],
 }

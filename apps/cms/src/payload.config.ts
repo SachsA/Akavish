@@ -48,6 +48,7 @@ import { EsportLineups } from './collections/esport/EsportLineups'
 import { EsportPlayers } from './collections/esport/EsportPlayers'
 import { esportRetagHandler, runCompetitionSync } from './esport/competitions-sync'
 import { esportRawHandler, runEsportSync } from './esport/sync'
+import { runEsportDescriptions } from './esport/descriptions'
 import { discordInteractionsHandler, runDraftJob, scoutReportHandler } from './scout/interactions'
 import { scoutConfig } from './scout/config'
 import { registerCommands } from './scout/discord-commands'
@@ -230,6 +231,9 @@ export default buildConfig({
       { cron: '* * * * *', queue: 'translate', limit: 5 },
       // Esport results and schedules (src/esport/sync.ts).
       { cron: '* * * * *', queue: 'esport' },
+      // Esport descriptions (src/esport/descriptions.ts): Claude calls, on
+      // their own queue so they never hold up the sync.
+      { cron: '* * * * *', queue: 'descriptions' },
     ],
     tasks: [
       {
@@ -331,6 +335,18 @@ export default buildConfig({
         handler: async ({ req }) => {
           const results = await runEsportSync(req.payload)
           return { output: { results } }
+        },
+      },
+      {
+        // Every 5 minutes: up to 50 esport descriptions written or checked
+        // (src/esport/descriptions.ts). Nothing without ANTHROPIC_API_KEY, or
+        // with ESPORT_DESCRIPTIONS=off; own monthly cap.
+        slug: 'esportDescriptions',
+        schedule: [{ cron: '30 */5 * * * *', queue: 'descriptions' }],
+        retries: 0,
+        handler: async ({ req }) => {
+          const run = await runEsportDescriptions(req.payload)
+          return { output: { run } }
         },
       },
       {

@@ -22,6 +22,8 @@ import { getMessages, setRequestLocale } from '@/lib/i18n/server'
 import { fetchArticles, fetchEsportTeam, fetchPlayerPages, fetchTeamPages } from '@/lib/payload'
 import { breadcrumbList } from '@/lib/structured-data'
 import { GameBadge, Logo, TierBadge } from '../../tournaments/views'
+import { EsportDescriptionText } from '@/components/esport/EsportDescriptionText'
+import { descriptionIn, type EsportDescription } from '@/lib/esport-description'
 
 /** Titles won this recently are masked while anti-spoil hides winners. */
 const FRESH_MS = 60 * 86_400_000
@@ -34,7 +36,7 @@ export async function teamMetadata(rawLocale: string, slug: string): Promise<Met
   const team = found.team
   return {
     title: `${team.name} (${ESPORT_GAME_LABEL[team.game]})`,
-    description: t.esport.teamBlurb(team.name, ESPORT_GAME_LABEL[team.game]),
+    description: descriptionIn(found.description, locale) ?? t.esport.teamBlurb(team.name, ESPORT_GAME_LABEL[team.game]),
     alternates: alternates(locale, `/esport/teams/${slug}`),
   }
 }
@@ -75,7 +77,7 @@ export async function TeamView({
   found,
 }: {
   rawLocale: string
-  found: { team: Team; lineups: Lineup[]; titles: Edition[]; matches: EsportRow[] }
+  found: { team: Team; lineups: Lineup[]; titles: Edition[]; matches: EsportRow[]; description?: EsportDescription | null }
 }) {
   const locale = setRequestLocale(rawLocale)
   const t = getMessages()
@@ -157,6 +159,7 @@ export async function TeamView({
             {where && <span>· {where}</span>}
             {titles.length > 0 && <span>· {t.esport.titlesCount(titles.length)}</span>}
           </p>
+          <EsportDescriptionText d={found.description} locale={locale} />
           <div className="mt-4">
             <EsportFollowButton
               look="button"

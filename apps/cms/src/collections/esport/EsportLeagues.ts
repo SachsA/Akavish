@@ -1,5 +1,6 @@
 import type { CollectionConfig } from 'payload'
 import { editors } from '../../access/roles'
+import { descriptionFields, descriptionOutdated } from '../../esport/description-fields'
 import { ESPORT_GAMES, GAME_LABEL, TIERS } from '../../esport/pandascore'
 
 /**
@@ -29,6 +30,8 @@ export const EsportLeagues: CollectionConfig = {
     logoUrl: true,
     aliases: true,
   },
+  // The short description (esport/descriptions.ts): looked at again when one of these changes.
+  hooks: { beforeChange: [descriptionOutdated(['name', 'game', 'tier', 'latest'])] },
   fields: [
     {
       name: 'pandaId',
@@ -91,5 +94,6 @@ export const EsportLeagues: CollectionConfig = {
         description: 'Its latest edition and winner, for the competitions list (the sync).',
       },
     },
+    ...descriptionFields,
   ],
 }

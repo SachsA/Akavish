@@ -30,6 +30,7 @@ import { directoryTeamOf, type DirectoryTeam } from './esport-team-directory'
 import { directoryPlayerOf, type DirectoryPlayer } from './esport-player-directory'
 import { playerOf, teamNow, type Player } from './esport-players'
 import { safeUrl, type CalendarEvent, type EventKind } from './events'
+import { DESCRIPTION_FIELDS, descriptionOf, type EsportDescription } from './esport-description'
 
 const CMS_URL = process.env.CMS_URL ?? 'http://localhost:3001'
 
@@ -1176,15 +1177,17 @@ export async function fetchEsportEditionsAround(): Promise<Edition[]> {
 }
 
 /** One competition with all its editions. */
-export async function fetchEsportCompetition(slug: string): Promise<{ competition: Competition; editions: Edition[] } | null> {
+export async function fetchEsportCompetition(
+  slug: string
+): Promise<{ competition: Competition; editions: Edition[]; description: EsportDescription | null } | null> {
   const one = new URLSearchParams({ 'where[slug][equals]': slug, limit: '1', depth: '0' })
-  for (const f of COMPETITION_FIELDS) one.set(`select[${f}]`, 'true')
+  for (const f of [...COMPETITION_FIELDS, ...DESCRIPTION_FIELDS]) one.set(`select[${f}]`, 'true')
   const doc = (await cmsDocs('esport-leagues', one, [TAGS.esport]))[0]
   const competition = doc ? competitionOf(doc) : null
   if (!competition) return null
   const qs = editionQuery(new URLSearchParams({ 'where[league][equals]': competition.id, limit: '500', sort: '-beginAt' }))
   const editions = (await cmsDocs('esport-series', qs, [TAGS.esport])).map(editionOf).filter((e): e is Edition => e !== null)
-  return { competition, editions }
+  return { competition, editions, description: descriptionOf(doc) }
 }
 
 /** The edition a stage belongs to (PandaScore serie id), with its competition: the stage page's way up. */
@@ -1205,6 +1208,7 @@ export async function fetchEsportTeam(slug: string): Promise<{
   lineups: Lineup[]
   titles: Edition[]
   matches: EsportRow[]
+  description: EsportDescription | null
 } | null> {
   const one = new URLSearchParams({ 'where[slug][equals]': slug, limit: '1', depth: '0' })
   const doc = (await cmsDocs('esport-teams', one, [TAGS.esport]))[0]
@@ -1217,7 +1221,7 @@ export async function fetchEsportTeam(slug: string): Promise<{
     cmsDocs('esport-series', tq, [TAGS.esport]).then((d) => d.map(editionOf).filter((e): e is Edition => e !== null)),
     teamMatches(team.pandaId),
   ])
-  return { team, lineups, titles, matches }
+  return { team, lineups, titles, matches, description: descriptionOf(doc) }
 }
 
 /** The lineups query: each with its edition, the edition's competition and winner, and its team. */
@@ -1247,6 +1251,7 @@ export async function fetchEsportPlayer(slug: string): Promise<{
   player: Player
   lineups: Lineup[]
   matches: EsportRow[]
+  description: EsportDescription | null
 } | null> {
   const one = new URLSearchParams({ 'where[slug][equals]': slug, limit: '1', depth: '1' })
   for (const f of TEAM_FIELDS) one.set(`populate[esport-teams][${f}]`, 'true')
@@ -1260,7 +1265,7 @@ export async function fetchEsportPlayer(slug: string): Promise<{
     ),
     team?.pandaId != null ? teamMatches(team.pandaId).catch(() => []) : Promise.resolve([] as EsportRow[]),
   ])
-  return { player, lineups, matches }
+  return { player, lineups, matches, description: descriptionOf(doc) }
 }
 
 /** PandaScore player id → its page's slug (links on the team pages). */
@@ -1354,8 +1359,9 @@ export async function fetchEsportPlayerDirectory(game: EsportGame | null): Promi
 export async function fetchEsportEdition(
   league: string,
   edition: string
-): Promise<{ competition: Competition; edition: Edition; lineups: Lineup[] } | null> {
+): Promise<{ competition: Competition; edition: Edition; lineups: Lineup[]; description: EsportDescription | null } | null> {
   const qs = editionQuery(new URLSearchParams({ 'where[path][equals]': `${league}/${edition}`, limit: '1' }))
+  for (const f of DESCRIPTION_FIELDS) qs.set(`select[${f}]`, 'true')
   const doc = (await cmsDocs('esport-series', qs, [TAGS.esport]))[0]
   const e = doc ? editionOf(doc) : null
   if (!e || !doc) return null
@@ -1367,7 +1373,12 @@ export async function fetchEsportEdition(
   const lineups = await cmsDocs('esport-lineups', lineupQuery(['where[series][equals]', String(doc.id)]), [TAGS.esport])
     .then((d) => d.map(lineupOf).filter((l): l is Lineup => l !== null))
     .catch(() => [] as Lineup[])
-  return { competition, edition: { ...e, competition: e.competition ?? competition }, lineups }
+  return {
+    competition,
+    edition: { ...e, competition: e.competition ?? competition },
+    lineups,
+    description: descriptionOf(doc),
+  }
 }
 
 /** The editions of the last three years with a page (the sitemap). */

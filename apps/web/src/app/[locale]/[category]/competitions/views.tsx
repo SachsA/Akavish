@@ -47,6 +47,8 @@ import {
 import { breadcrumbList } from '@/lib/structured-data'
 import { groupEvents } from '@/lib/esport-tournaments'
 import { BIG, EventCard, GameBadge, Logo, TierBadge } from '../tournaments/views'
+import { EsportDescriptionText } from '@/components/esport/EsportDescriptionText'
+import { descriptionIn, type EsportDescription } from '@/lib/esport-description'
 
 function Champion({ team, game }: { team: CompetitionTeam; game: EsportGame }) {
   return (
@@ -303,7 +305,7 @@ export async function CompetitionsIndex({ rawLocale, game }: { rawLocale: string
 
 export async function competitionMetadata(
   rawLocale: string,
-  found: { competition: Competition } | null,
+  found: { competition: Competition; description?: EsportDescription | null } | null,
   slug: string
 ): Promise<Metadata> {
   const locale = setRequestLocale(rawLocale)
@@ -312,7 +314,7 @@ export async function competitionMetadata(
   const c = found.competition
   return {
     title: `${c.name} (${ESPORT_GAME_LABEL[c.game]})`,
-    description: t.esport.competitionsBlurb,
+    description: descriptionIn(found.description, locale) ?? t.esport.competitionsBlurb,
     alternates: alternates(locale, `/esport/competitions/${slug}`),
   }
 }
@@ -368,7 +370,7 @@ export async function CompetitionView({
   found,
 }: {
   rawLocale: string
-  found: { competition: Competition; editions: Edition[] }
+  found: { competition: Competition; editions: Edition[]; description?: EsportDescription | null }
 }) {
   const locale = setRequestLocale(rawLocale)
   const t = getMessages()
@@ -427,6 +429,7 @@ export async function CompetitionView({
             <TierBadge tier={c.tier} />
             {c.editions > 0 && <span>{t.esport.editions(c.editions)}</span>}
           </p>
+          <EsportDescriptionText d={found.description} locale={locale} />
         </div>
       </header>
       <EntityNav tabs={tabs} />
@@ -485,7 +488,7 @@ export async function CompetitionView({
 // the CMS). What a precise edition named anywhere links to (Alex: "si tu
 // parles d'un precis, si on clique ça redirige vers le precis").
 
-type EditionFound = { competition: Competition; edition: Edition; lineups: Lineup[] }
+type EditionFound = { competition: Competition; edition: Edition; lineups: Lineup[]; description?: EsportDescription | null }
 
 export async function editionMetadata(rawLocale: string, found: EditionFound | null): Promise<Metadata> {
   const locale = setRequestLocale(rawLocale)
@@ -495,7 +498,7 @@ export async function editionMetadata(rawLocale: string, found: EditionFound | n
   const title = editionTitle(c.name, e.name)
   return {
     title: `${title} (${ESPORT_GAME_LABEL[c.game]})`,
-    description: t.esport.editionBlurb(title, ESPORT_GAME_LABEL[c.game]),
+    description: descriptionIn(found.description, locale) ?? t.esport.editionBlurb(title, ESPORT_GAME_LABEL[c.game]),
     alternates: alternates(locale, `/esport/competitions/${e.path}`),
   }
 }
@@ -543,7 +546,7 @@ export async function EditionView({ rawLocale, found }: { rawLocale: string; fou
             sport: ESPORT_GAME_LABEL[c.game],
             // Google wants a location (2026-12-01, Search Console "Missing
             // field 'location'"): the country when played on site, else online.
-            description: t.esport.editionBlurb(title, ESPORT_GAME_LABEL[c.game]),
+            description: descriptionIn(found.description, locale) ?? t.esport.editionBlurb(title, ESPORT_GAME_LABEL[c.game]),
             url: absoluteUrl(localizePath(locale, `/esport/competitions/${e.path}`)),
             ...(c.logo ? { image: c.logo } : {}),
             ...(e.beginAt ? { startDate: e.beginAt } : {}),
@@ -600,6 +603,7 @@ export async function EditionView({ rawLocale, found }: { rawLocale: string; fou
             <span>· {where ?? t.esport.online}</span>
             {prize && <span>· {prize}</span>}
           </p>
+          <EsportDescriptionText d={found.description} locale={locale} />
           {e.winner && status === 'past' && (
             <p className="mt-3 flex items-center gap-2 text-sm text-zinc-400">
               <span className="text-xs uppercase tracking-wide">{t.esport.winner}</span>

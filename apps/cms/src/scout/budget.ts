@@ -14,7 +14,13 @@ import { periodStarts } from './schedule'
 async function spentSince(ctx: ScoutContext, since: Date): Promise<number> {
   const { docs } = await ctx.payload.find({
     collection: 'scout-usage',
-    where: { createdAt: { greater_than_equal: since.toISOString() } },
+    where: {
+      and: [
+        { createdAt: { greater_than_equal: since.toISOString() } },
+        // The esport descriptions have their own cap (esport/descriptions.ts).
+        { or: [{ purpose: { not_equals: 'esport-desc' } }, { purpose: { exists: false } }] },
+      ],
+    },
     limit: 0,
     pagination: false,
     depth: 0,

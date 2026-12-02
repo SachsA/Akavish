@@ -294,6 +294,12 @@ updated **root** `pnpm-lock.yaml` (CI uses `--frozen-lockfile` and will fail oth
   named: `detectPlayers`); names on team pages link to players
   (`fetchPlayerPages`). The hourly `esportCompetitions` job skips itself
   while another run of it is on (payload.config.ts).
+- **Esport descriptions** (2026-12-02): players, teams, competitions and
+  editions get a short EN/FR description written by Haiku from our own facts
+  only (CMS `src/esport/descriptions.ts`, job `esportDescriptions` every 5
+  min, own cap `ESPORT_DESC_MONTHLY_BUDGET_USD`; web
+  `lib/esport-description.ts`, `EsportDescriptionText`). Never a winner
+  (anti-spoil); writes skip revalidation.
 - **Esport names everywhere** (2026-11-30): an article's competitions, teams
   and players are found in its whole text (title, tags, excerpt, body:
   `lexicalLines`), added on every save that changes the text (never

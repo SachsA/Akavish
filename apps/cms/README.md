@@ -668,6 +668,28 @@ that has the match), and each refreshed stage's page is pinged at once
 answer: `GET /api/esport/raw?tournament=<PandaScore id>&kind=brackets`
 (or `standings`, `tournament`), as an editor.
 
+**Descriptions** (2026-12-02, `src/esport/descriptions.ts`, tested, 🟠
+migration `20261202_103059_esport_descriptions`, additive): players, teams,
+competitions and editions have `description` / `descriptionFr` (shown under
+the page title and as its meta description), `descriptionKey` (fingerprint of
+the facts it was written from) and `descriptionAt` (last looked at). The
+`esportDescriptions` task (queue `descriptions`, every 5 minutes) takes up to
+50: never looked at first (a new doc, or one whose facts changed: the
+`descriptionOutdated` hook in `description-fields.ts` empties
+`descriptionAt`), then a re-check of the oldest (editions daily, the rest
+weekly). Facts only from our own data: nickname, real name, country, role,
+team (players); roster, country, level, titles over for two weeks (teams);
+editions tracked and first year (competitions); dates, status, country, prize,
+stages (editions). Never a winner of a competition or an edition (the site
+hides them behind the anti-spoil switch). Too few facts, no description and
+no call; same facts, no call. Haiku (`SCOUT_TRIAGE_MODEL`), 5 at a time; the
+writes skip the site's revalidation (pages pick it up on their timer). Costs
+in `scout-usage` (purpose `esport-desc`), capped by
+`ESPORT_DESC_MONTHLY_BUDGET_USD` (10 $) and left out of the scout's own
+budget; `ESPORT_DESCRIPTIONS=off` stops it. Brackets: already kept since the
+sync started (2026-11-24): `esport-tournaments.structure` is never deleted,
+so editions from then on keep their stages' pages.
+
 **Competitions** (2026-11-27, `src/esport/competitions.ts` pure and tested,
 `competitions-sync.ts`): every hour the `esportCompetitions` task (queue
 `esport`, minute 23) reads, per game, the tier S / A / B / C tournaments on
