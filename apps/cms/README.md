@@ -784,7 +784,10 @@ names ("IEM Cologne Major 2026", "IEM Cologne 2026" for "Cologne Major 2026",
 "CS2 Worlds 2026"-style when the edition is just a year), and the yearless
 ones ("IEM Cologne") only for the latest edition begun (one starting more than
 a month ahead doesn't take them); a dated name two editions share (VCT Masters
-London and Santiago, 2026) goes to neither. `refreshLeague` keeps them up to
+London and Santiago, 2026) goes to neither. A region then a phase is not a
+city (2026-12-03): "China Kickoff 2026" gives no "VCT China" nor "VCT
+China 2026", which tied articles about VCT China teams to that edition (260
+editions lost such a name, mostly "The International Europe 2017"-style). `refreshLeague` keeps them up to
 date; a run that finds an edition without its slug refreshes every
 competition. Articles get **Esport editions** (`esportSeries`), found in the
 whole text with the rest (`detectLeagues(..., { yearless: true })`: a yearless

@@ -329,13 +329,20 @@ export function editionNameSets(
       .replace(/\b(19|20)\d\d\b/g, ' ')
       .replace(/\s+/g, ' ')
       .trim()
-    if (e && !e.includes(':') && e.includes(' ')) {
+    const generic =
+      /^(season|stage|split|spring|summer|fall|autumn|winter|week|group|phase|kickoff|playoffs?|open|closed)$/i
+    // "China Kickoff", "Americas Stage": a region then a phase, not a city;
+    // "VCT China" is the whole region (2026-12-03: it tied an article about the
+    // Radiant Invitational, "one VCT China roster", to China Kickoff 2026).
+    const phase = e
+      .split(' ')
+      .slice(1)
+      .some((w) => generic.test(w))
+    if (e && !e.includes(':') && e.includes(' ') && !phase) {
       const city = `${league} ${e.split(' ')[0]}`
       dated.add(`${city} ${year}`)
       // And "IEM Cologne" alone, when it's the latest Cologne (editionLinks); a
       // place, not "Season 24" or "Stage 1" (a later one would take "Season").
-      const generic =
-        /^(season|stage|split|spring|summer|fall|autumn|winter|week|group|phase|kickoff|playoffs?|open|closed)$/i
       if (
         !/\d/.test(e) &&
         !generic.test(e.split(' ')[0]) &&

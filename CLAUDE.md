@@ -319,7 +319,8 @@ updated **root** `pnpm-lock.yaml` (CI uses `--frozen-lockfile` and will fail oth
   edition named anywhere links to its page (`EditionLink`, `editionHref`,
   falls back to the competition), in article texts too (`esportSeries` →
   `article.editions`, `linkify`'s `yearless`: "IEM Cologne" never takes
-  "IEM Cologne 2024"). Team, player, competition, edition and stage pages
+  "IEM Cologne 2024"; "China Kickoff" gives no "VCT China": a region then a
+  phase isn't a city). Team, player, competition, edition and stage pages
   carry `EsportCrumbs` + `EntityNav` (the page's own sections, anchors) instead
   of `EsportNav`, which stays on the section pages (News, Transfers, Results,
   Calendar, Competitions list, Teams, Players).

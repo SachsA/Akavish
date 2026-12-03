@@ -221,6 +221,12 @@ describe('edition pages and their names (2026-11-30)', () => {
   it('names an edition dated, and the city and year as articles write it', () => {
     expect(editionNameSets('IEM', 'Cologne Major 2026', 'cs2').dated).toContain('IEM Cologne 2026')
   })
+  it('a region and a phase is not a city: no "VCT China" for China Kickoff (2026-12-03)', () => {
+    const s = editionNameSets('VCT', 'China Kickoff 2026', 'valorant')
+    expect([...s.dated, ...s.undated]).not.toContain('VCT China')
+    expect([...s.dated, ...s.undated]).not.toContain('VCT China 2026')
+    expect(s.dated).toContain('VCT China Kickoff 2026')
+  })
   it('gives each edition a page, the PandaScore id when two share a name', () => {
     const links = editionLinks(iem, editions, NOW)
     expect(links.get(2)?.path).toBe('cs2-iem/cologne-major-2026')
