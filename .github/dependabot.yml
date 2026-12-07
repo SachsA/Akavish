@@ -30,6 +30,17 @@ updates:
       - dependency-name: 'expo'
       - dependency-name: 'expo-*'
       - dependency-name: '@expo/*'
+      # Majors held back on purpose (2026-12-07, PRs #20-22 closed):
+      # TypeScript 7 (the Go rewrite) isn't supported by typescript-eslint yet,
+      # so lint fails; graphql 17 isn't what Payload asks for (peer ^16.8.1);
+      # @types/node follows the Node the apps run on (22: Railway's Dockerfile,
+      # CI, .nvmrc), not the newest Node.
+      - dependency-name: 'typescript'
+        update-types: ['version-update:semver-major']
+      - dependency-name: 'graphql'
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
     groups:
       # Payload packages must all share one exact version.
       payload:

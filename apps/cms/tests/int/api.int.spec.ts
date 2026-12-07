@@ -14,7 +14,10 @@ import { schedulePublishHandler } from '@/lib/schedule-publish'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 let payload: Payload
-const RUN = `t${Date.now().toString(36)}`
+// Always a digit in it: "Ace" + an all-letter run ("Acetmxcucneo") reads as a
+// plain word, which needs a team to count, and the esport test then failed one
+// run in four from 2026-12-07 (the time's base-36 prefix went from "mx7a" to "mxcu").
+const RUN = `t${Date.now().toString(36)}0`
 const created: {
   collection: 'articles' | 'tags' | 'authors' | 'games'
   id: number | string

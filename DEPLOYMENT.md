@@ -236,8 +236,9 @@ commands and env vars.
 
 > **Keeping the bill down** (Pro plan, 20 $ of usage included): Observability
 > Plus is **off** (team settings → Add-Ons; it billed 1.20 $ per million events,
-> 5 $ in a week once robots crawled the esport pages), a team budget of 10 $
-> over the credit sends an email at 50 / 75 / 100 % (Settings → Billing →
+> 5 $ in a week once robots crawled the esport pages), a team budget of 30 $
+> over the credit (10 $ until 2026-12-05) sends an email at 50 / 75 / 100 %: an
+> alert, not a cap, usage past it is still billed (Settings → Billing →
 > Spend Management, *Pause production deployments* left **off**: it would take
 > the site down), and pushes that don't touch the site don't build
 > (`apps/web/vercel.json` → `scripts/vercel-ignore.sh`). Each deployment starts

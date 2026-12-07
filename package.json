@@ -15,7 +15,7 @@
   "devDependencies": {
     "turbo": "^2.11.13",
     "typescript": "^5.4.0",
-    "prettier": "^3.10.1"
+    "prettier": "^3.10.2"
   },
   "engines": {
     "node": ">=20.0.0",

@@ -341,7 +341,16 @@ at the package's changelog even when green.
 
 React, React Native and Expo are **ignored on purpose**: Expo pins an exact React
 that must match React Native, so they move together through an Expo SDK upgrade
-(`npx expo install --fix`), not one bump at a time.
+(`npx expo install --fix`), not one bump at a time. Three majors are held back
+too (2026-12-07): TypeScript 7 (typescript-eslint doesn't support it yet, lint
+fails), graphql 17 (Payload asks for ^16) and `@types/node` above 22 (the
+types follow the Node the apps run on, 22). Lift the `ignore` entry when that
+changes.
+
+A red PR isn't always the update's fault: on 2026-12-07 every npm PR failed the
+same CMS test, which was a time bomb in the test (its run id, the time in base
+36, had gone all letters, so "Ace" + it read as a plain word). Run the PR's
+failing step on `main` before blaming the bump.
 
 A Dependabot run that fails with `ERR_PNPM_NO_MATURE_MATCHING_VERSION` isn't
 our bug: Dependabot only takes versions at least 3 days old, and a package in
