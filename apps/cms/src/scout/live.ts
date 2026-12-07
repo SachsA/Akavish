@@ -38,6 +38,7 @@ import {
   type DraftAnswer,
 } from './draft-prompt'
 import { extractYouTubeIds, fetchPage, USER_AGENT } from './extract'
+import { addLiveTrailers, addTrailers, listedGames, trailersFor } from './trailers'
 import {
   applyLive,
   cleanLive,
@@ -632,6 +633,8 @@ async function updateEvent(
   if (!ev.rehearsal) await applyConsoleFacts(ctx, answer.consoles, true)
   const games = await resolveGames(ctx, answer, gameList, !ev.rehearsal)
   const applied = applyLive(entries, answer, ctx.now.toISOString(), notes.length > 0, games)
+  // Each game's official trailer, as soon as it's on YouTube (trailers.ts, 2026-12-07).
+  if (await addLiveTrailers(ctx.payload, ctx.fetch, ev, applied.entries)) applied.changed = true
   const intro = answer.intro || ev.intro || ''
 
   // Notes handled: re-read so a /live add sent meanwhile isn't lost.
@@ -755,6 +758,34 @@ async function updateEvent(
   return true
 }
 
+/**
+ * The recap's games with their trailers: the live entries' own ("Trailer"
+ * links), then a last look on YouTube for the others (trailers.ts).
+ */
+async function recapTrailers(
+  ctx: ScoutContext,
+  ev: EventDoc,
+  blocks: Parameters<typeof toLexical>[0],
+): Promise<Map<string, { url: string; title: string; channelTitle: string; id: string }>> {
+  const games = listedGames(toLexical(blocks, []))
+  const out = new Map<string, { url: string; title: string; channelTitle: string; id: string }>()
+  for (const e of ev.entries ?? []) {
+    const t = e.game?.name && e.links.find((l) => /youtu\.?be/.test(l.url))
+    if (t && games.includes(e.game!.name))
+      out.set(e.game!.name, { url: t.url, title: e.headline, channelTitle: '', id: '' })
+  }
+  const rest = games.filter((g) => !out.has(g))
+  if (rest.length)
+    for (const [g, v] of await trailersFor(
+      ctx.payload,
+      ctx.fetch,
+      rest,
+      new Date(Date.parse(ev.startedAt) - 3_600_000),
+    ))
+      out.set(g, v)
+  return out
+}
+
 /** The recap article, drafted when the live ends, validated like any draft. */
 async function writeRecap(ctx: ScoutContext, settings: SettingsDoc, ev: EventDoc): Promise<void> {
   const entries = ev.entries ?? []
@@ -786,7 +817,10 @@ async function writeRecap(ctx: ScoutContext, settings: SettingsDoc, ev: EventDoc
     data: {
       title: clean.title,
       excerpt: clean.excerpt,
-      content: toLexical(clean.blocks, [], recapVideos(entries)),
+      content: addTrailers(
+        toLexical(clean.blocks, [], recapVideos(entries)),
+        await recapTrailers(ctx, ev, clean.blocks),
+      ),
       category: clean.category,
       seo: { title: clean.title, description: clean.seo_description },
       aiAssisted: true,

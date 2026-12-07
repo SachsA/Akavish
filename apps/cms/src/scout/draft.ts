@@ -38,6 +38,7 @@ import {
   previewGameFacts,
 } from './game-facts'
 import { periodStarts } from './schedule'
+import { addTrailers, listedGames, trailersFor } from './trailers'
 import { applyEventFacts, describeEvent } from './event-facts'
 
 const MAX_SOURCES = 6
@@ -365,7 +366,22 @@ export async function draftStory(
 
   const clean = cleanDraft(draft, story.category)
   const watch = (clean.videos ?? []).map((n) => videos[n - 1]).filter(Boolean)
-  const content = toLexical(clean.blocks, sources, watch)
+  let content: unknown = toLexical(clean.blocks, sources, watch)
+  // A showcase recap: each game listed gets its official trailer (YouTube:
+  // the show's, the platforms' and its companies' channels, 2026-12-07).
+  if (clean.category === 'conference' && !ctx.config.dryRun) {
+    const trailers = await trailersFor(
+      ctx.payload,
+      ctx.fetch,
+      listedGames(content).slice(0, 40),
+      new Date(ctx.now.getTime() - 3 * 86_400_000),
+      clean.game_facts,
+    )
+    content = addTrailers(content, trailers)
+    for (const v of trailers.values())
+      if (!watch.some((w) => w.url === v.url))
+        watch.push({ id: v.id, title: v.title, channel: v.channelTitle, url: v.url })
+  }
   // Game: the model's pick from Games, or a new one it named (created here,
   // with only what the sources say). Tags: its picks from the existing ones,
   // plus at most 2 it asked to create. Nothing is invented in a dry run.

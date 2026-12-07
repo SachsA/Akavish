@@ -294,6 +294,11 @@ updated **root** `pnpm-lock.yaml` (CI uses `--frozen-lockfile` and will fail oth
   named: `detectPlayers`); names on team pages link to players
   (`fetchPlayerPages`). The hourly `esportCompetitions` job skips itself
   while another run of it is on (payload.config.ts).
+- **Trailers** (2026-12-07): showcase recaps and the live page link each
+  game's official trailer, found on YouTube only on the show's, the platform
+  holders' and the game's companies' channels (CMS `src/scout/youtube.ts`,
+  `trailers.ts`, `YOUTUBE_API_KEY`; a Company's and an Event's
+  `youtubeChannelId`). Never take a video from any other channel.
 - **Esport descriptions** (2026-12-02): players, teams, competitions and
   editions get a short EN/FR description written by Haiku from our own facts
   only (CMS `src/esport/descriptions.ts`, job `esportDescriptions` every 5

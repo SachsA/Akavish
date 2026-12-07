@@ -1398,6 +1398,14 @@ Application*: any name (*Akavish Scout*), OAuth Redirect URL
 `http://localhost`, category *Application Integration*, client type
 *Confidential*. Then *Manage* → copy the **Client ID**, *New Secret* → copy it.
 On Railway (CMS): `IGDB_CLIENT_ID` and `IGDB_CLIENT_SECRET` (secret). Free.
+
+**YouTube key (2026-12-07).** console.cloud.google.com → project *Akavish* →
+*APIs & Services → Library* → **YouTube Data API v3** → *Enable* → *Credentials
+→ Create credentials → API key* → *Edit*: *API restrictions* → only YouTube
+Data API v3. On Railway (CMS): `YOUTUBE_API_KEY` (secret, set by Alex on
+2026-12-07). Free: 10,000 units a day; the scout stops itself at 8,000 (a
+channel's uploads cost 1 unit per 50 videos, a search 100). Used for the
+trailers of a showcase recap or live page (`apps/cms/README.md` → Trailers).
 Without them only Steam is asked (PC games), and asked again at every draft
 until the keys are there. YouTube videos embedded or
 linked in the sources are looked up (title and channel, YouTube oEmbed, no
@@ -1682,6 +1690,7 @@ The site is in English and French (`/fr`). Interface text lives in the web
 | `SCOUT_DISCORD_LIVE_CHANNEL_ID` / `_BUDGET_` / `_REPORT_` | `…` (optional) | Channels of their own for `/live`, the budget alerts and the weekly report; unset = the scout channel (§11) |
 | `REVALIDATE_SECRET`   | same as the web's                | **Secret**, pings the site after a change (§4e) |
 | `IGDB_CLIENT_ID` / `IGDB_CLIENT_SECRET` | Twitch app (§11, *IGDB keys*) | The secret is a **Secret**: official images of the games in the news (scout covers); unset = Steam only |
+| `YOUTUBE_API_KEY`     | Google Cloud (§11, *YouTube key*) | **Secret**, the official trailers of a showcase recap and of a live page (`src/scout/youtube.ts`); unset = only the videos the sources embed |
 | `PANDASCORE_TOKEN`    | PandaScore dashboard (free plan) | **Secret**, esport matches and tournaments every 10 min, competitions, teams, lineups and players every hour (`apps/cms/README.md` → Esport); unset = no esport data |
 | `READER_API_SECRET`   | same as the web's                | **Secret**, saved articles for the site (§6.5b) |
 | `CLERK_WEBHOOK_SECRET`| `whsec_…`                        | **Secret**, Clerk's webhook (§6.5b) |

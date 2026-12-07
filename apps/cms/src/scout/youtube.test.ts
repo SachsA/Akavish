@@ -1,0 +1,219 @@
+import type { Payload } from 'payload'
+import { beforeEach, describe, expect, it } from 'vitest'
+import { addTrailers, listedGames } from './trailers'
+import { toLexical } from './draft-prompt'
+import {
+  channelMatches,
+  findTrailers,
+  pickTrailer,
+  resetYoutubeQuota,
+  type YtVideo,
+} from './youtube'
+
+const v = (
+  id: string,
+  title: string,
+  channelId = 'UCaaaaaaaaaaaaaaaaaaaaaa',
+  channelTitle = 'X',
+): YtVideo => ({
+  id,
+  title,
+  channelId,
+  channelTitle,
+  publishedAt: '2026-12-04T20:00:00Z',
+  url: `https://www.youtube.com/watch?v=${id}`,
+})
+
+describe('pickTrailer', () => {
+  it('the game in the title, a trailer first', () => {
+    const videos = [
+      v('a', 'Thief: The Dark Project Remastered - Gameplay'),
+      v('b', 'Thief: The Dark Project Remastered | Official Launch Trailer'),
+      v('c', 'Metro 2039 - Reveal'),
+    ]
+    expect(pickTrailer('Thief: The Dark Project Remastered', videos)?.id).toBe('b')
+    expect(pickTrailer('Metro 2039', videos)?.id).toBe('c')
+  })
+  it('never a whole show, a stream or a reaction; nothing for a name too short', () => {
+    expect(
+      pickTrailer('Light No Fire', [
+        v('a', 'PC Gaming Show 2026 Full Show (Light No Fire, Metro…)'),
+        v('b', 'Light No Fire trailer reaction'),
+      ]),
+    ).toBeNull()
+    expect(pickTrailer('Ys', [v('a', 'Ys trailer')])).toBeNull()
+  })
+  it('accents and punctuation aside', () => {
+    expect(
+      pickTrailer('Leviatán Rising', [v('a', 'LEVIATAN RISING – Announcement Trailer')])?.id,
+    ).toBe('a')
+  })
+})
+
+describe('channelMatches', () => {
+  it("the company's own channel, a plain suffix allowed", () => {
+    expect(channelMatches('Ubisoft North America', 'Ubisoft')).toBe(true)
+    expect(channelMatches('Team17 Games', 'Team17')).toBe(true)
+    expect(channelMatches('Naughty Dog', 'Naughty Dog')).toBe(true)
+    expect(channelMatches('Ubisoft', 'Ubisoft Montreal')).toBe(true)
+  })
+  it('not a fan, news or reupload channel', () => {
+    expect(channelMatches('Ubisoft Fan Trailers', 'Ubisoft')).toBe(false)
+    expect(channelMatches('IGN', 'Naughty Dog')).toBe(false)
+    expect(channelMatches('Naughty Dog Reacts', 'Naughty Dog')).toBe(false)
+  })
+})
+
+describe('findTrailers', () => {
+  beforeEach(() => resetYoutubeQuota())
+  const NIGHTDIVE = 'UCnightdive000000000000a'
+  const SHOW = 'UCshow0000000000000000aa'
+  const companies: Array<Record<string, unknown>> = [{ id: 1, name: 'Nightdive Studios' }]
+  const updates: Array<Record<string, unknown>> = []
+  const payload = {
+    find: async ({ collection }: { collection: string }) => ({
+      docs: collection === 'companies' ? companies : [],
+    }),
+    update: async ({ data }: { data: Record<string, unknown> }) => {
+      updates.push(data)
+      Object.assign(companies[0], data)
+      return {}
+    },
+  } as unknown as Payload
+  const calls: string[] = []
+  const fetchImpl = async (url: string) => {
+    calls.push(url)
+    const u = new URL(url)
+    const path = u.pathname.split('/').pop()
+    if (path === 'search' && u.searchParams.get('type') === 'channel')
+      return Response.json({
+        items: [{ id: { channelId: NIGHTDIVE }, snippet: { title: 'Nightdive Studios' } }],
+      })
+    if (path === 'playlistItems') {
+      const list = u.searchParams.get('playlistId')
+      const item = (id: string, title: string, ch: string) => ({
+        snippet: {
+          title,
+          publishedAt: '2026-12-04T20:10:00Z',
+          channelId: ch,
+          channelTitle: 'c',
+          resourceId: { videoId: id },
+        },
+      })
+      if (list === `UU${NIGHTDIVE.slice(2)}`)
+        return Response.json({
+          items: [item('t1', 'Thief: The Dark Project Remastered - Launch Trailer', NIGHTDIVE)],
+        })
+      if (list === `UU${SHOW.slice(2)}`)
+        return Response.json({
+          items: [
+            item('t2', 'The Talos Principle 3 - World Premiere Trailer | PC Gaming Show', SHOW),
+          ],
+        })
+      return Response.json({ items: [] })
+    }
+    if (path === 'search')
+      return Response.json({
+        items: [
+          {
+            id: { videoId: 'x1' },
+            snippet: {
+              title: 'Grave Seasons Trailer',
+              channelId: 'UCfan000000000000000000a',
+              channelTitle: 'GameTrailersHD',
+            },
+          },
+        ],
+      })
+    return new Response('', { status: 404 })
+  }
+
+  it("takes each game's trailer from its studio's, the show's or a platform's channel; a search only from them", async () => {
+    const found = await findTrailers(payload, {
+      key: 'k',
+      fetchImpl,
+      since: new Date('2026-12-04T18:00:00Z'),
+      showChannels: [SHOW],
+      games: [
+        { game: 'Thief: The Dark Project Remastered', companies: ['Nightdive Studios'] },
+        { game: 'The Talos Principle 3', companies: [] },
+        { game: 'Grave Seasons', companies: [] },
+      ],
+    })
+    expect(found.get('Thief: The Dark Project Remastered')?.id).toBe('t1')
+    expect(found.get('The Talos Principle 3')?.id).toBe('t2')
+    // Found by a search, but on a reupload channel: left out.
+    expect(found.has('Grave Seasons')).toBe(false)
+    // The studio's channel was found once and kept on its Company.
+    expect(updates[0]).toMatchObject({ youtubeChannelId: NIGHTDIVE })
+    expect(calls.every((c) => c.includes('key=k'))).toBe(true)
+  })
+
+  it('without a key, nothing is asked', async () => {
+    calls.length = 0
+    expect(
+      (
+        await findTrailers(payload, {
+          fetchImpl,
+          since: new Date(),
+          games: [{ game: 'A game', companies: [] }],
+        })
+      ).size,
+    ).toBe(0)
+    expect(calls).toHaveLength(0)
+  })
+})
+
+describe('a recap with its trailers', () => {
+  const content = toLexical(
+    [
+      { type: 'paragraph', text: 'The show had 15 premieres.' },
+      {
+        type: 'list',
+        items: [
+          '**Metro 2039** · Feb 4. 4A Games’ new Metro.',
+          '**Grave Seasons** · March 9. A farming game.',
+        ],
+      },
+    ],
+    [{ name: 'PC Gamer', url: 'https://pcgamer.com/x', title: 'Everything announced' }],
+    [
+      {
+        title: 'PC Gaming Show 2026',
+        channel: 'PC Gamer',
+        url: 'https://www.youtube.com/watch?v=show',
+      },
+    ],
+  )
+
+  it('reads the games listed in bold', () => {
+    expect(listedGames(content)).toEqual(['Metro 2039', 'Grave Seasons'])
+  })
+
+  it('links each trailer at the end of its item and adds it to Watch, once', () => {
+    const trailers = new Map([
+      [
+        'Metro 2039',
+        {
+          url: 'https://www.youtube.com/watch?v=m',
+          title: 'Metro 2039 Reveal Trailer',
+          channelTitle: 'Deep Silver',
+        },
+      ],
+    ])
+    const out = addTrailers(content, trailers) as {
+      root: { children: Array<Record<string, unknown>> }
+    }
+    const json = JSON.stringify(out)
+    expect(json).toContain('"text":"Trailer"')
+    const kids = out.root.children
+    const watch = kids.findIndex((n) => JSON.stringify(n).includes('"text":"Watch"'))
+    expect(JSON.stringify(kids[watch + 1])).toContain('Metro 2039 Reveal Trailer')
+    expect(JSON.stringify(kids[watch + 1])).toContain('PC Gaming Show 2026')
+    // Again: nothing doubled.
+    const twice = JSON.stringify(addTrailers(out, trailers))
+    expect(twice.split('watch?v=m').length).toBe(json.split('watch?v=m').length)
+    // None found: unchanged.
+    expect(addTrailers(content, new Map())).toBe(content)
+  })
+})

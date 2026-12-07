@@ -34,7 +34,29 @@ export const Companies: CollectionConfig = {
       type: 'relationship',
       relationTo: 'tags',
       admin: {
-        description: 'Le tag de la société, s’il existe : ses articles apparaissent aussi sur la page.',
+        description:
+          'Le tag de la société, s’il existe : ses articles apparaissent aussi sur la page.',
+      },
+    },
+    {
+      // Its official YouTube channel: the scout takes its games' trailers
+      // there for a showcase recap (src/scout/youtube.ts). Found once by a
+      // channel search on the name; empty with a date = looked for, not found.
+      name: 'youtubeChannelId',
+      type: 'text',
+      admin: {
+        position: 'sidebar',
+        description:
+          'Chaîne YouTube officielle (id « UC… »), pour les trailers des récaps. Trouvée seule par le scout ; à corriger si elle est fausse.',
+      },
+    },
+    {
+      name: 'youtubeCheckedAt',
+      type: 'date',
+      admin: {
+        position: 'sidebar',
+        readOnly: true,
+        description: 'Dernière recherche de la chaîne.',
       },
     },
   ],

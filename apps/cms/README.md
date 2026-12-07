@@ -521,7 +521,7 @@ draft article and one Discord card edited in place; after **Publier le live**
 every change is published with an **Annuler cette MAJ** button
 (`scout:evundo:<event>:<rev>`). `/live stop` → status `ending` → next run:
 final update, "the show is over", recap drafted (`RECAP_SYSTEM`, the draft
-tool, trailers in *Watch*) with **Publier le résumé** / **Rejeter**, and the
+tool, trailers in *Watch* and after each game, see **Trailers** below) with **Publier le résumé** / **Rejeter**, and the
 card's 🎮 Fiches jeux (`previewGameFacts`). Auto-stop after 8 h. Usage
 purposes `live` and `recap`; both call `checkBudget(…, { monthOnly: true })`
 (the daily cap doesn't stop a show). A failed update throws (logged, retried
@@ -820,6 +820,32 @@ The article opens on where the stage stands and ends its results with a
 through the normal pipeline (Discord card, Publish / Edit / Reject, French
 after publish). A day without a match in those tiers: no recap. Off: untick
 *Morning esport recap*.
+
+## Trailers (YouTube, 2026-12-07)
+
+A showcase recap (a draft of category `conference`, the live recap) and the
+live page link each game's official trailer: " · Trailer" at the end of its
+list item ("**Metro 2039** · Feb 4. … · Trailer") and the whole list in
+*Watch* (`src/scout/trailers.ts`, `addTrailers`). `src/scout/youtube.ts`
+looks on the channels that can publish it, never anywhere else: the show's
+(an **Events** entry's *YouTube channel*, the Events held around those
+dates), the platform holders' (`PLATFORM_CHANNELS`: PlayStation, Xbox,
+Nintendo of America) and the game's studios' and publishers' (the draft's
+game facts, the library's game): a **Company**'s *YouTube channel* is found
+once by a channel search on its name (`channelMatches`: the name, or the
+name plus "Games", "Entertainment", "North America"…), kept on it, and can
+be fixed by hand; not found, it isn't searched again for 30 days. Their
+uploads since the show began (3 days before a recap) are read, and
+`pickTrailer` takes the video naming the game (a trailer first, then a
+reveal or gameplay, never a full show, stream or reaction). Nothing there:
+one search on "<game> trailer" (15 at most per recap, 5 per live update and
+each game once per live), kept only from those channels or a channel named
+after one of the game's companies. The live mode adds the trailer to an
+entry about a game as soon as it's online (`addLiveTrailers`, each update).
+An article already written: `POST /api/scout/trailers { article: id | slug }`
+(editors) adds them (the French version follows, through its translation).
+`YOUTUBE_API_KEY` on Railway; without it nothing changes. Quota: 10,000 units
+a day free, the scout stops at 8,000 (`DAILY_CAP`).
 
 ## Site refresh (on-demand revalidation)
 

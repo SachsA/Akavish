@@ -99,6 +99,16 @@ export const Events: CollectionConfig = {
       ],
     },
     {
+      // The show's YouTube channel: its trailers go in the live page and the
+      // recap (src/scout/youtube.ts), with the platforms' and the studios'.
+      name: 'youtubeChannelId',
+      type: 'text',
+      admin: {
+        description:
+          'Chaîne YouTube du show (id « UC… », ex. The Game Awards) : le scout y prend les trailers pendant le live et pour le récap.',
+      },
+    },
+    {
       name: 'article',
       type: 'relationship',
       relationTo: 'articles',
