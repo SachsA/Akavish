@@ -345,7 +345,9 @@ that must match React Native, so they move together through an Expo SDK upgrade
 too (2026-12-07): TypeScript 7 (typescript-eslint doesn't support it yet, lint
 fails), graphql 17 (Payload asks for ^16) and `@types/node` above 22 (the
 types follow the Node the apps run on, 22). Lift the `ignore` entry when that
-changes.
+changes. TypeScript is ignored entirely: the app is on 6.0 (what Expo 58
+expects), the rest on 5.x, and a grouped bump once set them all to 5.9.3,
+taking the app back; bump it by hand (`npx expo install --check` for the app).
 
 A red PR isn't always the update's fault: on 2026-12-07 every npm PR failed the
 same CMS test, which was a time bomb in the test (its run id, the time in base

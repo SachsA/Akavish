@@ -35,8 +35,11 @@ updates:
       # so lint fails; graphql 17 isn't what Payload asks for (peer ^16.8.1);
       # @types/node follows the Node the apps run on (22: Railway's Dockerfile,
       # CI, .nvmrc), not the newest Node.
+      # TypeScript moves by hand: the app follows Expo (~6.0, `npx expo install
+      # --check`), web, CMS and packages stay on 5.x until typescript-eslint
+      # supports a newer one. A grouped bump (#23, 2026-12-07) set them all to
+      # 5.9.3 and took the app back from 6.0.3.
       - dependency-name: 'typescript'
-        update-types: ['version-update:semver-major']
       - dependency-name: 'graphql'
         update-types: ['version-update:semver-major']
       - dependency-name: '@types/node'

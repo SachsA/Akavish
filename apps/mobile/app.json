@@ -31,7 +31,8 @@
           "imageWidth": 200,
           "backgroundColor": "#060d1a"
         }
-      ]
+      ],
+      "expo-status-bar"
     ],
     "experiments": {
       "typedRoutes": true
