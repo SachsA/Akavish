@@ -826,7 +826,24 @@ alt) the articles and games using it as cover, and the "Read next" cards; an
 image with new files (replaced, re-made in WebP) everything, since its old
 URLs are deleted. `POST /api/revalidate-web` (editors) drops everything by
 hand. The web route drops only
-those tags (no tags or over 100 → everything). Since 2026-11-19; before, every
+those tags (no tags → everything); more than 100 are sent as several pings
+(since 2026-12-07; before, over 100 dropped everything).
+
+**Esport pages** (2026-12-07, `src/esport/revalidate.ts`): the site keeps
+each player, team, competition and edition page a day. `esportRevalidate`
+(afterChange on esport players, teams, leagues, series, lineups, matches and
+tournaments) pings only the pages a visible change touches (`visibleChange`
+skips `updatedAt`, `lastAt`, `descriptionAt` / `Key`, `linkNames`,
+brackets): its own page; an edition also its competition and, on a new
+winner, both teams; a lineup its team, players and edition; a match
+`esport-team-matches:<PandaScore id>` of its two teams (their pages and
+their players'); a new stage its edition and competition. Tags gather for
+10 s and go 100 a ping. An article adds the esport pages it names
+(`esportPageTags`). Writes with `context.skipRevalidate` (descriptions
+job, esport retag) don't ping: the page catches up within the day. Before,
+these pages read the `articles` tag and rebuilt every 5 to 15 min: robots
+crawling them made ~95 % of the Vercel ISR writes (~73K player and 21K team
+writes a day, 2026-12-07). Since 2026-11-19; before, every
 save flushed the whole site (~15K Vercel ISR writes a day).
 Same secret on both apps; unset → no ping, nothing breaks. `DEPLOYMENT.md` §4e.
 

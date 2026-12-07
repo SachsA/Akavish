@@ -19,6 +19,7 @@ import type {
   PayloadHandler,
 } from 'payload'
 import { isEditorUser } from '../access/roles'
+import { esportPageTags } from '../esport/revalidate'
 
 /** Same cap as the site's (apps/web/src/lib/revalidate.ts). */
 const MAX_TAGS = 100
@@ -148,6 +149,15 @@ export async function tagsFor(
       ])
       for (const s of companies) tags.add(`company:${s}`)
       for (const s of platforms) tags.add(`platform:${s}`)
+      // The esport pages it names (their news block, 2026-12-07): only those,
+      // since they no longer read the `articles` tag (esport/revalidate.ts).
+      for (const t of await esportPageTags(payload, {
+        players: ids(doc?.esportPlayers, previousDoc?.esportPlayers),
+        teams: ids(doc?.esportTeams, previousDoc?.esportTeams),
+        leagues: ids(doc?.esportLeagues, previousDoc?.esportLeagues),
+        series: ids(doc?.esportSeries, previousDoc?.esportSeries),
+      }))
+        tags.add(t)
       break
     }
     case 'games':
@@ -219,19 +229,24 @@ export function revalidateWeb(
       }
     }
     if (list && !list.length) return null
-    return fetch(`${webUrl()}/api/revalidate`, {
-      method: 'POST',
-      headers: { 'x-revalidate-secret': secret, 'content-type': 'application/json' },
-      // Too many (a huge round-up): a full refresh is as cheap.
-      body: JSON.stringify(
-        list?.length && list.length <= MAX_TAGS ? { reason, tags: list } : { reason },
-      ),
-      signal: AbortSignal.timeout(8_000),
-    })
+    const post = (body: Record<string, unknown>) =>
+      fetch(`${webUrl()}/api/revalidate`, {
+        method: 'POST',
+        headers: { 'x-revalidate-secret': secret, 'content-type': 'application/json' },
+        body: JSON.stringify(body),
+        signal: AbortSignal.timeout(8_000),
+      })
+    if (!list) return [await post({ reason })]
+    // More than the site takes in one ping: several pings, never a full
+    // refresh (it would drop the ~33,000 esport pages too, 2026-12-07).
+    const sent: Response[] = []
+    for (let i = 0; i < list.length; i += MAX_TAGS)
+      sent.push(await post({ reason, tags: list.slice(i, i + MAX_TAGS) }))
+    return sent
   })()
     .then((res) => {
-      if (res && !res.ok)
-        payload.logger.warn({ msg: '[revalidate] web refused', status: res.status })
+      for (const r of res ?? [])
+        if (!r.ok) payload.logger.warn({ msg: '[revalidate] web refused', status: r.status })
     })
     .catch((err) =>
       payload.logger.warn({

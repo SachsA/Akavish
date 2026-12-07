@@ -1,5 +1,6 @@
 import type { CollectionConfig } from 'payload'
 import { editors } from '../../access/roles'
+import { esportRevalidate } from '../../esport/revalidate'
 import { ESPORT_GAMES, GAME_LABEL, TIERS } from '../../esport/pandascore'
 
 /**
@@ -18,6 +19,8 @@ export const EsportLineups: CollectionConfig = {
     description: 'From PandaScore, every hour. Read-only: fixes are lost at the next sync.',
   },
   access: { read: () => true, create: () => false, update: editors, delete: editors },
+  // Its team's, players' and edition's pages on the site (esport/revalidate.ts).
+  hooks: { afterChange: [esportRevalidate] },
   fields: [
     {
       name: 'key',

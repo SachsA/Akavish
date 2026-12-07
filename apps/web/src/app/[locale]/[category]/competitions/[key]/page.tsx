@@ -7,9 +7,10 @@ import { ESPORT_GAMES, isEsportGame } from '@/lib/esport'
 import { fetchEsportCompetition } from '@/lib/payload'
 import { CompetitionView, CompetitionsIndex, competitionMetadata, competitionsIndexMetadata } from '../views'
 
-// 60 min since 2026-11-30 (Vercel bill; editions and winners change with the hourly sync). Articles
-// (news blocks) still show at once: saving one drops the `articles` tag.
-export const revalidate = 3600
+// A day since 2026-12-07 (Vercel bill). The CMS pings a competition's page when
+// it, its editions or an article naming it change (TAGS.esportCompetition). The
+// game lists (/esport/competitions/cs2) keep their own reads' timers.
+export const revalidate = 86400
 
 // The five game lists are built ahead; a competition is rendered on its first visit, then cached.
 export function generateStaticParams() {

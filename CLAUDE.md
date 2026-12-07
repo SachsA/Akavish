@@ -344,8 +344,11 @@ updated **root** `pnpm-lock.yaml` (CI uses `--frozen-lockfile` and will fail oth
   `LocaleLink` doesn't prefetch unless `prefetch` is passed; a page listing
   hundreds of rows carries the first ones and fetches the rest from a
   CDN-cached route (`/api/esport-directory`, `useMinorTier`); time-based
-  revalidation no shorter than the data's own refresh (team / player 15 min,
-  competition / edition / lists 1 h); a batch of CMS updates passes
+  revalidation no shorter than the data's own refresh (lists 1 h); the
+  player, team, competition and edition pages hold a day and the CMS pings
+  only the ones a change touches (`TAGS.esportPlayer`…, `CACHE.entity`, CMS
+  `src/esport/revalidate.ts`, 2026-12-07): never give an entity page a read
+  tagged `articles` or a 5-minute timer; a batch of CMS updates passes
   `context.skipRevalidate` and refreshes the site once (`revalidateWeb`);
   the sitemap lists no player page, and robots.txt refuses the AI training
   crawlers (`AI_TRAINING_BOTS` in `app/robots.ts`).

@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { Payload } from 'payload'
-import { isPublicChange, tagsFor } from './revalidate-web'
+import { isPublicChange, revalidateWeb, tagsFor } from './revalidate-web'
 
 describe('isPublicChange', () => {
   it('ignores drafts that never were public', () => {
@@ -111,6 +111,39 @@ describe('tagsFor', () => {
     )
   })
 
+  it('drops the esport pages an article names, and only those (2026-12-07)', async () => {
+    const esport = fakePayload({
+      'esport-players': [{ id: 1, slug: 'zywoo' }],
+      'esport-teams': [
+        { id: 2, slug: 'cs2-vitality' },
+        { id: 3, slug: 'cs2-g2' },
+      ],
+      'esport-leagues': [{ id: 4, slug: 'cs2-iem' }],
+      'esport-series': [{ id: 5, path: 'cs2-iem/cologne-major-2026' }],
+    })
+    const tags = await tagsFor(
+      esport,
+      'articles',
+      {
+        slug: 'x',
+        esportPlayers: [1],
+        esportTeams: [{ id: 2 }],
+        esportLeagues: [4],
+        esportSeries: [5],
+      },
+      { slug: 'x', esportTeams: [3] },
+    )
+    expect(tags!.filter((t) => t.startsWith('esport')).sort()).toEqual(
+      [
+        'esport-player:zywoo',
+        'esport-team:cs2-vitality',
+        'esport-team:cs2-g2',
+        'esport-competition:cs2-iem',
+        'esport-edition:cs2-iem/cologne-major-2026',
+      ].sort(),
+    )
+  })
+
   it('reads related documents whether populated or not', async () => {
     const tags = await tagsFor(payload, 'articles', {
       slug: 'x',
@@ -149,5 +182,28 @@ describe('tagsFor', () => {
     const newFiles = { id: 40, filename: 'a.jpg', sizes: { card: { filename: 'a-960x540.webp' } } }
     expect(await tagsFor(payload, 'media', textEdit, before)).not.toBeNull()
     expect(await tagsFor(payload, 'media', newFiles, before)).toBeNull()
+  })
+})
+
+describe('revalidateWeb', () => {
+  it('more tags than one ping takes: several pings, never a full refresh (2026-12-07)', async () => {
+    vi.stubEnv('REVALIDATE_SECRET', 'x')
+    const bodies: Array<{ tags?: string[] }> = []
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (_url: string, init: { body: string }) => {
+        bodies.push(JSON.parse(init.body))
+        return new Response('{}')
+      }),
+    )
+    try {
+      const many = Array.from({ length: 150 }, (_, i) => `esport-player:p${i}`)
+      revalidateWeb({ logger: { warn: () => {} } } as never, 'test', async () => many)
+      await vi.waitFor(() => expect(bodies).toHaveLength(2))
+      expect(bodies.map((b) => b.tags?.length)).toEqual([100, 50])
+    } finally {
+      vi.unstubAllGlobals()
+      vi.unstubAllEnvs()
+    }
   })
 })

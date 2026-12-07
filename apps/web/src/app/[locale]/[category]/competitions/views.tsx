@@ -48,6 +48,7 @@ import { breadcrumbList } from '@/lib/structured-data'
 import { groupEvents } from '@/lib/esport-tournaments'
 import { BIG, EventCard, GameBadge, Logo, TierBadge } from '../tournaments/views'
 import { EsportDescriptionText } from '@/components/esport/EsportDescriptionText'
+import { CACHE, TAGS } from '@/lib/revalidate'
 import { descriptionIn, type EsportDescription } from '@/lib/esport-description'
 
 function Champion({ team, game }: { team: CompetitionTeam; game: EsportGame }) {
@@ -381,11 +382,16 @@ export async function CompetitionView({
     .filter((e) => editionStatus(e, now) !== 'past')
     .sort((a, b) => (a.beginAt ?? '').localeCompare(b.beginAt ?? ''))
   const { main, qualifiers } = palmares(editions.filter((e) => editionStatus(e, now) === 'past'))
+  // Everything on the page holds a day, pinged with the competition (TAGS.esportCompetition, 2026-12-07).
+  const cache = { tags: [TAGS.esportCompetition(c.slug)], revalidate: CACHE.entity }
   const [pages, news] = await Promise.all([
-    fetchStagePages([...new Set(live.flatMap((e) => e.stages.flatMap((s) => (s.slug ? [s.slug] : []))))]).catch(
-      () => new Set<string>()
+    fetchStagePages(
+      [...new Set(live.flatMap((e) => e.stages.flatMap((s) => (s.slug ? [s.slug] : []))))],
+      cache
+    ).catch(() => new Set<string>()),
+    fetchArticles({ competitionId: c.id, limit: 8, cacheTags: cache.tags, revalidate: cache.revalidate }).catch(
+      () => null
     ),
-    fetchArticles({ competitionId: c.id, limit: 8 }).catch(() => null),
   ])
   // The bar: this competition's own sections (not the whole game's tabs).
   const tabs = [
@@ -514,12 +520,23 @@ export async function EditionView({ rawLocale, found }: { rawLocale: string; fou
   const stages = [...e.stages].sort((a, b) => (a.beginAt ?? '').localeCompare(b.beginAt ?? ''))
   // By name: never the winner first, it's only in the header behind anti-spoil.
   const lineups = [...found.lineups].filter((l) => l.team).sort((a, b) => a.team!.name.localeCompare(b.team!.name))
+  // Everything on the page holds a day, pinged with the edition (TAGS.esportEdition, 2026-12-07).
+  const cache = {
+    tags: [e.path ? TAGS.esportEdition(e.path) : TAGS.esportCompetition(c.slug)],
+    revalidate: CACHE.entity,
+  }
   const [pages, playerPages, news] = await Promise.all([
-    fetchStagePages(stages.flatMap((s) => (s.slug ? [s.slug] : []))).catch(() => new Set<string>()),
-    fetchPlayerPages(lineups.flatMap((l) => l.players.map((p) => p.pandaId))).catch(
-      () => ({}) as Record<number, string>
+    fetchStagePages(
+      stages.flatMap((s) => (s.slug ? [s.slug] : [])),
+      cache
+    ).catch(() => new Set<string>()),
+    fetchPlayerPages(
+      lineups.flatMap((l) => l.players.map((p) => p.pandaId)),
+      cache
+    ).catch(() => ({}) as Record<number, string>),
+    fetchArticles({ editionId: e.id, limit: 8, cacheTags: cache.tags, revalidate: cache.revalidate }).catch(
+      () => null
     ),
-    fetchArticles({ editionId: e.id, limit: 8 }).catch(() => null),
   ])
   const tabs = [
     ...(stages.length ? [{ id: 'e-stages', label: t.esport.stages }] : []),

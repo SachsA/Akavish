@@ -5,9 +5,9 @@ import { notFound } from 'next/navigation'
 import { fetchEsportEdition } from '@/lib/payload'
 import { EditionView, editionMetadata } from '../../views'
 
-// 60 min since 2026-11-30 (Vercel bill; the hourly sync). Articles
-// (news blocks) still show at once: saving one drops the `articles` tag.
-export const revalidate = 3600
+// A day since 2026-12-07 (Vercel bill). The CMS pings the page when the
+// edition, its stages, lineups or an article naming it change (TAGS.esportEdition).
+export const revalidate = 86400
 
 type Params = {
   params: Promise<{ locale: string; category: string; key: string; edition: string }>

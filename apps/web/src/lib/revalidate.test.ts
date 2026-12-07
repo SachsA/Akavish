@@ -32,6 +32,26 @@ describe('cleanTags', () => {
     ])
   })
 
+  it('keeps the esport page tags (2026-12-07), an edition with its path', () => {
+    expect(
+      cleanTags([
+        TAGS.esportPlayer('zywoo'),
+        TAGS.esportTeam('cs2-vitality'),
+        TAGS.esportCompetition('cs2-iem'),
+        TAGS.esportEdition('cs2-iem/cologne-major-2026'),
+        TAGS.esportTeamMatches(3455),
+        'esport-edition:a/b/c',
+        'esport-edition:nopath',
+      ])
+    ).toEqual([
+      'esport-player:zywoo',
+      'esport-team:cs2-vitality',
+      'esport-competition:cs2-iem',
+      'esport-edition:cs2-iem/cologne-major-2026',
+      'esport-team-matches:3455',
+    ])
+  })
+
   it('keeps the events calendar tag', () => {
     expect(cleanTags([TAGS.events])).toEqual(['events'])
   })

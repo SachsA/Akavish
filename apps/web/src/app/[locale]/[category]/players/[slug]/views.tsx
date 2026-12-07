@@ -20,6 +20,7 @@ import type { Lineup } from '@/lib/esport-teams'
 import { alternates } from '@/lib/i18n/metadata'
 import { getMessages, setRequestLocale } from '@/lib/i18n/server'
 import { fetchArticles, fetchEsportPlayer, fetchPlayerPages, fetchTeamPages } from '@/lib/payload'
+import { CACHE, TAGS } from '@/lib/revalidate'
 import { breadcrumbList } from '@/lib/structured-data'
 import { GameBadge, Logo, TierBadge } from '../../tournaments/views'
 import { EsportDescriptionText } from '@/components/esport/EsportDescriptionText'
@@ -109,14 +110,18 @@ export async function PlayerView({
     .sort((a, b) => a.at.localeCompare(b.at))
     .slice(0, 5)
   const last = matches.filter((m) => m.status === 'finished').slice(0, 5)
+  // Everything on the page holds a day, pinged with the player (TAGS.esportPlayer, 2026-12-07).
+  const cache = { tags: [TAGS.esportPlayer(p.slug)], revalidate: CACHE.entity }
   const [playerPages, teamPages, news] = await Promise.all([
-    fetchPlayerPages(played.slice(0, 40).flatMap((l) => l.players.map((x) => x.pandaId))).catch(
-      () => ({}) as Record<number, string>
-    ),
-    fetchTeamPages([...next, ...last].flatMap((m) => [m.t1.id, m.t2.id]).filter((x): x is number => x != null)).catch(
-      () => ({}) as Record<number, string>
-    ),
-    fetchArticles({ playerId: p.id, limit: 8 }).catch(() => null),
+    fetchPlayerPages(
+      played.slice(0, 40).flatMap((l) => l.players.map((x) => x.pandaId)),
+      cache
+    ).catch(() => ({}) as Record<number, string>),
+    fetchTeamPages(
+      [...next, ...last].flatMap((m) => [m.t1.id, m.t2.id]).filter((x): x is number => x != null),
+      cache
+    ).catch(() => ({}) as Record<number, string>),
+    fetchArticles({ playerId: p.id, limit: 8, cacheTags: cache.tags, revalidate: cache.revalidate }).catch(() => null),
   ])
   const realName = [p.firstName, p.lastName].filter(Boolean).join(' ')
   const where = countryName(p.nationality, locale)

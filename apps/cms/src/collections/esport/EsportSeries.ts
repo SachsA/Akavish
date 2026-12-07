@@ -1,5 +1,6 @@
 import type { CollectionConfig } from 'payload'
 import { editors } from '../../access/roles'
+import { esportRevalidate } from '../../esport/revalidate'
 import { descriptionFields, descriptionOutdated } from '../../esport/description-fields'
 import { ESPORT_GAMES, GAME_LABEL, TIERS } from '../../esport/pandascore'
 
@@ -37,6 +38,8 @@ export const EsportSeries: CollectionConfig = {
         'stages',
       ]),
     ],
+    // The site's pages for it and its competition (esport/revalidate.ts).
+    afterChange: [esportRevalidate],
   },
   fields: [
     {

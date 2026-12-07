@@ -9,9 +9,11 @@ import { fetchMovedSlug, fetchEsportTeam } from '@/lib/payload'
 import { TeamView, teamMetadata } from './views'
 import { TeamsIndex, teamsIndexMetadata } from '../index-view'
 
-// 15 min since 2026-11-30 (Vercel bill; next matches and results: 15 minutes). Articles
-// (news blocks) still show at once: saving one drops the `articles` tag.
-export const revalidate = 900
+// A day since 2026-12-07 (Vercel bill: robots rebuilt ~20,000 team pages a day).
+// The CMS pings the page when the team, its lineups, titles, matches or an
+// article naming it change (TAGS.esportTeam, esportTeamMatches). The game
+// lists (/esport/teams/cs2) keep their 5 minutes (their reads).
+export const revalidate = 86400
 
 // The five game lists are built ahead; a team is rendered on its first visit.
 export function generateStaticParams() {

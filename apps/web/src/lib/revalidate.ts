@@ -36,6 +36,20 @@ export const TAGS = {
   events: 'events',
   /** One tournament page: pinged when the sync reads its bracket again (2026-11-25). */
   esportStage: (slug: string) => `esport-stage:${slug}`,
+  /**
+   * One esport page and its news block (2026-12-07): pinged by the CMS when
+   * that player, team, competition or edition changes, or an article naming
+   * it is saved. Before, these pages read the global `articles` tag, so every
+   * article save made the 33,000 player and team pages stale and each robot
+   * visit rebuilt one: ~95 % of the Vercel ISR writes.
+   */
+  esportPlayer: (slug: string) => `esport-player:${slug}`,
+  esportTeam: (slug: string) => `esport-team:${slug}`,
+  esportCompetition: (slug: string) => `esport-competition:${slug}`,
+  /** An edition by its path, "<competition>/<edition>". */
+  esportEdition: (path: string) => `esport-edition:${path}`,
+  /** A team's matches (its page and its players'), by PandaScore team id: pinged when one changes. */
+  esportTeamMatches: (pandaId: number | string) => `esport-team-matches:${pandaId}`,
 } as const
 
 /** How long a CMS read stays fresh without a ping, in seconds. */
@@ -44,6 +58,11 @@ export const CACHE = {
   lists: 300,
   /** One document, or data a ping always refreshes. */
   details: 3600,
+  /**
+   * The esport pages (players, teams, competitions, editions): a day, as every
+   * change to them is pinged (`TAGS.esportPlayer`…). The timer only catches a lost ping.
+   */
+  entity: 86_400,
 } as const
 
 /** More tags than this in one ping: the CMS asks for a full refresh instead. */
@@ -60,7 +79,7 @@ export function cleanTags(raw: unknown): string[] {
       raw.filter(
         (t): t is string =>
           typeof t === 'string' &&
-          /^(articles|article-extras|games|taxonomy|events|(article|game|tag|author|company|platform|esport-stage):[\w.~%-]{1,200})$/i.test(t),
+          /^(articles|article-extras|games|taxonomy|events|(article|game|tag|author|company|platform|esport-stage|esport-player|esport-team|esport-competition|esport-team-matches):[\w.~%-]{1,200}|esport-edition:[\w.~%-]{1,160}\/[\w.~%-]{1,160})$/i.test(t),
       ),
     ),
   ].slice(0, MAX_TAGS)

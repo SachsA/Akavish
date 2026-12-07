@@ -1,5 +1,6 @@
 import type { CollectionConfig } from 'payload'
 import { editors } from '../../access/roles'
+import { esportRevalidate } from '../../esport/revalidate'
 import { ESPORT_GAMES, GAME_LABEL, TIERS } from '../../esport/pandascore'
 
 /**
@@ -18,6 +19,8 @@ export const EsportTournaments: CollectionConfig = {
   },
   // Public: the site's results and calendar pages read them.
   access: { read: () => true, create: () => false, update: editors, delete: editors },
+  // A new stage: its edition's page links it (esport/revalidate.ts).
+  hooks: { afterChange: [esportRevalidate] },
   fields: [
     {
       name: 'pandaId',

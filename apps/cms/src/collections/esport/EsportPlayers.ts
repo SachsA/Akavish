@@ -1,5 +1,6 @@
 import type { CollectionConfig } from 'payload'
 import { editors } from '../../access/roles'
+import { esportRevalidate } from '../../esport/revalidate'
 import { descriptionFields, descriptionOutdated } from '../../esport/description-fields'
 import { ESPORT_GAMES, GAME_LABEL } from '../../esport/pandascore'
 
@@ -36,6 +37,8 @@ export const EsportPlayers: CollectionConfig = {
         'lastTeam',
       ]),
     ],
+    // The site's page for it (a day, pinged on a visible change: esport/revalidate.ts).
+    afterChange: [esportRevalidate],
   },
   fields: [
     {

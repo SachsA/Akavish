@@ -1,5 +1,6 @@
 import type { CollectionConfig, Field } from 'payload'
 import { editors } from '../../access/roles'
+import { esportRevalidate } from '../../esport/revalidate'
 import { ESPORT_GAMES, GAME_LABEL, MATCH_STATUSES } from '../../esport/pandascore'
 
 const team = (name: string): Field => ({
@@ -28,6 +29,8 @@ export const EsportMatches: CollectionConfig = {
     description: 'From PandaScore, every 10 minutes. Read-only: fixes are lost at the next sync.',
   },
   access: { read: () => true, create: () => false, update: editors, delete: editors },
+  // Its two teams' pages and their players' on the site (esport/revalidate.ts).
+  hooks: { afterChange: [esportRevalidate] },
   fields: [
     {
       name: 'pandaId',

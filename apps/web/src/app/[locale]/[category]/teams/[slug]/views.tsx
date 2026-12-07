@@ -20,6 +20,7 @@ import { rosterHistory, rosterMoves, type Lineup, type Team, type TeamPlayer } f
 import { alternates } from '@/lib/i18n/metadata'
 import { getMessages, setRequestLocale } from '@/lib/i18n/server'
 import { fetchArticles, fetchEsportTeam, fetchPlayerPages, fetchTeamPages } from '@/lib/payload'
+import { CACHE, TAGS } from '@/lib/revalidate'
 import { breadcrumbList } from '@/lib/structured-data'
 import { GameBadge, Logo, TierBadge } from '../../tournaments/views'
 import { EsportDescriptionText } from '@/components/esport/EsportDescriptionText'
@@ -92,16 +93,19 @@ export async function TeamView({
   // Who plays now: PandaScore's current roster, else the latest lineup.
   const roster = team.players.length ? team.players : (history[0]?.players ?? [])
   const played = lineups.filter((l) => editionStatus(l.edition) !== 'upcoming')
+  // Everything on the page holds a day, pinged with the team (TAGS.esportTeam, 2026-12-07).
+  const cache = { tags: [TAGS.esportTeam(team.slug)], revalidate: CACHE.entity }
   const [playerPages, teamPages, news] = await Promise.all([
     fetchPlayerPages([
       ...roster,
       ...history.slice(0, 13).flatMap((h) => h.players),
       ...played.slice(0, 40).flatMap((l) => l.players),
-    ].map((x) => x.pandaId)).catch(() => ({}) as Record<number, string>),
-    fetchTeamPages([...next, ...last].flatMap((m) => [m.t1.id, m.t2.id]).filter((x): x is number => x != null)).catch(
-      () => ({}) as Record<number, string>
-    ),
-    fetchArticles({ teamId: team.id, limit: 8 }).catch(() => null),
+    ].map((x) => x.pandaId), cache).catch(() => ({}) as Record<number, string>),
+    fetchTeamPages(
+      [...next, ...last].flatMap((m) => [m.t1.id, m.t2.id]).filter((x): x is number => x != null),
+      cache
+    ).catch(() => ({}) as Record<number, string>),
+    fetchArticles({ teamId: team.id, limit: 8, cacheTags: cache.tags, revalidate: cache.revalidate }).catch(() => null),
   ])
   const where = countryName(team.location, locale)
   const game = ESPORT_GAME_LABEL[team.game]
