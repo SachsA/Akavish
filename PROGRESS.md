@@ -547,12 +547,14 @@ Core search is done (see the [Done → Search](#search-meilisearch) section). Re
 | --- | --------------------------- | --------------------------------------------------------------- |
 | P3  | Hosted Meilisearch for prod | No longer urgent — `/api/search` falls back to the CMS (Postgres `ILIKE`), so search works in prod for free. Upgrade when article volume makes typo tolerance and ranking worth $20+/mo (Cloud has no free tier) or self-host on Railway |
 | P3  | Search-only API key         | Generate a scoped key in prod instead of reusing the master key |
+| P3  | Search: keywords vs AI      | Idea from friends of Alex, 2026-12-07 (also a learning project, see §11). Today: Postgres `ILIKE`. Build the same search three ways and compare them on real queries ("le nouveau Zelda", "transfert ZywOo", typos, FR query on an EN article): keywords with ranking (Meilisearch or Postgres full-text), semantic (embeddings of each article in pgvector on Neon, nearest neighbours) and hybrid (both scores mixed). Measure relevance, speed, cost per query and per article indexed |
 
 ## 5. Auth & reader features
 
 | Pri | Item                      | Notes                                                         |
 | --- | ------------------------- | ------------------------------------------------------------- |
 | P2  | Clerk on mobile           | Parked with the app: part of §7 "Catch up with the website" |
+| P2  | Comment notifications, grouped | Idea from friends of Alex, 2026-12-07. A reader is told in the header bell (and by push if on) when someone answers their comment or likes it, grouped the way YouTube or Instagram do: "Lucas and 12 others liked your comment" instead of 13 lines, one line per comment and kind, updated while it's unread; answers one by one up to a few, then grouped too. A setting in Preferences, like the esport notifications (`reader-notifications`, `lib/esport-follows.ts`). Then a row in §7 "Catch up with the website" |
 
 ## 6. Internationalization (EN + FR)
 
@@ -699,6 +701,20 @@ checklist it walks through.
 | ✅  | Architecture diagram | Done (2026-11-06) — Mermaid diagram in the README ("How the pieces talk"): apps, hosts, every service, monitoring and backups |
 
 ---
+
+## 11. Learning projects (AI, data, ops)
+
+Ideas from friends of Alex (2026-12-07): use Akavish to learn skills that are
+rare in startups, on a project he cares about, and show them in interviews
+(a personal project in production stands out). Already there to build on: the
+news scraper (the scout, with its triage and drafts), Sentry, UptimeRobot,
+logs, Vercel Analytics. Search, keywords vs AI: §4.
+
+| Pri | Item | Notes |
+| --- | ---- | ----- |
+| P3  | Akavish MCP server | Let AI assistants read the site directly: search articles, latest news per game or section, an article, esport results, calendar and teams, a game's page. Read-only, public data only, rate-limited, on the CMS (or a small separate server) over the public API. Listed in the MCP registries so an assistant can add it |
+| P3  | Analytics of our own | Beyond Vercel Analytics' page views: what readers actually do (articles read to the end, from which section or search, returning readers, follows, comments, newsletter sign-ups), and how the scout does (stories found, drafted, published, rejected, time to publish, cost per published article). An event table and a private dashboard; cookieless, in line with `/privacy` |
+| P3  | Monitoring, next level | Today: errors (Sentry), uptime (UptimeRobot), logs. Next: one dashboard and alerts on what has hurt so far, the scout stalling (no story for an hour), a job stuck, Railway skipping a deploy, the Vercel ISR writes or the Claude spend jumping, Search Console errors; a weekly health summary on Discord |
 
 ## Known notes / gotchas
 
