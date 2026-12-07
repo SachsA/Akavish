@@ -16,7 +16,7 @@
     "@akavish/types": "workspace:*",
     "@akavish/ui": "workspace:*",
     "@clerk/localizations": "4.29.2",
-    "@clerk/nextjs": "^6.0.0",
+    "@clerk/nextjs": "^6.39.11",
     "@sentry/nextjs": "^11.23.0",
     "@vercel/analytics": "^2.0.1",
     "clsx": "^2.1.1",
