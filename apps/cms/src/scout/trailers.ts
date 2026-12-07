@@ -189,7 +189,7 @@ export async function trailersFor(
       fetchImpl,
       since,
       games: await trailerQueries(payload, games, facts),
-      showChannels: await showChannels(payload, since, new Date()),
+      showChannels: await showChannels(payload, since, new Date(), { key, fetchImpl }),
       ...opts,
     })
   } catch (err) {

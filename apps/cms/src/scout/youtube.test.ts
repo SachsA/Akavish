@@ -7,6 +7,7 @@ import {
   findTrailers,
   pickTrailer,
   resetYoutubeQuota,
+  showName,
   type YtVideo,
 } from './youtube'
 
@@ -215,5 +216,13 @@ describe('a recap with its trailers', () => {
     expect(twice.split('watch?v=m').length).toBe(json.split('watch?v=m').length)
     // None found: unchanged.
     expect(addTrailers(content, new Map())).toBe(content)
+  })
+})
+
+describe('showName', () => {
+  it('the show without its year or subtitle', () => {
+    expect(showName('The Game Awards 2026')).toBe('The Game Awards')
+    expect(showName('PC Gaming Show: Most Wanted 2026')).toBe('PC Gaming Show')
+    expect(showName('Nintendo Direct – December 2026')).toBe('Nintendo Direct')
   })
 })

@@ -343,22 +343,58 @@ async function companyChannel(
   return channel?.id ?? null
 }
 
-/** The channels of the shows (Events with a `youtubeChannelId`) held around these dates. */
-export async function showChannels(payload: Payload, from: Date, to: Date): Promise<string[]> {
+/**
+ * The channels of the shows (Events) held around these dates. A show without
+ * one gets it found by a channel search on its name, without the year or a
+ * subtitle ("The Game Awards 2026" → "The Game Awards"), kept on the Event.
+ */
+export async function showChannels(
+  payload: Payload,
+  from: Date,
+  to: Date,
+  find?: { key: string; fetchImpl: FetchLike },
+): Promise<string[]> {
   const { docs } = await payload.find({
     collection: 'events',
     where: {
       and: [
         { startAt: { greater_than_equal: new Date(from.getTime() - 86_400_000).toISOString() } },
         { startAt: { less_than_equal: new Date(to.getTime() + 86_400_000).toISOString() } },
-        { youtubeChannelId: { exists: true } },
       ],
     },
     limit: 20,
     depth: 0,
     overrideAccess: true,
   })
-  return (docs as unknown as Array<{ youtubeChannelId?: string | null }>)
-    .map((d) => d.youtubeChannelId ?? '')
-    .filter((id) => /^UC[\w-]{22}$/.test(id))
+  const out: string[] = []
+  for (const e of docs as unknown as Array<{
+    id: number
+    name?: string
+    youtubeChannelId?: string | null
+  }>) {
+    let id = e.youtubeChannelId ?? ''
+    if (!id && find && e.name) {
+      const name = showName(e.name)
+      const channel = name ? await findChannel(find.fetchImpl, find.key, name) : null
+      if (channel) {
+        id = channel.id
+        await payload.update({
+          collection: 'events',
+          id: e.id,
+          data: { youtubeChannelId: id } as never,
+          overrideAccess: true,
+        })
+      }
+    }
+    if (/^UC[\w-]{22}$/.test(id)) out.push(id)
+  }
+  return out
 }
+
+/** A show's name without its year or subtitle ("PC Gaming Show: Most Wanted 2026" → "PC Gaming Show"). Pure. */
+export const showName = (name: string): string =>
+  name
+    .split(/:\s| [–—-] /)[0]
+    .replace(/\b(19|20)\d\d\b/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()

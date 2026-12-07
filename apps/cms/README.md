@@ -829,7 +829,8 @@ list item ("**Metro 2039** · Feb 4. … · Trailer") and the whole list in
 *Watch* (`src/scout/trailers.ts`, `addTrailers`). `src/scout/youtube.ts`
 looks on the channels that can publish it, never anywhere else: the show's
 (an **Events** entry's *YouTube channel*, the Events held around those
-dates), the platform holders' (`PLATFORM_CHANNELS`: PlayStation, Xbox,
+dates; empty, it's found by a channel search on the show's name without its
+year or subtitle and kept, `showName`), the platform holders' (`PLATFORM_CHANNELS`: PlayStation, Xbox,
 Nintendo of America) and the game's studios' and publishers' (the draft's
 game facts, the library's game): a **Company**'s *YouTube channel* is found
 once by a channel search on its name (`channelMatches`: the name, or the
