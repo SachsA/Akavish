@@ -543,9 +543,11 @@ export async function runEsportDescriptions(
           tool: DESC_TOOL as unknown as Parameters<typeof callTool>[0]['tool'],
           maxTokens: 600,
           timeoutMs: 60_000,
+          // 500 a run: the instructions and the tool read from the cache.
+          cache: '5m',
           fetchImpl: opts.fetchImpl,
         })
-        const cost = costUsd(result.model, result.inputTokens, result.outputTokens)
+        const cost = costUsd(result.model, result.inputTokens, result.outputTokens, result.cache)
         spent += cost
         run.costUsd += cost
         await payload.create({

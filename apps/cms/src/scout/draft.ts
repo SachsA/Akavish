@@ -349,6 +349,8 @@ export async function draftStory(
       }),
       tool: DRAFT_TOOL as unknown as Parameters<typeof callTool>[0]['tool'],
       maxTokens: 4000,
+      // A run drafts several stories: the instructions and the tool read from the cache.
+      cache: '5m',
       fetchImpl: ctx.fetch,
     })
     await recordUsage(ctx, {
@@ -356,6 +358,7 @@ export async function draftStory(
       model: result.model,
       inputTokens: result.inputTokens,
       outputTokens: result.outputTokens,
+      cache: result.cache,
     })
     draft = result.input
   }

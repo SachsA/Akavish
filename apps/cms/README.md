@@ -486,6 +486,16 @@ server has been up 2 minutes (a redeploy cut it; `scout/stale.ts`, since
    set up (with a "Rédiger…" menu to draft one by hand), else the webhook.
 7. **Budget** (`budget.ts`, `pricing.ts`): every call logged in `scout-usage`
    with its cost; 80 % warning, auto-pause at the monthly cap, daily cap.
+   **Prompt caching** (2026-12-07, `callTool`'s `cache`): drafts, triage,
+   duplicate checks, translations, esport descriptions (5 min) and the live
+   mode (1 h, an update every 5 min for a whole show) mark the instructions
+   and the tool cacheable; the next call of the run reads them at 10 % of the
+   input price (5 % on Sonnet 5.5), the first one writes them at 125 % (200 %
+   for an hour). Only that prefix: the end of each prompt changes, and caching
+   it would cost the write for nothing (so not the API's automatic mode).
+   `costUsd` prices cache reads and writes apart; `inputTokens` still counts
+   them all. An API that refuses the cache fields (400 on `cache_control` /
+   `ttl`) gets the call again without them, and the process stops asking.
 8. **Retention** (`retention.ts`): hourly clean-up of old items and stories.
 9. **Weekly report** (`report.ts`): with the first digest on Saturday, the
    numbers behind the threshold review: stories per day, score spread, how

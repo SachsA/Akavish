@@ -615,6 +615,8 @@ async function updateEvent(
     }),
     tool: LIVE_TOOL as unknown as Parameters<typeof callTool>[0]['tool'],
     maxTokens: 3000,
+    // An update every 5 minutes for a whole show: an hour, so it never runs out between two.
+    cache: '1h',
     fetchImpl: ctx.fetch,
   })
   await recordUsage(ctx, {
@@ -622,6 +624,7 @@ async function updateEvent(
     model: result.model,
     inputTokens: result.inputTokens,
     outputTokens: result.outputTokens,
+    cache: result.cache,
   })
   const answer = cleanLive(result.input, entries, allowed)
   // A console revealed at the show gets its page now (not in a rehearsal),
@@ -765,6 +768,8 @@ async function writeRecap(ctx: ScoutContext, settings: SettingsDoc, ev: EventDoc
     prompt: recapPrompt(ev.name, entries),
     tool: DRAFT_TOOL as unknown as Parameters<typeof callTool>[0]['tool'],
     maxTokens: 4000,
+    // The recap, right after the last update.
+    cache: '5m',
     fetchImpl: ctx.fetch,
   })
   await recordUsage(ctx, {
@@ -772,6 +777,7 @@ async function writeRecap(ctx: ScoutContext, settings: SettingsDoc, ev: EventDoc
     model: result.model,
     inputTokens: result.inputTokens,
     outputTokens: result.outputTokens,
+    cache: result.cache,
   })
   const clean = cleanDraft(result.input, 'conference')
   const cover = relId(ev.cover)

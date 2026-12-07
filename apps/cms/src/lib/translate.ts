@@ -389,6 +389,8 @@ export async function translateArticle(
       tool: TRANSLATE_TOOL as unknown as Parameters<typeof callTool>[0]['tool'],
       maxTokens: 32_000,
       timeoutMs: 300_000,
+      // Translations come in runs.
+      cache: '5m',
       fetchImpl,
     })
     await payload.create({
@@ -399,7 +401,7 @@ export async function translateArticle(
         model: result.model,
         inputTokens: result.inputTokens,
         outputTokens: result.outputTokens,
-        costUsd: costUsd(result.model, result.inputTokens, result.outputTokens),
+        costUsd: costUsd(result.model, result.inputTokens, result.outputTokens, result.cache),
       },
       overrideAccess: true,
     })
@@ -484,6 +486,8 @@ export async function translateShort(
     prompt: JSON.stringify(texts),
     tool: SHORT_TOOL as unknown as Parameters<typeof callTool>[0]['tool'],
     maxTokens: 8000,
+    // Short texts come in runs.
+    cache: '5m',
     fetchImpl,
   })
   await payload.create({
@@ -494,7 +498,7 @@ export async function translateShort(
       model: result.model,
       inputTokens: result.inputTokens,
       outputTokens: result.outputTokens,
-      costUsd: costUsd(result.model, result.inputTokens, result.outputTokens),
+      costUsd: costUsd(result.model, result.inputTokens, result.outputTokens, result.cache),
     },
     overrideAccess: true,
   })

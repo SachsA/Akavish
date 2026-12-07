@@ -460,6 +460,23 @@ describe('config and pricing', () => {
     expect(costUsd('claude-sonnet-5-5', 10_000, 1_500)).toBeCloseTo(0.035)
     expect(costUsd('typo-model', 1_000_000, 0)).toBe(5)
   })
+
+  it('prices the prompt cache apart: reads a tenth (Sonnet a twentieth), writes 1.25 or 2 times', () => {
+    // 10,000 prompt tokens on Sonnet, 3,000 of them read from the cache: 7,000 × 2 $ + 3,000 × 0.1 $.
+    expect(
+      costUsd('claude-sonnet-5-5', 10_000, 0, { read: 3_000, write5m: 0, write1h: 0 }),
+    ).toBeCloseTo(0.0143)
+    // Written instead: 7,000 × 2 $ + 3,000 × 2.5 $.
+    expect(
+      costUsd('claude-sonnet-5-5', 10_000, 0, { read: 0, write5m: 3_000, write1h: 0 }),
+    ).toBeCloseTo(0.0215)
+    expect(
+      costUsd('claude-sonnet-5-5', 10_000, 0, { read: 0, write5m: 0, write1h: 3_000 }),
+    ).toBeCloseTo(0.026)
+    expect(
+      costUsd('claude-haiku-5-5', 1_000_000, 0, { read: 1_000_000, write5m: 0, write1h: 0 }),
+    ).toBeCloseTo(0.01)
+  })
 })
 
 describe('callTool on models that refuse a forced tool', () => {
@@ -518,6 +535,82 @@ describe('callTool on models that refuse a forced tool', () => {
         fetchImpl: fakeFetch,
       }),
     ).rejects.toThrow('I cannot do that.')
+  })
+
+  it('marks the instructions and the tool cacheable, and reads the cache use back', async () => {
+    resetToolModes()
+    const bodies: Array<Record<string, unknown>> = []
+    const fakeFetch = async (_url: string, init: RequestInit) => {
+      bodies.push(JSON.parse(String(init.body)) as Record<string, unknown>)
+      return Response.json({
+        content: [{ type: 'tool_use', name: 'record', input: { ok: true } }],
+        usage: {
+          input_tokens: 500,
+          output_tokens: 5,
+          cache_read_input_tokens: 3000,
+          cache_creation_input_tokens: 0,
+        },
+      })
+    }
+    const call = (cache?: '5m' | '1h') =>
+      callTool<{ ok: boolean }>({
+        apiKey: 'k',
+        model: 'm',
+        system: 'Long instructions.',
+        prompt: 'Go',
+        tool: { name: 'record', description: 'd', input_schema: { type: 'object' } },
+        fetchImpl: fakeFetch,
+        cache,
+      })
+    const r = await call('5m')
+    expect(bodies[0].system).toEqual([
+      { type: 'text', text: 'Long instructions.', cache_control: { type: 'ephemeral' } },
+    ])
+    expect(r.inputTokens).toBe(3500)
+    expect(r.cache).toEqual({ read: 3000, write5m: 0, write1h: 0 })
+    await call('1h')
+    expect((bodies[1].system as Array<{ cache_control: unknown }>)[0].cache_control).toEqual({
+      type: 'ephemeral',
+      ttl: '1h',
+    })
+    // Without `cache`: the plain string, as before.
+    await call()
+    expect(bodies[2].system).toBe('Long instructions.')
+  })
+
+  it('an API that refuses the cache fields gets the call again without them', async () => {
+    resetToolModes()
+    const bodies: Array<Record<string, unknown>> = []
+    const fakeFetch = async (_url: string, init: RequestInit) => {
+      const body = JSON.parse(String(init.body)) as Record<string, unknown>
+      bodies.push(body)
+      if (Array.isArray(body.system))
+        return new Response(
+          '{"error":{"message":"system.0.cache_control.ttl: Extra inputs are not permitted"}}',
+          {
+            status: 400,
+          },
+        )
+      return Response.json({
+        content: [{ type: 'tool_use', name: 'record', input: { ok: true } }],
+        usage: { input_tokens: 10, output_tokens: 5 },
+      })
+    }
+    const call = () =>
+      callTool({
+        apiKey: 'k',
+        model: 'm',
+        system: 's',
+        prompt: 'p',
+        tool: { name: 'record', description: 'd', input_schema: { type: 'object' } },
+        fetchImpl: fakeFetch,
+        cache: '1h',
+      })
+    expect((await call()).cache).toBeUndefined()
+    expect(bodies.map((b) => typeof b.system)).toEqual(['object', 'string'])
+    await call()
+    expect(bodies).toHaveLength(3) // not asked again
+    resetToolModes()
   })
 
   it('recognises the refusal', () => {

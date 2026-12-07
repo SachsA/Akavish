@@ -177,6 +177,8 @@ export async function duplicateReason(
       ),
       tool: DEDUPE_TOOL as unknown as Parameters<typeof callTool>[0]['tool'],
       maxTokens: 400,
+      // One check per story of a run.
+      cache: '5m',
       fetchImpl: ctx.fetch,
     })
     await recordUsage(ctx, {
@@ -184,6 +186,7 @@ export async function duplicateReason(
       model: result.model,
       inputTokens: result.inputTokens,
       outputTokens: result.outputTokens,
+      cache: result.cache,
     })
     const dup = readDuplicate(result.input, covered)
     if (dup.article) {

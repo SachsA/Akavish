@@ -312,6 +312,7 @@ async function describe(
     model: result.model,
     inputTokens: result.inputTokens,
     outputTokens: result.outputTokens,
+    cache: result.cache,
   })
   const out: Array<Described | null> = [...none]
   for (const d of result.input.images ?? []) {
@@ -492,6 +493,7 @@ async function pickBySubject(
       model: result.model,
       inputTokens: result.inputTokens,
       outputTokens: result.outputTokens,
+      cache: result.cache,
     })
     return images.find((i) => i.id === Number(result.input.id)) ?? null
   } catch (err) {

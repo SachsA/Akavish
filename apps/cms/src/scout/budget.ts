@@ -8,6 +8,7 @@
 import type { ScoutContext, SettingsDoc } from './context'
 import { botIn } from './config'
 import { sendBotMessage } from './discord-bot'
+import type { CacheUse } from './anthropic'
 import { costUsd } from './pricing'
 import { periodStarts } from './schedule'
 
@@ -35,12 +36,20 @@ async function spentSince(ctx: ScoutContext, since: Date): Promise<number> {
 
 export async function recordUsage(
   ctx: ScoutContext,
-  usage: { purpose: string; model: string; inputTokens: number; outputTokens: number },
+  usage: {
+    purpose: string
+    model: string
+    inputTokens: number
+    outputTokens: number
+    /** Prompt cache use (callTool's `cache`): priced apart, not stored. */
+    cache?: CacheUse
+  },
 ): Promise<number> {
-  const cost = costUsd(usage.model, usage.inputTokens, usage.outputTokens)
+  const { cache, ...row } = usage
+  const cost = costUsd(usage.model, usage.inputTokens, usage.outputTokens, cache)
   await ctx.payload.create({
     collection: 'scout-usage',
-    data: { kind: 'llm', ...usage, costUsd: cost },
+    data: { kind: 'llm', ...row, costUsd: cost },
     overrideAccess: true,
   })
   return cost
