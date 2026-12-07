@@ -42,6 +42,14 @@ updates:
       - dependency-name: 'typescript'
       - dependency-name: 'graphql'
         update-types: ['version-update:semver-major']
+      # Clerk 7 (#24, 2026-12-07): its components changed (UserButton's
+      # afterSignOutUrl…), a migration of its own (PROGRESS, P3 row).
+      - dependency-name: '@clerk/*'
+        update-types: ['version-update:semver-major']
+      # ESLint 10 (#26): the React plugin of eslint-config-expo / -next breaks
+      # on it (getFilename is not a function). Until they support it.
+      - dependency-name: 'eslint'
+        update-types: ['version-update:semver-major']
       - dependency-name: '@types/node'
         update-types: ['version-update:semver-major']
     groups:

@@ -397,7 +397,8 @@ updated **root** `pnpm-lock.yaml` (CI uses `--frozen-lockfile` and will fail oth
   `withoutEnlargement: true` and `formatOptions: MEDIA_SIZE_FORMAT`, then
   `scripts/media-webp.mjs` makes it for the existing images.
 - **Vercel builds only for the site:** `apps/web/vercel.json` →
-  `scripts/vercel-ignore.sh` skips a push that touches nothing under
+  `scripts/vercel-ignore.sh` skips any branch but `main` (no preview
+  builds), and a push that touches nothing under
   `apps/web`, `packages/` or the root package/lock files. A new path the web
   build depends on goes in that script's `git diff` list.
 - **Site refresh:** the CMS pings the web's `POST /api/revalidate` after any

@@ -257,7 +257,9 @@ Previews live on `*.vercel.app` and aren't indexed (Vercel adds
 `X-Robots-Tag: noindex` to them). Nothing to configure.
 
 **Skipped builds** (since 2026-11-23). `apps/web/vercel.json` runs
-`scripts/vercel-ignore.sh` before each build: when nothing under `apps/web`,
+`scripts/vercel-ignore.sh` before each build. Any branch but `main` is
+skipped (2026-12-07: Dependabot's branches made preview builds, billed and
+mailed as failures; the CI builds them). On `main`, when nothing under `apps/web`,
 `packages/`, the root `package.json`, `pnpm-lock.yaml` or
 `pnpm-workspace.yaml` changed since the last deployed commit, Vercel marks the
 deployment "Canceled by Ignored Build Step" and the site stays as it is. Docs,

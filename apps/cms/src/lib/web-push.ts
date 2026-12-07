@@ -9,7 +9,8 @@
 // the score out for a reader who hides scores (notify.hideScores).
 
 import type { Payload } from 'payload'
-import webpush from 'web-push'
+// web-push 4 is an ES module with named exports only (no default, 2026-12-07).
+import * as webpush from 'web-push'
 
 export type PushKind = 'match_start' | 'match_end' | 'article'
 
