@@ -288,8 +288,10 @@ export async function triage(ctx: ScoutContext, settings: SettingsDoc): Promise<
       prompt: triagePrompt(batch, open, covered),
       tool: TRIAGE_TOOL as unknown as Parameters<typeof callTool>[0]['tool'],
       maxTokens: 6000,
-      // Batches of one run: the guide and the tool read from the cache.
-      cache: '5m',
+      // An hour (2026-12-07): runs come every 15 to 20 minutes, so a 5-minute
+      // cache was written each run and never read; an hour's is read by the
+      // next runs, each read keeping it alive.
+      cache: '1h',
       fetchImpl: ctx.fetch,
     })
     await recordUsage(ctx, {

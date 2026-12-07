@@ -486,9 +486,10 @@ server has been up 2 minutes (a redeploy cut it; `scout/stale.ts`, since
    set up (with a "Rédiger…" menu to draft one by hand), else the webhook.
 7. **Budget** (`budget.ts`, `pricing.ts`): every call logged in `scout-usage`
    with its cost; 80 % warning, auto-pause at the monthly cap, daily cap.
-   **Prompt caching** (2026-12-07, `callTool`'s `cache`): drafts, triage,
-   duplicate checks, translations, esport descriptions (5 min) and the live
-   mode (1 h, an update every 5 min for a whole show) mark the instructions
+   **Prompt caching** (2026-12-07, `callTool`'s `cache`): drafts, duplicate
+   checks, translations, esport descriptions (5 min), the triage and the live
+   mode (1 h: a triage run every 15 to 20 min, a live update every 5 min;
+   each read keeps the cache alive) mark the instructions
    and the tool cacheable; the next call of the run reads them at 10 % of the
    input price (5 % on Sonnet 5.5), the first one writes them at 125 % (200 %
    for an hour). Only that prefix: the end of each prompt changes, and caching
