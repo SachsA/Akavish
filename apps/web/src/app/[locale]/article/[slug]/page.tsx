@@ -13,6 +13,7 @@ import {
   fetchArticleBySlug,
   fetchLiveArticleIds,
   fetchCurrentSlugFor,
+  articleShareImage,
   fetchRelatedArticles,
   fetchTagPages,
   type EntityLink,
@@ -61,6 +62,16 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
     ? alternates(locale, path)
     : { canonical: path, languages: { en: path, 'x-default': path } }
 
+  // The share image: the cover with the headline, drawn by the CMS
+  // (GET /api/social/og/:id.jpg, apps/cms src/social/card.tsx), the same
+  // picture Facebook, X, WhatsApp or Discord show. French page: French title.
+  const image = {
+    url: articleShareImage(article, locale === 'fr' && isInLanguage(article, 'fr')),
+    width: 1200,
+    height: 630,
+    alt: title,
+  }
+
   return {
     title,
     description,
@@ -73,13 +84,13 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
       type: 'article',
       publishedTime: article.publishedAt,
       authors: [article.author.name],
-      // Share image is provided by the sibling opengraph-image.tsx (branded,
-      // always present). Twitter falls back to it automatically.
+      images: [image],
     },
     twitter: {
       card: 'summary_large_image',
       title,
       description,
+      images: [image.url],
     },
   }
 }

@@ -1475,3 +1475,12 @@ export async function fetchEvents(): Promise<CalendarEvent[]> {
   })
 }
 
+/**
+ * An article's share image (og:image), drawn by the CMS: its cover with the
+ * headline (apps/cms `src/social/card.tsx`). `v` changes the URL when the
+ * article does, so Facebook and the others don't keep an old one.
+ */
+export function articleShareImage(article: { id: string | number; updatedAt?: string }, fr = false): string {
+  const v = Date.parse(article.updatedAt ?? '') || 0
+  return `${CMS_URL}/api/social/og/${article.id}${fr ? '-fr' : ''}.jpg?v=${v}`
+}
