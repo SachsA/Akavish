@@ -1714,7 +1714,8 @@ keys now), tick TikTok in *Social settings*, publish one article with a
 visibility on its card ("Only me" is the only one that works before the
 audit), then fill the Content Posting API audit form with the same video.
 **When the audit is approved:** nothing to change in the code; pick
-*Everyone* on the cards.
+*Everyone* on the cards, and delete the two private test posts on the TikTok
+account (GTA 6 radio song, Helldivers 2 from the demo), kept until then.
 
 ---
 
