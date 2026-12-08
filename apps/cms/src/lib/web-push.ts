@@ -1,5 +1,5 @@
 // ─── Web push (2026-11-25) ────────────────────────────────────────────────────
-// Every notification of the bell (lib/esport-follows.ts, lib/comment-notify.ts) is also pushed to the
+// Every notification of the bell (lib/esport-follows.ts, comment-notify.ts, game-notify.ts) is also pushed to the
 // browsers the reader turned push on in (collection push-subscriptions), so it
 // shows even with the site closed. Standard Web Push with VAPID keys
 // (VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT on Railway; the public
@@ -13,7 +13,8 @@ import type { Payload } from 'payload'
 import * as webpush from 'web-push'
 import { whoText } from './comment-notify'
 
-export type PushKind = 'match_start' | 'match_end' | 'article' | 'comment_reply' | 'comment_like'
+export type PushKind =
+  'match_start' | 'match_end' | 'article' | 'comment_reply' | 'comment_like' | 'game_article'
 
 let configured: boolean | null = null
 
@@ -58,6 +59,26 @@ export function pushText(
       body: [score ?? (fr ? 'Score masqué' : 'Score hidden'), where].filter(Boolean).join(' · '),
     }
   }
+  if (kind === 'game_article') {
+    const game = String(data.game ?? '')
+    const n = Number(data.count) || 1
+    return {
+      title:
+        n > 1
+          ? fr
+            ? `${n} nouveaux articles sur ${game}`
+            : `${n} new articles about ${game}`
+          : fr
+            ? `Nouvel article sur ${game}`
+            : `New article about ${game}`,
+      body:
+        hideScores && data.spoiler === true
+          ? fr
+            ? 'Résultat masqué'
+            : 'Result hidden'
+          : String(data.title ?? ''),
+    }
+  }
   if (kind === 'comment_reply' || kind === 'comment_like') {
     const names = Array.isArray(data.names) ? (data.names as string[]) : []
     const who = whoText(names, Number(data.count) || 1, locale)
@@ -92,6 +113,7 @@ const TTL: Record<PushKind, number> = {
   article: 24 * 3600,
   comment_reply: 24 * 3600,
   comment_like: 24 * 3600,
+  game_article: 24 * 3600,
 }
 
 const webUrl = () => (process.env.WEB_URL || 'http://localhost:3000').replace(/\/+$/, '')

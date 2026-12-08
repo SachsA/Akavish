@@ -184,7 +184,7 @@ export const Readers: CollectionConfig = {
       // (/account → Preferences, 2026-11-25). All on by default.
       name: 'notify',
       type: 'group',
-      admin: { description: 'Set by the reader on /account. Esport notifications.' },
+      admin: { description: 'Set by the reader on /account: what they are notified of.' },
       fields: [
         { name: 'matchStart', label: 'Match starts', type: 'checkbox', defaultValue: true },
         { name: 'results', label: 'Results', type: 'checkbox', defaultValue: true },
@@ -202,6 +202,8 @@ export const Readers: CollectionConfig = {
           type: 'checkbox',
           defaultValue: true,
         },
+        // Their followed games' new articles (lib/game-notify.ts, 2026-12-08).
+        { name: 'games', label: 'News about my games', type: 'checkbox', defaultValue: true },
         {
           // A copy of their anti-spoil default (Clerk unsafeMetadata.hideScores),
           // so a push notification of a result leaves the score out.
@@ -299,7 +301,8 @@ export const EsportFollows: CollectionConfig = {
 /**
  * What a reader is notified of (the bell, 2026-11-25): a followed match
  * starting or ending, a news about a followed team; since 2026-12-08 the
- * replies and likes on their comments, grouped (lib/comment-notify.ts). `data` holds the facts
+ * replies and likes on their comments (lib/comment-notify.ts) and the new
+ * articles about their followed games (lib/game-notify.ts), grouped. `data` holds the facts
  * (teams, score, event, article); the site words it in the page's language
  * and hides the score while scores are hidden. Kept 30 days.
  */
@@ -326,6 +329,7 @@ export const ReaderNotifications: CollectionConfig = {
         { label: 'News', value: 'article' },
         { label: 'Replies to a comment', value: 'comment_reply' },
         { label: 'Likes on a comment', value: 'comment_like' },
+        { label: 'News about a followed game', value: 'game_article' },
       ],
     },
     { name: 'data', type: 'json', required: true },

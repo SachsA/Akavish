@@ -6,7 +6,7 @@ import { asReader, reply } from '@/lib/reader-route'
 // events and matches, match starts, results, news and transfers; for their
 // comments, replies and likes. All on by default.
 //
-//   GET  /api/notify-settings            → { matchStart, results, news, commentReplies, commentLikes, hideScores, spoilerPrefs }
+//   GET  /api/notify-settings            → { matchStart, results, news, commentReplies, commentLikes, games, hideScores, spoilerPrefs }
 //   POST /api/notify-settings { settings } → the same, saved
 
 export async function GET(req: NextRequest) {
@@ -18,10 +18,10 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   const body = (await req.json().catch(() => ({}))) as { settings?: Record<string, unknown> }
   return asReader(req, { bucket: 'notify-settings', limit: 30, needProfile: false }, async ({ clerkId }) => {
-    // Only what is sent changes: Preferences sends the five switches, the
+    // Only what is sent changes: Preferences sends the six switches, the
     // anti-spoil default hideScores, "What to hide" spoilerPrefs.
     const s = body.settings ?? {}
-    const keys = ['matchStart', 'results', 'news', 'commentReplies', 'commentLikes', 'hideScores'] as const
+    const keys = ['matchStart', 'results', 'news', 'commentReplies', 'commentLikes', 'games', 'hideScores'] as const
     const settings: Partial<NotifySettings> = Object.fromEntries(
       keys.filter((k) => typeof s[k] === 'boolean').map((k) => [k, s[k] as boolean])
     )

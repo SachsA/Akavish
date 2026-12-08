@@ -663,6 +663,17 @@ result article as "Result hidden", for the games and teams picked;
 `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` (DEPLOYMENT.md §6.5d). Tests:
 `src/lib/esport-follows.test.ts`, `tests/int/readers.int.spec.ts`.
 
+**Followed games** (`src/lib/game-notify.ts`, 2026-12-08): the first
+publication of an article (Articles `afterChange`, after the esport one) tells
+the readers who follow its main game or one it covers (`game-follows`): kind
+`game_article`, one line per game while unread ("3 new articles about Elden
+Ring", leading to the game page once there are several), one notification per
+reader and article (the first of their games, main game first), not twice for
+a reader a followed team already told, never for esport results (a story of
+kind `result`), off with `notify.games`. A result article's push says "Result
+hidden" under the reader's anti-spoil. Tests: `src/lib/game-notify.test.ts`,
+`tests/int/game-notify.int.spec.ts`.
+
 ## Esport data (PandaScore)
 
 `src/esport/`: every 10 minutes the `esportSync` task (queue `esport`) reads

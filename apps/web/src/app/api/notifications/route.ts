@@ -43,8 +43,9 @@ const CMS_URL = process.env.CMS_URL ?? 'http://localhost:3001'
 
 /** The French titles of the articles notified (public API: published ones only). */
 async function frenchTitles(docs: ReaderNotification[]): Promise<ReaderNotification[]> {
-  // News and comment notifications name an article: its French title on /fr.
-  const titled = (d: ReaderNotification) => d.kind === 'article' || d.kind === 'comment_reply' || d.kind === 'comment_like'
+  // News, comment and game notifications name an article: its French title on /fr.
+  const titled = (d: ReaderNotification) =>
+    d.kind === 'article' || d.kind === 'comment_reply' || d.kind === 'comment_like' || d.kind === 'game_article'
   const ids = docs.filter(titled).map((d) => Number(d.data.articleId)).filter((n) => n > 0)
   if (!ids.length) return docs
   try {

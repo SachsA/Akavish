@@ -38,6 +38,12 @@ function dateUnit(category: string, articles: Article[]): 'day' | 'month' | 'yea
   return autoUnit(articles)
 }
 
+/** A page of a section (one esport game's: its articles, main game or "Also covers"). */
+async function sectionArticles(category: Article['category'], page: number, game: EsportGame | null) {
+  const gameIds = game ? await fetchGameIdsBySlugs(ESPORT_GAME_SLUGS[game]) : undefined
+  return fetchArticles({ category, page, limit: PAGE_SIZE, gameIds })
+}
+
 export async function listMetadata({ params }: { params: Promise<ListParams> }): Promise<Metadata> {
   const { category, locale: raw, game: rawGame } = await params
   const locale = setRequestLocale(raw)
@@ -49,9 +55,17 @@ export async function listMetadata({ params }: { params: Promise<ListParams> }):
   const { label: section, blurb } = t.categories[conf.value]
   const label = game ? t.esport.withGame(section, ESPORT_GAME_LABEL[game]) : section
   const path = pageHref(game ? `/${category}/${game}` : `/${category}`, page)
+  // A section with no article yet says "Nothing here yet": out of Google
+  // until its first one (Search Console called /previews a soft 404,
+  // 2026-12-01). The same request as the page's, so Next fetches it once.
+  // The CMS down: no change.
+  const empty = await sectionArticles(conf.value, page, game)
+    .then((r) => r.total === 0)
+    .catch(() => false)
   return {
     title: pagedTitle(label, page),
     description: blurb,
+    ...(empty ? { robots: { index: false, follow: true } } : {}),
     alternates: alternates(locale, path),
     openGraph: {
       title: label,
@@ -76,9 +90,7 @@ export async function ListPage({ params }: { params: Promise<ListParams> }) {
   let totalPages = 1
   let cmsError = false
   try {
-    // One game: its articles (main game or "Also covers") in this section.
-    const gameIds = game ? await fetchGameIdsBySlugs(ESPORT_GAME_SLUGS[game]) : undefined
-    const result = await fetchArticles({ category: conf.value, page, limit: PAGE_SIZE, gameIds })
+    const result = await sectionArticles(conf.value, page, game)
     articles = result.data
     totalPages = result.totalPages
   } catch {

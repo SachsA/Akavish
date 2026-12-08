@@ -7,6 +7,7 @@ import { syncArticleToSearch, removeArticleFromSearch } from '../lib/article-sea
 import { revalidateAfterChange, revalidateAfterDelete } from '../lib/revalidate-web'
 import { isLiveArticle, sourceHash, stableJson } from '../lib/translate'
 import { notifyArticle } from '../lib/esport-follows'
+import { notifyGameFollowers } from '../lib/game-notify'
 import { queueSocialPost } from '../social/post'
 import {
   articleEsport,
@@ -209,15 +210,16 @@ export const Articles: CollectionConfig = {
       },
       // Refresh the website's cache now rather than within 30 s (lib/revalidate-web.ts).
       revalidateAfterChange,
-      // First publication of an esport article: notify the readers who follow
-      // a team it names (lib/esport-follows.ts). Best-effort, never blocks.
+      // First publication: notify the readers who follow a team it names (an
+      // esport article, lib/esport-follows.ts), then those who follow one of
+      // its games (lib/game-notify.ts: not twice for the same reader).
+      // Best-effort, never blocks.
       ({ doc, previousDoc, req }) => {
-        if (
-          doc._status === 'published' &&
-          previousDoc?._status !== 'published' &&
-          doc.category === 'esport'
-        ) {
-          void notifyArticle(req.payload, doc).catch((err) =>
+        if (doc._status === 'published' && previousDoc?._status !== 'published') {
+          void (async () => {
+            if (doc.category === 'esport') await notifyArticle(req.payload, doc)
+            await notifyGameFollowers(req.payload, doc)
+          })().catch((err) =>
             req.payload.logger.warn({
               msg: '[notify] article failed',
               id: doc.id,

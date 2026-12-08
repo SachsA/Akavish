@@ -246,7 +246,7 @@ export async function unfollowEsport(clerkId: string, kind: EsportFollowKind, pa
 
 export interface ReaderNotification {
   id: number
-  kind: 'match_start' | 'match_end' | 'article' | 'comment_reply' | 'comment_like'
+  kind: 'match_start' | 'match_end' | 'article' | 'comment_reply' | 'comment_like' | 'game_article'
   data: Record<string, unknown>
   url: string
   readAt: string | null
@@ -276,6 +276,8 @@ export interface NotifySettings {
   /** Replies and likes on the reader's comments (CMS lib/comment-notify.ts). */
   commentReplies?: boolean
   commentLikes?: boolean
+  /** New articles about the reader's followed games (CMS lib/game-notify.ts). */
+  games?: boolean
   /** A copy of the anti-spoil default: pushes follow it. */
   hideScores?: boolean
   /** A copy of "What to hide" (lib/spoilers.ts): the CMS keeps what pushes need. */

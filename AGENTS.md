@@ -405,6 +405,11 @@ updated **root** `pnpm-lock.yaml` (CI uses `--frozen-lockfile` and will fail oth
   recap covers it, even a plain win at a Major; `qualification`, a team
   qualified or eliminated in a big event, any knockout match there included, is), a `transfer` draft gets the `transfers` tag (Mercato),
   the only roster tag (`ROSTER_TAG_WORDS` blocks the model creating another).
+- **Followed games in the bell** (2026-12-08): a new article about a followed
+  game (main or *Also covers*) notifies its followers, one line per game while
+  unread (CMS `src/lib/game-notify.ts`, kind `game_article`, `notify.games`).
+  Empty sections are `noindex` and out of the sitemap until their first
+  article.
 - **Media sizes are WebP** (`Media.ts`, `MEDIA_SIZE_FORMAT`); the original
   stays as uploaded and the site never shows it. A new size gets
   `withoutEnlargement: true` and `formatOptions: MEDIA_SIZE_FORMAT`, then

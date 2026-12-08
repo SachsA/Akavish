@@ -3,7 +3,8 @@
 // The bell in the header (signed-in readers): what their followed teams,
 // tournaments and matches did (lib/esport-follows.ts in the CMS makes the
 // notifications), and since 2026-12-08 the replies and likes on their
-// comments, one line per comment, grouped (lib/comment-notify.ts). The unread count is asked on load and every 2 minutes while
+// comments, one line per comment, and the new articles about their followed
+// games, one line per game, grouped (lib/comment-notify.ts, game-notify.ts). The unread count is asked on load and every 2 minutes while
 // the tab is visible; opening the list marks it all read. A result's score
 // follows the anti-spoil switch (`.akv-score` / `.akv-mask`, globals.css).
 
@@ -57,6 +58,19 @@ function Item({ n, onOpen, onRemove }: { n: ReaderNotification; onOpen: () => vo
         {where}
       </>
     )
+  } else if (n.kind === 'game_article') {
+    const count = Number(d.count) || 1
+    const game = String(d.game ?? '')
+    title = count > 1 ? t.bell.gameMany(count, game) : t.bell.gameOne(game)
+    // A result article: blurred like the article cards.
+    sub =
+      d.spoiler === true ? (
+        <span className="akv-spoiler akv-keep block" {...spoilerData({ game: null })}>
+          <span className="akv-spoiler-blur block">{String(d.title ?? '')}</span>
+        </span>
+      ) : (
+        String(d.title ?? '')
+      )
   } else if (n.kind === 'comment_reply' || n.kind === 'comment_like') {
     const count = Number(d.count) || 1
     const who = t.bell.who(Array.isArray(d.names) ? (d.names as string[]) : [], count)

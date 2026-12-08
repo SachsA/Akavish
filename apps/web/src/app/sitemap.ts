@@ -1,14 +1,17 @@
 import type { MetadataRoute } from 'next'
+import type { Article } from '@akavish/types'
 import { absoluteUrl } from '@/lib/site'
 import {
   fetchAllArticleSlugs,
   fetchAllEntitySlugs,
+  fetchArticles,
+  fetchGameIdsBySlugs,
   fetchEsportCompetitionSlugs,
   fetchEsportEditionPaths,
   fetchEsportTeamSlugs,
   fetchUsedTaxonomyIds,
 } from '@/lib/payload'
-import { ESPORT_GAMES } from '@/lib/esport'
+import { ESPORT_GAME_SLUGS, ESPORT_GAMES } from '@/lib/esport'
 import { CATEGORIES } from '@/lib/categories'
 import { LOCALES, localizePath } from '@/lib/i18n/config'
 
@@ -32,12 +35,30 @@ function bothLanguages(
   }))
 }
 
+/**
+ * Whether a section has an article (an esport game's: one about that game).
+ * Empty sections are noindex until their first one ([category]/list.tsx), so
+ * they stay out of here too. The CMS down: listed, like the rest.
+ */
+async function hasArticles(category: Article['category'], esportGame?: (typeof ESPORT_GAMES)[number]) {
+  try {
+    const gameIds = esportGame ? await fetchGameIdsBySlugs(ESPORT_GAME_SLUGS[esportGame]) : undefined
+    return (await fetchArticles({ category, limit: 1, gameIds })).total > 0
+  } catch {
+    return true
+  }
+}
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const now = new Date()
+  const [sections, esportGames] = await Promise.all([
+    Promise.all(CATEGORIES.map(async (c) => ((await hasArticles(c.value)) ? [c] : []))).then((x) => x.flat()),
+    Promise.all(ESPORT_GAMES.map(async (g) => ((await hasArticles('esport', g)) ? [g] : []))).then((x) => x.flat()),
+  ])
 
   const staticEntries: MetadataRoute.Sitemap = [
     ...bothLanguages('/', { lastModified: now, changeFrequency: 'hourly', priority: 1 }),
-    ...CATEGORIES.flatMap((c) =>
+    ...sections.flatMap((c) =>
       bothLanguages(`/${c.slug}`, { lastModified: now, changeFrequency: 'daily', priority: 0.7 }),
     ),
     ...bothLanguages('/games', { lastModified: now, changeFrequency: 'daily', priority: 0.6 }),
@@ -50,7 +71,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       bothLanguages(p, { lastModified: now, changeFrequency: 'daily', priority: 0.6 }),
     ),
     ...ESPORT_GAMES.flatMap((g) => [
-      `/esport/${g}`,
+      ...(esportGames.includes(g) ? [`/esport/${g}`] : []),
       `/esport/transfers/${g}`,
       `/esport/competitions/${g}`,
       `/esport/teams/${g}`,

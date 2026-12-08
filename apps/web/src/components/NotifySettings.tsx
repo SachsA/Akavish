@@ -1,8 +1,9 @@
 'use client'
 
 // /account → Preferences: what the followed teams, tournaments and matches
-// notify the reader of (match starts, results, news and transfers), and the
-// replies and likes on their comments. Saved in the CMS (Readers → notify),
+// notify the reader of (match starts, results, news and transfers), the new
+// articles about their followed games, and the replies and likes on their
+// comments. Saved in the CMS (Readers → notify),
 // which makes the notifications.
 
 import { useEffect, useState } from 'react'
@@ -11,6 +12,7 @@ import type { NotifySettings as Settings } from '@/lib/readers'
 
 const GROUPS = [
   { title: 'settingsTitle', hint: 'settingsHint', keys: ['matchStart', 'results', 'news'] },
+  { title: 'gamesTitle', hint: 'gamesHint', keys: ['games'] },
   { title: 'commentsTitle', hint: 'commentsHint', keys: ['commentReplies', 'commentLikes'] },
 ] as const
 
@@ -24,7 +26,7 @@ export function NotifySettings() {
       .then((r) => (r.ok ? r.json() : Promise.reject(r)))
       .then((d: Settings) => setS(d))
       .catch(() =>
-        setS({ matchStart: true, results: true, news: true, commentReplies: true, commentLikes: true })
+        setS({ matchStart: true, results: true, news: true, commentReplies: true, commentLikes: true, games: true })
       )
   }, [])
 
