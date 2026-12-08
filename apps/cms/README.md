@@ -293,6 +293,16 @@ reports; deleting an article removes its comments. In `/admin`, editors and
 admins can change a comment's status or delete it (with its replies), and mark
 reports Resolved. Setup in production: `DEPLOYMENT.md` §6.5c.
 
+**Notifications** (`src/lib/comment-notify.ts`, 2026-12-08): a reply or a like
+tells the comment's author in the bell (`reader-notifications`, kinds
+`comment_reply` / `comment_like`) and by push, grouped per comment: likes are
+one line redone from the votes at each new like ("Lucas and 12 others"),
+replies one line while unread, the next reply after it was read starting a new
+one. Made without waiting (never slows a comment or a vote); not for one's own
+comment nor a dislike; off with the reader's `notify.commentReplies` /
+`notify.commentLikes` (Preferences). The names are the public ones;
+`data.actorIds` lets an account deletion remove the lines that name it.
+
 ## Newsletter (double opt-in)
 
 Readers sign up on the web (footer and end of articles). The rules live in

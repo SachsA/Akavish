@@ -444,7 +444,7 @@ export const fr: Messages = {
   bell: {
     label: (n: number) => (n ? `Notifications, ${n} non lues` : 'Notifications'),
     title: 'Notifications',
-    empty: 'Rien pour l’instant. Suivez une équipe, un tournoi ou un match pour être prévenu.',
+    empty: 'Rien pour l’instant. Suivez une équipe, un tournoi ou un match, ou commentez un article : les réponses et les likes sur vos commentaires arrivent ici.',
     markAll: 'Tout marquer comme lu',
     seeFollows: 'Ce que je suis',
     remove: 'Supprimer cette notification',
@@ -458,6 +458,19 @@ export const fr: Messages = {
     matchStart: 'Quand un match commence',
     results: 'Résultats',
     news: 'Actus et transferts',
+    liked: (who: string, many: boolean) => `${who} ${many ? 'ont aimé' : 'a aimé'} votre commentaire`,
+    replied: (who: string, many: boolean) => `${who} ${many ? 'ont répondu' : 'a répondu'} à votre commentaire`,
+    who: (names: string[], count: number) => {
+      const [a, b] = names
+      if (!a) return 'Quelqu’un'
+      if (count <= 1) return a
+      if (count === 2 && b) return `${a} et ${b}`
+      return `${a} et ${count - 1} autre${count - 1 > 1 ? 's' : ''}`
+    },
+    commentsTitle: 'Notifications des commentaires',
+    commentsHint: 'Quand quelqu’un répond à l’un de vos commentaires ou l’aime, regroupées comme sur Instagram.',
+    commentReplies: 'Réponses à mes commentaires',
+    commentLikes: 'Likes sur mes commentaires',
   },
   push: {
     title: 'Notifications sur cet appareil',

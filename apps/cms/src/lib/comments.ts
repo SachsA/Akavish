@@ -29,6 +29,7 @@
 import type { Payload, PayloadHandler, PayloadRequest, Where } from 'payload'
 import type { CommentStatus, ReportReason } from '../collections/Comments'
 import { REPORT_REASONS } from '../collections/Comments'
+import { forgetActor, notifyLike, notifyReply } from './comment-notify'
 import type { ReaderRole } from '../collections/Readers'
 import {
   checkSecret,
@@ -335,6 +336,12 @@ export async function postComment(
     depth: 1,
     overrideAccess: true,
   })) as unknown as CommentDoc
+  // Its author is told (lib/comment-notify.ts), without waiting.
+  if (replyTo) {
+    void notifyReply(payload, doc, replyTo, reader).catch((err) =>
+      payload.logger.warn({ msg: '[comments] reply notification failed', error: String(err) }),
+    )
+  }
   return toView(doc, reader, new Map(), new Set())
 }
 
@@ -500,7 +507,14 @@ export async function voteComment(payload: Payload, reader: ReaderDoc, commentId
       // Double click: the unique (reader, comment) index kept the first one.
     }
   }
-  return { ...(await recountVotes(payload, commentId)), myVote: value }
+  const counts = await recountVotes(payload, commentId)
+  // A new like (not a dislike, not the same like again): its author is told.
+  if (value === 1 && existing?.value !== 1) {
+    void notifyLike(payload, comment, reader).catch((err) =>
+      payload.logger.warn({ msg: '[comments] like notification failed', error: String(err) }),
+    )
+  }
+  return { ...counts, myVote: value }
 }
 
 export async function reportComment(
@@ -625,6 +639,8 @@ async function notifyModeration(
 /** Everything a reader wrote in the community, when their account goes. */
 export async function removeReaderCommunityData(payload: Payload, readerId: Id, req?: PayloadRequest) {
   const byReader: Where = { reader: { equals: readerId } }
+  // Their name in others' bells ("Lucas liked your comment") goes too.
+  await forgetActor(payload, readerId, req)
   const votes = (
     await payload.find({ collection: 'comment-votes', where: byReader, pagination: false, depth: 0, overrideAccess: true, req })
   ).docs as unknown as { comment: unknown }[]

@@ -502,6 +502,8 @@ describe('the website endpoints (READER_API_SECRET)', () => {
       matchStart: false,
       results: true,
       news: true,
+      commentReplies: true,
+      commentLikes: true,
       hideScores: false,
       spoilerPrefs: { scores: true, winners: true, articles: 'blur', games: [], teams: 'all' },
     })

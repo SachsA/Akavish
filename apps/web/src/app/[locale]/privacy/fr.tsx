@@ -75,7 +75,10 @@ export function ConfidentialitePage() {
         et dislikes, et vos signalements (quel commentaire, le motif, votre
         note). Quand un commentaire est signalé, son texte et le motif sont
         envoyés dans notre salon de modération privé sur Discord, sans aucun
-        nom. Vous pouvez supprimer vos commentaires à tout moment. Supprimer
+        nom. Quand vous répondez à un commentaire ou l’aimez, son auteur en est
+        prévenu dans ses notifications, avec votre nom public (lui seul ; un
+        dislike ne prévient personne). Vous pouvez supprimer vos commentaires à
+        tout moment. Supprimer
         votre compte supprime tout : un commentaire auquel d’autres ont répondu
         reste affiché « Commentaire supprimé », sans votre nom ni votre texte.
       </p>

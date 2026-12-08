@@ -323,6 +323,124 @@ describe('the website endpoints', () => {
     expect(body.viewer).toMatchObject({ banned: true })
   })
 
+  it('tells the author of replies and likes, grouped (lib/comment-notify.ts)', async () => {
+    const on = await newArticle('Notified')
+    const [a, b, c, d] = await Promise.all(['na', 'nb', 'nc', 'nd'].map((n) => reader(n)))
+    const mine = await postComment(payload, a, { articleId: on, body: 'My take on it' })
+    const notes = async () =>
+      (
+        await payload.find({
+          collection: 'reader-notifications' as never,
+          where: { reader: { equals: a.id } },
+          sort: '-createdAt',
+          depth: 0,
+          overrideAccess: true,
+        })
+      ).docs as unknown as Array<{
+        id: number
+        kind: string
+        dedupeKey: string
+        url: string
+        readAt?: string | null
+        data: Record<string, unknown>
+      }>
+    // The notifications are made without waiting: wait for them.
+    const until = async (ok: (n: Awaited<ReturnType<typeof notes>>) => boolean) => {
+      for (let i = 0; i < 50; i++) {
+        const n = await notes()
+        if (ok(n)) return n
+        await new Promise((r) => setTimeout(r, 100))
+      }
+      return notes()
+    }
+    const like = (r: ReaderDoc, v: number) => voteComment(payload, r, mine.id, v)
+
+    await like(b, 1)
+    let n = await until((x) => x.some((y) => y.kind === 'comment_like'))
+    expect(n.filter((y) => y.kind === 'comment_like')).toHaveLength(1)
+    expect(n[0].data).toMatchObject({ count: 1, names: [`${RUN}nb`], snippet: 'My take on it' })
+    expect(n[0].url).toMatch(new RegExp(`#comment-${mine.id}$`))
+    await like(c, 1)
+    n = await until((x) => x.find((y) => y.kind === 'comment_like')?.data.count === 2)
+    expect(n.filter((y) => y.kind === 'comment_like')).toHaveLength(1)
+    expect(n[0].data).toMatchObject({ count: 2, names: [`${RUN}nc`, `${RUN}nb`] })
+    // A dislike, or the same like again: nothing new.
+    await like(d, -1)
+    await like(c, 1)
+    await new Promise((r) => setTimeout(r, 400))
+    expect((await notes()).find((y) => y.kind === 'comment_like')?.data.count).toBe(2)
+
+    const r1 = await postComment(
+      payload,
+      b,
+      { articleId: on, body: 'Agreed', replyTo: mine.id },
+      later(60),
+    )
+    n = await until((x) => x.some((y) => y.kind === 'comment_reply'))
+    expect(n[0].data).toMatchObject({
+      count: 1,
+      names: [`${RUN}nb`],
+      snippet: 'Agreed',
+      replyId: Number(r1.id),
+    })
+    expect(n[0].url).toMatch(new RegExp(`#comment-${r1.id}$`))
+    await postComment(
+      payload,
+      c,
+      { articleId: on, body: 'Not at all', replyTo: mine.id },
+      later(120),
+    )
+    n = await until((x) => x.find((y) => y.kind === 'comment_reply')?.data.count === 2)
+    expect(n.filter((y) => y.kind === 'comment_reply')).toHaveLength(1)
+    expect(n[0].data).toMatchObject({
+      count: 2,
+      names: [`${RUN}nc`, `${RUN}nb`],
+      snippet: 'Not at all',
+    })
+    // Read: the next reply starts a new group.
+    await payload.update({
+      collection: 'reader-notifications' as never,
+      where: { reader: { equals: a.id } },
+      data: { readAt: new Date().toISOString() } as never,
+      overrideAccess: true,
+    })
+    await postComment(payload, d, { articleId: on, body: 'Third', replyTo: mine.id }, later(180))
+    n = await until((x) => x.some((y) => y.kind === 'comment_reply' && !y.readAt))
+    expect(n.find((y) => y.kind === 'comment_reply')?.data).toMatchObject({
+      count: 1,
+      names: [`${RUN}nd`],
+    })
+    // Replying to oneself tells no one.
+    const before = (await notes()).length
+    await postComment(
+      payload,
+      a,
+      { articleId: on, body: 'Thanks all', replyTo: mine.id },
+      later(240),
+    )
+    await new Promise((r) => setTimeout(r, 400))
+    expect((await notes()).length).toBe(before)
+
+    // Turned off in Preferences: no more likes.
+    await payload.update({
+      collection: 'readers',
+      id: a.id,
+      data: { notify: { commentLikes: false } } as never,
+      overrideAccess: true,
+    })
+    await like(d, 1)
+    await new Promise((r) => setTimeout(r, 400))
+    expect((await notes()).find((y) => y.kind === 'comment_like')?.data.count).toBe(2)
+
+    // A deleted account leaves the bells of others.
+    await deleteReader(payload, clerkId('nc'))
+    expect(
+      (await notes()).some((y) =>
+        (y.data.actorIds as number[] | undefined)?.includes(Number(c.id)),
+      ),
+    ).toBe(false)
+  })
+
   it('formats the moderation message', () => {
     const text = moderationMessage({
       commentId: 9,

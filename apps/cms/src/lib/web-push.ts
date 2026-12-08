@@ -1,5 +1,5 @@
 // ─── Web push (2026-11-25) ────────────────────────────────────────────────────
-// Every notification of the bell (lib/esport-follows.ts) is also pushed to the
+// Every notification of the bell (lib/esport-follows.ts, lib/comment-notify.ts) is also pushed to the
 // browsers the reader turned push on in (collection push-subscriptions), so it
 // shows even with the site closed. Standard Web Push with VAPID keys
 // (VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT on Railway; the public
@@ -11,8 +11,9 @@
 import type { Payload } from 'payload'
 // web-push 4 is an ES module with named exports only (no default, 2026-12-07).
 import * as webpush from 'web-push'
+import { whoText } from './comment-notify'
 
-export type PushKind = 'match_start' | 'match_end' | 'article'
+export type PushKind = 'match_start' | 'match_end' | 'article' | 'comment_reply' | 'comment_like'
 
 let configured: boolean | null = null
 
@@ -57,6 +58,20 @@ export function pushText(
       body: [score ?? (fr ? 'Score masqué' : 'Score hidden'), where].filter(Boolean).join(' · '),
     }
   }
+  if (kind === 'comment_reply' || kind === 'comment_like') {
+    const names = Array.isArray(data.names) ? (data.names as string[]) : []
+    const who = whoText(names, Number(data.count) || 1, locale)
+    const many = Number(data.count) > 1
+    const title =
+      kind === 'comment_like'
+        ? fr
+          ? `${who} ${many ? 'ont aimé' : 'a aimé'} votre commentaire`
+          : `${who} liked your comment`
+        : fr
+          ? `${who} ${many ? 'ont répondu' : 'a répondu'} à votre commentaire`
+          : `${who} replied to your comment`
+    return { title, body: String(data.snippet ?? '') }
+  }
   const teams = Array.isArray(data.teams) ? data.teams.join(', ') : ''
   return {
     title: fr ? `Actu sur ${teams}` : `News about ${teams}`,
@@ -71,7 +86,13 @@ export function pushText(
 }
 
 /** How long a push service keeps trying: a match start is stale fast. */
-const TTL: Record<PushKind, number> = { match_start: 1800, match_end: 6 * 3600, article: 24 * 3600 }
+const TTL: Record<PushKind, number> = {
+  match_start: 1800,
+  match_end: 6 * 3600,
+  article: 24 * 3600,
+  comment_reply: 24 * 3600,
+  comment_like: 24 * 3600,
+}
 
 const webUrl = () => (process.env.WEB_URL || 'http://localhost:3000').replace(/\/+$/, '')
 

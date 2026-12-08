@@ -189,6 +189,19 @@ export const Readers: CollectionConfig = {
         { name: 'matchStart', label: 'Match starts', type: 'checkbox', defaultValue: true },
         { name: 'results', label: 'Results', type: 'checkbox', defaultValue: true },
         { name: 'news', label: 'News and transfers', type: 'checkbox', defaultValue: true },
+        // Their comments (lib/comment-notify.ts, 2026-12-08).
+        {
+          name: 'commentReplies',
+          label: 'Replies to my comments',
+          type: 'checkbox',
+          defaultValue: true,
+        },
+        {
+          name: 'commentLikes',
+          label: 'Likes on my comments',
+          type: 'checkbox',
+          defaultValue: true,
+        },
         {
           // A copy of their anti-spoil default (Clerk unsafeMetadata.hideScores),
           // so a push notification of a result leaves the score out.
@@ -285,7 +298,8 @@ export const EsportFollows: CollectionConfig = {
 
 /**
  * What a reader is notified of (the bell, 2026-11-25): a followed match
- * starting or ending, a news about a followed team. `data` holds the facts
+ * starting or ending, a news about a followed team; since 2026-12-08 the
+ * replies and likes on their comments, grouped (lib/comment-notify.ts). `data` holds the facts
  * (teams, score, event, article); the site words it in the page's language
  * and hides the score while scores are hidden. Kept 30 days.
  */
@@ -310,6 +324,8 @@ export const ReaderNotifications: CollectionConfig = {
         { label: 'Match starts', value: 'match_start' },
         { label: 'Match result', value: 'match_end' },
         { label: 'News', value: 'article' },
+        { label: 'Replies to a comment', value: 'comment_reply' },
+        { label: 'Likes on a comment', value: 'comment_like' },
       ],
     },
     { name: 'data', type: 'json', required: true },

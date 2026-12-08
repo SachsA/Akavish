@@ -64,8 +64,10 @@ export function PrivacyPage() {
         are public under the article. We also keep your likes and dislikes, and
         the reports you make (which comment, the reason, your note). When a
         comment is reported, its text and the reason are sent to our private
-        moderation channel on Discord, without anyone&rsquo;s name. You can delete
-        your own comments at any time. Deleting your account deletes all of it:
+        moderation channel on Discord, without anyone&rsquo;s name. When you reply
+        to a comment or like it, its author is told in their notifications,
+        with your public name (and only them; a dislike tells no one). You can
+        delete your own comments at any time. Deleting your account deletes all of it:
         a comment others replied to stays as &ldquo;Comment deleted&rdquo;,
         without your name or your text.
       </p>

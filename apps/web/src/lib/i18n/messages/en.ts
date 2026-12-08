@@ -446,7 +446,7 @@ export const en = {
   bell: {
     label: (n: number) => (n ? `Notifications, ${n} unread` : 'Notifications'),
     title: 'Notifications',
-    empty: 'Nothing yet. Follow a team, a tournament or a match to be told what happens.',
+    empty: 'Nothing yet. Follow a team, a tournament or a match, or join the discussion under an article: replies and likes on your comments show up here.',
     markAll: 'Mark all as read',
     seeFollows: 'What I follow',
     remove: 'Delete this notification',
@@ -460,6 +460,19 @@ export const en = {
     matchStart: 'When a match starts',
     results: 'Results',
     news: 'News and transfers',
+    liked: (who: string, _many: boolean) => `${who} liked your comment`,
+    replied: (who: string, _many: boolean) => `${who} replied to your comment`,
+    who: (names: string[], count: number) => {
+      const [a, b] = names
+      if (!a) return 'Someone'
+      if (count <= 1) return a
+      if (count === 2 && b) return `${a} and ${b}`
+      return `${a} and ${count - 1} other${count - 1 > 1 ? 's' : ''}`
+    },
+    commentsTitle: 'Comment notifications',
+    commentsHint: 'When someone replies to one of your comments or likes it, grouped like on Instagram.',
+    commentReplies: 'Replies to my comments',
+    commentLikes: 'Likes on my comments',
   },
   push: {
     title: 'Notifications on this device',

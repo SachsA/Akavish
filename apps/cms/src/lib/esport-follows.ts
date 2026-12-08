@@ -156,6 +156,8 @@ type Settings = {
   matchStart?: boolean | null
   results?: boolean | null
   news?: boolean | null
+  commentReplies?: boolean | null
+  commentLikes?: boolean | null
   hideScores?: boolean | null
   spoilerPrefs?: unknown
 }
@@ -682,11 +684,19 @@ export const notificationsHandler: PayloadHandler = async (req) => {
   return json({ unread: await unreadOf(reader.id) })
 }
 
-const SETTING_KEYS = ['matchStart', 'results', 'news', 'hideScores'] as const
+const SETTING_KEYS = [
+  'matchStart',
+  'results',
+  'news',
+  'commentReplies',
+  'commentLikes',
+  'hideScores',
+] as const
 
 /**
  * /reader-api/notify-settings
- *   GET  ?clerkId → { matchStart, results, news, hideScores, spoilerPrefs }
+ *   GET  ?clerkId → { matchStart, results, news, commentReplies, commentLikes,
+ *                      hideScores, spoilerPrefs }
  *   POST { clerkId, settings } → the same, saved. Only what is sent changes:
  *        Preferences sends the three switches, the anti-spoil default
  *        hideScores alone, "What to hide" spoilerPrefs.
@@ -698,6 +708,8 @@ export const notifySettingsHandler: PayloadHandler = async (req) => {
     matchStart: s?.matchStart !== false,
     results: s?.results !== false,
     news: s?.news !== false,
+    commentReplies: s?.commentReplies !== false,
+    commentLikes: s?.commentLikes !== false,
     hideScores: s?.hideScores === true,
     spoilerPrefs: pushSpoilers(s?.spoilerPrefs) as PushSpoilers,
   })

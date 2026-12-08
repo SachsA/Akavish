@@ -100,6 +100,8 @@ updated **root** `pnpm-lock.yaml` (CI uses `--frozen-lockfile` and will fail oth
   the Discord moderation channel `MODERATION_DISCORD_WEBHOOK_URL`) behind
   `/api/comments*` on the web (`components/Comments.tsx`). Kill switch:
   `/admin` → Community settings. Every write needs a verified email.
+  Replies and likes notify the comment's author, grouped per comment
+  (`lib/comment-notify.ts`, bell and push, switches in Preferences).
 - **Languages (EN + FR):** pages live under
   `apps/web/src/app/[locale]`; English at the bare path, French under `/fr`
   (same slugs). Every interface string goes in `lib/i18n/messages/en.ts` and

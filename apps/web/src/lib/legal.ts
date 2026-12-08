@@ -8,8 +8,8 @@
 // gets you in trouble.
 
 export const LEGAL_LAST_UPDATED = {
-  en: 'November 2026',
-  fr: 'novembre 2026',
+  en: 'December 2026',
+  fr: 'décembre 2026',
 } as const
 
 /** Who publishes the site (LCEN art. 6 III — "directeur de la publication"). */
