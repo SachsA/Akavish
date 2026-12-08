@@ -906,7 +906,9 @@ the "post to TikTok" page:
 Connection: `/api/social/tiktok/connect` (editors, logged in), TikTok's
 redirect `/api/social/tiktok/callback`; the tokens are in *Social settings*,
 hidden even from admins; the access token (a day) is refreshed on its own,
-the refresh token lasts a year. Until TikTok's audit passes, posts are private.
+the refresh token about 6 months (open the link again then). Until TikTok's
+audit passes, posts are private (DEPLOYMENT.md §13: the two reviews and where
+they stand).
 
 ## Site refresh (on-demand revalidation)
 

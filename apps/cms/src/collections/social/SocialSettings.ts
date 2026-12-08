@@ -65,7 +65,7 @@ export const SocialSettings: GlobalConfig = {
       label: 'TikTok account',
       admin: {
         description:
-          'Filled in by "Connect TikTok" (open /api/social/tiktok/connect while logged in here). Open it again to switch accounts or if the connection expires (a year).',
+          'Filled in by "Connect TikTok" (open /api/social/tiktok/connect while logged in here). Open it again to switch accounts or if the connection expires (about 6 months), and after changing the TikTok keys.',
       },
       fields: [
         { name: 'connectedAs', type: 'text', admin: { readOnly: true } },

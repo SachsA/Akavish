@@ -3,7 +3,7 @@
 // opens /api/social/tiktok/connect while logged into /admin, TikTok sends
 // them back to /api/social/tiktok/callback, and the tokens are kept in
 // Social settings (an access token lasts a day and is refreshed here, the
-// refresh token a year). Content Posting API (video.publish): Direct Post of
+// refresh token about 6 months). Content Posting API (video.publish): Direct Post of
 // the card image (card.tsx, served by /api/social/card/…, on akavish.gg's
 // verified domain), with the options the editor picked on the Discord card
 // (tiktok-block.ts). Until TikTok's audit passes, posts can only be private.

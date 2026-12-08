@@ -1682,17 +1682,39 @@ Pages), `INSTAGRAM_ACCOUNT_ID`, `META_GRAPH_VERSION` (`v24.0`).
 **Connect TikTok, once.** Logged into `/admin`, open
 `https://cms.akavish.gg/api/social/tiktok/connect`, log in as the Akavish
 TikTok account and accept. The page says "TikTok connected"; *Social settings*
-shows the account. The connection lasts a year (refreshed on its own); open
-the link again after that, or to switch accounts.
+shows the account. The connection lasts about 6 months (180 days, the
+refresh token; the access token is refreshed on its own every day); open the
+link again before that, or to switch accounts. The tokens belong to one pair
+of keys: after switching keys on Railway, connect again.
 
-**TikTok's audit.** Until TikTok approves the app, its keys are the
-**Sandbox** ones (developer portal → the app → *Sandbox*, the Akavish account
-in *Target users*), and every post is **private** ("Only me"): TikTok also
-refuses them unless the account itself is set to private while testing. Then:
-record the demo (the Discord card with its TikTok block, a publish, the post
-on TikTok), switch Railway to the **Production** keys, fill *Production* with
-the same products, scopes and URI, paste the explanation and the video, and
-submit. Approved, posts can be public.
+**TikTok's two reviews.** An app TikTok hasn't approved only works with its
+**Sandbox** keys (developer portal → the app → *Sandbox*, the Akavish account
+in *Target users*), and its posts are **private** ("Only me"), on an account
+itself set to private while posting. Two steps lift that:
+
+1. **App review** ("several days to two weeks", TikTok). *Production* tab:
+   app icon and name, Terms `https://akavish.gg/terms`, Privacy
+   `https://akavish.gg/privacy`, Web `https://akavish.gg`, Login Kit (redirect
+   URI above), Content Posting API with *Direct Post*, scopes
+   `user.info.basic` and `video.publish`, URL properties `akavish.gg` and
+   `cms.akavish.gg`, the explanation (1,000 characters at most) and the demo
+   video, then *Submit for review* (a reason, 120 characters at most).
+2. **Content Posting API audit**, once the app is approved: a separate form
+   (developers.tiktok.com/application/content-posting-api), no published
+   delay. Approved, `PUBLIC_TO_EVERYONE` becomes possible.
+
+**Where it stands (2026-12-08).** Sandbox tested (a private photo post of the
+GTA 6 article, 599), demo recorded (`Akavish-TikTok-demo.mp4` in Alex's
+`import-docs`), app submitted for review; the Sandbox was then deleted and
+Railway holds the **Production** keys, so TikTok is **unticked** in *Social
+settings* until the review passes (the Sandbox connection can't be refreshed
+with them). The Akavish TikTok account is public again, its test posts "Only
+me". **When the app is approved:** open the connect link again (Production
+keys now), tick TikTok in *Social settings*, publish one article with a
+visibility on its card ("Only me" is the only one that works before the
+audit), then fill the Content Posting API audit form with the same video.
+**When the audit is approved:** nothing to change in the code; pick
+*Everyone* on the cards.
 
 ---
 
@@ -1762,7 +1784,7 @@ submit. Approved, posts can be public.
 | `SOCIAL_DISCORD_WEBHOOK_URL` | `https://discord.com/api/webhooks/…` | **Secret**, new articles on the public Discord channel (§13) |
 | `META_SYSTEM_TOKEN`   | system user token (Meta business portfolio) | **Secret**, new articles on Facebook and Instagram (§13) |
 | `META_PAGE_ID` / `INSTAGRAM_ACCOUNT_ID` / `META_GRAPH_VERSION` | (optional) | Found from the token / from the Page / `v24.0` (§13) |
-| `TIKTOK_CLIENT_KEY` / `TIKTOK_CLIENT_SECRET` | TikTok developer portal (Sandbox until the audit) | The secret is a **Secret**: TikTok, after *Connect TikTok* (§13) |
+| `TIKTOK_CLIENT_KEY` / `TIKTOK_CLIENT_SECRET` | TikTok developer portal (Production since 2026-12-08) | The secret is a **Secret**: TikTok, after *Connect TikTok* (§13) |
 | `X_API_KEY` / `X_API_SECRET` / `X_ACCESS_TOKEN` / `X_ACCESS_SECRET` | X developer portal (unset today) | **Secrets**, X when switched on in Social settings (§13) |
 
 ---
