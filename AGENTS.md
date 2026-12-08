@@ -307,6 +307,8 @@ updated **root** `pnpm-lock.yaml` (CI uses `--frozen-lockfile` and will fail oth
   Discord card, and that block must keep following TikTok's content sharing
   guidelines (no default visibility, everything off by default, consent
   sentence, no logo or link on the TikTok image). Secrets on Railway only.
+  An article's `og:image` is the CMS card (`/api/social/og/:id.jpg`), not a
+  web `opengraph-image.tsx`.
 - **Esport descriptions** (2026-12-02): players, teams, competitions and
   editions get a short EN/FR description written by Haiku from our own facts
   only (CMS `src/esport/descriptions.ts`, job `esportDescriptions` every 5

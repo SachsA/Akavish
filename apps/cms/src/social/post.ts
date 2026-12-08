@@ -524,7 +524,8 @@ export function reportLine(results: NetworkResult[], title: string): string {
     if (r.status === 'processing') return `${name} ⏳ (en cours chez TikTok)`
     if (r.status === 'offered') return `${name} : carte envoyée`
     if (r.status === 'skipped') return `${name} : non (${r.detail ?? ''})`
-    return `${name} ❌ ${r.detail ?? ''}`
+    // <url>: no preview of the network's documentation under the line.
+    return `${name} ❌ ${(r.detail ?? '').replace(/(https?:\/\/[^\s>]+)/g, '<$1>')}`
   })
   return `📣 **Réseaux** · « ${title} » : ${parts.join(' · ')}`.slice(0, 1900)
 }

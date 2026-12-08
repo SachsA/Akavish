@@ -10,7 +10,7 @@ import type { FetchLike } from '@/scout/anthropic'
 import { socialConfig, type SocialConfig } from '@/social/config'
 import { resetPageCache } from '@/social/networks'
 import { cardSig, prepareTikTok, runSocialPost, type NetworkResult } from '@/social/post'
-import { socialCardHandler } from '@/social/card-route'
+import { socialCardHandler, socialOgHandler } from '@/social/card-route'
 import { handleTikTokInteraction } from '@/social/tiktok-interactions'
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -438,5 +438,17 @@ describe('social networks', () => {
     expect(res.headers.get('content-type')).toBe('image/jpeg')
     const bytes = Buffer.from(await res.arrayBuffer())
     expect(bytes.subarray(0, 2).toString('hex')).toBe('ffd8')
+  })
+
+  it('share image (og:image): published articles only', async () => {
+    const id = await newArticle('Share image')
+    const get = (file: string) => socialOgHandler({ payload, routeParams: { file } } as never)
+    expect((await get(`${id}.jpg`)).status).toBe(404)
+    await publish(id)
+    const res = await get(`${id}.jpg`)
+    expect(res.status).toBe(200)
+    expect(res.headers.get('content-type')).toBe('image/jpeg')
+    expect((await get(`${id}-fr.jpg`)).status).toBe(200)
+    expect((await get(`${id}.png`)).status).toBe(404)
   })
 })

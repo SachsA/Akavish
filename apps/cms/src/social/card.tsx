@@ -7,6 +7,9 @@
 //       image: TikTok's content sharing guidelines forbid adding brand names,
 //       logos or links to what is posted through the API. The text is kept in
 //       the top two thirds, clear of TikTok's own caption and buttons.
+//   og: 1200×630, the site's share image of an article (og:image: Facebook,
+//       X, WhatsApp, Discord… read it): the cover full width, the headline
+//       over it, the wordmark. English or French (GET /api/social/og/…).
 //
 // Rendered with next/og (Satori, the same engine as the site's share images),
 // then turned into a JPEG with sharp: Instagram only takes JPEG. Inter
@@ -16,11 +19,12 @@
 import { readFile } from 'node:fs/promises'
 import sharp from 'sharp'
 
-export type CardVariant = 'ig' | 'tt'
+export type CardVariant = 'ig' | 'tt' | 'og'
 
 export const CARD_SIZE: Record<CardVariant, { width: number; height: number; cover: number }> = {
   ig: { width: 1080, height: 1350, cover: 860 },
   tt: { width: 1080, height: 1920, cover: 1150 },
+  og: { width: 1200, height: 630, cover: 630 },
 }
 
 const BG = '#09090b'
@@ -38,6 +42,15 @@ export const CATEGORY_LABEL: Record<string, string> = {
   esport: 'Esport',
 }
 
+const CATEGORY_LABEL_FR: Record<string, string> = {
+  news: 'Actu',
+  leak: 'Leak',
+  review: 'Test',
+  preview: 'Aperçu',
+  conference: 'Conférence',
+  esport: 'Esport',
+}
+
 export interface CardInput {
   title: string
   category?: string | null
@@ -45,18 +58,25 @@ export interface CardInput {
   score?: number | null
   /** The cover, any format sharp reads. */
   cover?: Buffer | null
+  /** The share image of the French page: French category. */
+  locale?: 'en' | 'fr'
 }
 
 /** The line above the headline ("Review · 8.5/10"). Pure, tested. */
-export function eyebrow(category?: string | null, score?: number | null): string {
-  const label = (category && CATEGORY_LABEL[category]) || 'News'
+export function eyebrow(
+  category?: string | null,
+  score?: number | null,
+  locale: 'en' | 'fr' = 'en',
+): string {
+  const labels = locale === 'fr' ? CATEGORY_LABEL_FR : CATEGORY_LABEL
+  const label = (category && labels[category]) || labels.news
   return category === 'review' && typeof score === 'number' ? `${label} · ${score}/10` : label
 }
 
 /** Headline size: big for a short one, smaller as it gets longer. Pure, tested. */
 export function titleSize(title: string, variant: CardVariant): number {
   const n = title.length
-  const base = variant === 'tt' ? 84 : 72
+  const base = variant === 'tt' ? 84 : variant === 'og' ? 60 : 72
   if (n <= 45) return base
   if (n <= 75) return base - 10
   if (n <= 110) return base - 18
@@ -103,8 +123,101 @@ export async function renderCard(input: CardInput, variant: CardVariant): Promis
     : null
   const title = clip(input.title.trim(), MAX_TITLE)
   const ig = variant === 'ig'
+  const label = eyebrow(input.category, input.score, input.locale)
 
   const { ImageResponse } = await import('next/og')
+  if (variant === 'og') {
+    const og = await new ImageResponse(
+      <div
+        style={{
+          width: '100%',
+          height: '100%',
+          display: 'flex',
+          position: 'relative',
+          background: BG,
+          fontFamily: 'Inter',
+        }}
+      >
+        {cover ? (
+          // eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text
+          <img
+            src={`data:image/jpeg;base64,${cover.toString('base64')}`}
+            width={size.width}
+            height={size.height}
+            style={{
+              position: 'absolute',
+              left: 0,
+              top: 0,
+              width: size.width,
+              height: size.height,
+            }}
+          />
+        ) : null}
+        {/* Dark from the middle down, so the headline reads on any picture. */}
+        <div
+          style={{
+            position: 'absolute',
+            left: 0,
+            top: 0,
+            width: size.width,
+            height: size.height,
+            backgroundImage: `linear-gradient(to bottom, rgba(9,9,11,0.05) 0%, rgba(9,9,11,0.55) 45%, rgba(9,9,11,0.96) 78%, ${BG} 100%)`,
+          }}
+        />
+        <div
+          style={{
+            position: 'absolute',
+            left: 0,
+            bottom: 0,
+            width: size.width,
+            display: 'flex',
+            flexDirection: 'column',
+            padding: '0 56px 44px',
+          }}
+        >
+          <span
+            style={{
+              fontSize: 26,
+              fontWeight: 700,
+              textTransform: 'uppercase',
+              letterSpacing: 3,
+              color: ACCENT,
+            }}
+          >
+            {label}
+          </span>
+          <span
+            style={{
+              display: 'flex',
+              marginTop: 12,
+              fontSize: titleSize(title, 'og'),
+              fontWeight: 900,
+              lineHeight: 1.08,
+              color: WHITE,
+            }}
+          >
+            {clip(title, 110)}
+          </span>
+          <div
+            style={{
+              display: 'flex',
+              marginTop: 22,
+              justifyContent: 'space-between',
+              alignItems: 'center',
+            }}
+          >
+            <div style={{ display: 'flex' }}>
+              <span style={{ fontSize: 32, fontWeight: 900, color: WHITE }}>Akav</span>
+              <span style={{ fontSize: 32, fontWeight: 900, color: DIM }}>ish</span>
+            </div>
+            <span style={{ fontSize: 24, fontWeight: 700, color: MUTED }}>akavish.gg</span>
+          </div>
+        </div>
+      </div>,
+      { width: size.width, height: size.height, fonts: await fonts() },
+    ).arrayBuffer()
+    return sharp(Buffer.from(og)).jpeg({ quality: 86, mozjpeg: true }).toBuffer()
+  }
   const png = await new ImageResponse(
     <div
       style={{
@@ -156,7 +269,7 @@ export async function renderCard(input: CardInput, variant: CardVariant): Promis
             color: ACCENT,
           }}
         >
-          {eyebrow(input.category, input.score)}
+          {label}
         </span>
         <span
           style={{

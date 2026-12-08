@@ -871,7 +871,13 @@ below on the site's dark background, Inter Black (`fonts/`, OFL). 1080×1350 for
 Instagram with the wordmark and "Link in bio"; 1080×1920 for TikTok **without**
 them (TikTok forbids adding brand names, logos or links to what is posted
 through its API). Served as a JPEG by `GET /api/social/card/:id/:variant/:sig.jpg`
-(signed with `PAYLOAD_SECRET`, a draft included, never a redirect).
+(signed with `PAYLOAD_SECRET`, a draft included, never a redirect). A third,
+1200×630 landscape (the cover full width, the headline over it, the wordmark),
+is **the site's share image of an article**: `GET /api/social/og/:id.jpg`
+(`:id-fr.jpg` for the French page, French title and category), published
+articles only, unsigned, the web article page's `og:image` and
+`twitter:image` (2026-12-08: until then a black card with the title only, so
+Facebook's link posts had no picture).
 
 **Records**: `social-posts`, one row per article and network (unique), with
 the post's URL, or the error. A failure is reported and kept, never retried on

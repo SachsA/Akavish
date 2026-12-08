@@ -79,7 +79,7 @@ import {
 import { mediaWebpHandler } from './lib/media-webp'
 import { SocialPosts } from './collections/social/SocialPosts'
 import { SocialSettings } from './collections/social/SocialSettings'
-import { socialCardHandler } from './social/card-route'
+import { socialCardHandler, socialOgHandler } from './social/card-route'
 import { runSocialPost, socialPostHandler } from './social/post'
 import { tiktokCallbackHandler, tiktokConnectHandler } from './social/tiktok'
 import type { Network } from './social/config'
@@ -192,6 +192,8 @@ export default buildConfig({
     // Social networks (src/social/): the card image Instagram and TikTok
     // download (public, signed), TikTok's connection, and "post again" (editors).
     { path: '/social/card/:id/:variant/:sig', method: 'get', handler: socialCardHandler },
+    // The site's share image of a published article (og:image, apps/web).
+    { path: '/social/og/:file', method: 'get', handler: socialOgHandler },
     { path: '/social/tiktok/connect', method: 'get', handler: tiktokConnectHandler },
     { path: '/social/tiktok/callback', method: 'get', handler: tiktokCallbackHandler },
     { path: '/social/post', method: 'post', handler: socialPostHandler },

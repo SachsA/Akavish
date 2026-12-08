@@ -1,3 +1,4 @@
+// Also the site's share image of an article (socialOgHandler, below).
 // GET /api/social/card/:id/:variant/:sig.jpg: the social card of an article
 // (card.tsx), for Instagram and TikTok to download and for the Discord
 // preview. Public but signed (post.ts, cardUrl): a draft's card is only
@@ -65,6 +66,64 @@ export const socialCardHandler: PayloadHandler = async (req) => {
       'content-type': 'image/jpeg',
       'content-length': String(jpeg.length),
       'cache-control': 'public, max-age=300',
+    },
+  })
+}
+
+/**
+ * GET /api/social/og/:id.jpg (or :id-fr.jpg): an article's share image, the
+ * site's og:image (apps/web article page). Published articles only, so no
+ * signature; the French one with the French title when there is one.
+ */
+export const socialOgHandler: PayloadHandler = async (req) => {
+  const file = String((req.routeParams as Record<string, string | undefined>)?.file ?? '')
+  const m = /^(\d+)(-fr)?\.jpg$/.exec(file)
+  if (!m) return new Response('not found', { status: 404 })
+  const id = Number(m[1])
+  const fr = Boolean(m[2])
+  const art = (await req.payload
+    .findByID({ collection: 'articles', id, depth: 1, overrideAccess: true })
+    .catch(() => null)) as unknown as {
+    title: string
+    status?: string | null
+    category?: string | null
+    score?: number | null
+    updatedAt?: string
+    fr?: { title?: string | null } | null
+    coverImage?: { url?: string | null; sizes?: Record<string, { url?: string | null }> } | null
+  } | null
+  if (!art || art.status !== 'published') return new Response('not found', { status: 404 })
+
+  const title = (fr && art.fr?.title?.trim()) || art.title
+  const key = `${id}:og${fr ? '-fr' : ''}:${art.updatedAt ?? ''}`
+  let jpeg = cache.get(key)
+  if (!jpeg) {
+    const cover = art.coverImage && typeof art.coverImage === 'object' ? art.coverImage : null
+    // The 1920 px size is plenty for 1200 px, and lighter than an original PNG.
+    const raw = cover?.sizes?.hero?.url || cover?.url
+    const coverUrl = raw
+      ? raw.startsWith('http')
+        ? raw
+        : `${socialConfig().serverUrl}${raw}`
+      : null
+    const bytes = coverUrl
+      ? await fetch(coverUrl, { signal: AbortSignal.timeout(20_000) })
+          .then(async (r) => (r.ok ? Buffer.from(await r.arrayBuffer()) : null))
+          .catch(() => null)
+      : null
+    jpeg = await renderCard(
+      { title, category: art.category, score: art.score, cover: bytes, locale: fr ? 'fr' : 'en' },
+      'og',
+    )
+    cache.set(key, jpeg)
+    while (cache.size > KEEP) cache.delete(cache.keys().next().value as string)
+  }
+  return new Response(new Uint8Array(jpeg), {
+    headers: {
+      'content-type': 'image/jpeg',
+      'content-length': String(jpeg.length),
+      // The URL changes with the article (?v=), so it can be kept a day.
+      'cache-control': 'public, max-age=86400',
     },
   })
 }

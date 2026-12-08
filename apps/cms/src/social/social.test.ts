@@ -79,6 +79,9 @@ describe('card', () => {
     expect(eyebrow('review', 8.5)).toBe('Review · 8.5/10')
     expect(eyebrow('conference')).toBe('Showcase')
     expect(eyebrow(null)).toBe('News')
+    expect(eyebrow('review', 9, 'fr')).toBe('Test · 9/10')
+    expect(eyebrow('news', null, 'fr')).toBe('Actu')
+    expect(titleSize('short', 'og')).toBe(60)
     expect(titleSize('short', 'tt')).toBeGreaterThan(titleSize('x'.repeat(120), 'tt'))
   })
   it('signed URLs', () => {
@@ -132,6 +135,18 @@ describe('config and rules', () => {
       ],
       'Title',
     )
+    expect(
+      reportLine(
+        [
+          {
+            network: 'tiktok',
+            status: 'failed',
+            detail: 'url_ownership_unverified see https://developers.tiktok.com/doc/x',
+          },
+        ],
+        'T',
+      ),
+    ).toContain('see <https://developers.tiktok.com/doc/x>')
     expect(line).toBe(
       '📣 **Réseaux** · « Title » : Discord ✅ · [Instagram](<https://instagram.com/p/1>) ✅ · Facebook ❌ Facebook 400: bad · TikTok ⏳ (en cours chez TikTok)',
     )
