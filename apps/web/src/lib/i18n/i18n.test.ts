@@ -15,7 +15,7 @@ describe('paths', () => {
   })
 
   it('leaves external links, anchors and shared files alone', () => {
-    expect(localizePath('fr', 'https://x.com/akavish33')).toBe('https://x.com/akavish33')
+    expect(localizePath('fr', 'https://x.com/akavishgg')).toBe('https://x.com/akavishgg')
     expect(localizePath('fr', '#comments')).toBe('#comments')
     expect(localizePath('fr', '//cdn.example.com/a.png')).toBe('//cdn.example.com/a.png')
     expect(localizePath('fr', '/feed.xml')).toBe('/feed.xml')

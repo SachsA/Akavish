@@ -27,7 +27,7 @@ import { SaveButton } from '@/components/SaveButton'
 import { ScoreBadge } from '@/components/ScoreBadge'
 import { Comments } from '@/components/Comments'
 import { countWords, readingTimeMinutes } from '@/lib/reading-time'
-import { absoluteUrl, SITE_NAME, SITE_URL } from '@/lib/site'
+import { absoluteUrl, SAME_AS, SITE_NAME, SITE_URL } from '@/lib/site'
 import { categoryByValue } from '@/lib/categories'
 import { breadcrumbList } from '@/lib/structured-data'
 import { JsonLd } from '@/components/JsonLd'
@@ -174,6 +174,7 @@ export default async function ArticlePage({ params }: Params) {
       name: SITE_NAME,
       url: SITE_URL,
       logo: { '@type': 'ImageObject', url: absoluteUrl('/icon.png') },
+      sameAs: SAME_AS,
     },
     isAccessibleForFree: true,
     inLanguage: isInLanguage(article, locale) ? locale : 'en',

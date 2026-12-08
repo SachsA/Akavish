@@ -3,7 +3,7 @@ import { Suspense } from 'react'
 import { ClerkProvider } from '@clerk/nextjs'
 import { frFR } from '@clerk/localizations'
 import Link from '@/components/LocaleLink'
-import { SITE_URL, SITE_NAME, SITE_TWITTER, SITE_SOCIALS } from '@/lib/site'
+import { SITE_URL, SITE_NAME, SITE_TWITTER, SOCIAL_LINKS } from '@/lib/site'
 import { DeferredAnalytics } from '@/components/DeferredAnalytics'
 import { NavigationProgress } from '@/components/NavigationProgress'
 import { SpoilerSync } from '@/components/SpoilerSync'
@@ -216,11 +216,7 @@ function Footer() {
     },
   ]
 
-  const socials = [
-    { label: 'X', href: SITE_SOCIALS.x },
-    { label: 'Discord', href: SITE_SOCIALS.discord },
-    { label: 'YouTube', href: SITE_SOCIALS.youtube },
-  ]
+  const socials = SOCIAL_LINKS
 
   return (
     <footer className="border-t border-zinc-800 mt-16">
@@ -265,7 +261,7 @@ function Footer() {
           <p className="text-xs text-zinc-400">
             {t.footer.rights(new Date().getFullYear())}
           </p>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center justify-center gap-x-1 gap-y-1">
             {socials.map((s) => (
               <a
                 key={s.label}

@@ -14,7 +14,7 @@ export const SITE_URL = normalize(
 export const SITE_NAME = 'Akavish'
 export const SITE_DESCRIPTION =
   'Breaking gaming news, exclusive leaks, in-depth reviews and conference recaps.'
-export const SITE_TWITTER = '@akavish33'
+export const SITE_TWITTER = '@akavishgg'
 
 /**
  * Official social profiles. Defined once here because they're rendered in
@@ -26,10 +26,32 @@ export const SITE_TWITTER = '@akavish33'
  * expire" and unlimited uses, or the link silently dies.
  */
 export const SITE_SOCIALS = {
-  x: 'https://x.com/akavish33',
+  x: 'https://x.com/akavishgg',
+  instagram: 'https://www.instagram.com/akavish.gg/',
+  tiktok: 'https://www.tiktok.com/@akavish.gg',
+  facebook: 'https://www.facebook.com/profile.php?id=61597226884783',
   discord: 'https://discord.gg/4E2zJefGCX',
-  youtube: 'https://www.youtube.com/@akavish33',
+  youtube: 'https://www.youtube.com/@akavishgg',
 } as const
+
+/** In the order the footer and /contact list them. */
+export const SOCIAL_LINKS: Array<{ label: string; href: string }> = [
+  { label: 'X', href: SITE_SOCIALS.x },
+  { label: 'Instagram', href: SITE_SOCIALS.instagram },
+  { label: 'TikTok', href: SITE_SOCIALS.tiktok },
+  { label: 'Facebook', href: SITE_SOCIALS.facebook },
+  { label: 'Discord', href: SITE_SOCIALS.discord },
+  { label: 'YouTube', href: SITE_SOCIALS.youtube },
+]
+
+/** The profiles that are Akavish itself (schema.org `sameAs`): not the Discord invite. */
+export const SAME_AS = [
+  SITE_SOCIALS.x,
+  SITE_SOCIALS.instagram,
+  SITE_SOCIALS.tiktok,
+  SITE_SOCIALS.facebook,
+  SITE_SOCIALS.youtube,
+]
 
 // Build an absolute URL from a path.
 export function absoluteUrl(path = ''): string {

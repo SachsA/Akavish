@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { ContentPage } from '@/components/ContentPage'
-import { SITE_SOCIALS } from '@/lib/site'
+import { Fragment } from 'react'
+import { SOCIAL_LINKS } from '@/lib/site'
 import { alternates } from '@/lib/i18n/metadata'
 import { getMessages, setRequestLocale } from '@/lib/i18n/server'
 
@@ -13,19 +14,17 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 }
 
 function Socials({ and }: { and: string }) {
+  const last = SOCIAL_LINKS.length - 1
   return (
     <>
-      <a href={SITE_SOCIALS.x} target="_blank" rel="noopener noreferrer">
-        X
-      </a>
-      ,{' '}
-      <a href={SITE_SOCIALS.discord} target="_blank" rel="noopener noreferrer">
-        Discord
-      </a>{' '}
-      {and}{' '}
-      <a href={SITE_SOCIALS.youtube} target="_blank" rel="noopener noreferrer">
-        YouTube
-      </a>
+      {SOCIAL_LINKS.map((s, i) => (
+        <Fragment key={s.label}>
+          {i > 0 ? (i === last ? ` ${and} ` : ', ') : null}
+          <a href={s.href} target="_blank" rel="noopener noreferrer">
+            {s.label}
+          </a>
+        </Fragment>
+      ))}
     </>
   )
 }
