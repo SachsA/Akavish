@@ -9,7 +9,8 @@ export interface SocialConfig {
   discordWebhook?: string
   /** Facebook Page and its Instagram professional account. */
   meta?: {
-    pageId: string
+    /** Found from the token when unset (the one Page its system user manages). */
+    pageId?: string
     /** System user token of the business portfolio (pages_manage_posts, instagram_content_publish…). */
     token: string
     /** Found from the Page when unset. */
@@ -30,16 +31,16 @@ const trim = (v: string | undefined) => v?.trim() || undefined
 
 export function socialConfig(env: Record<string, string | undefined> = process.env): SocialConfig {
   const pageId = trim(env.META_PAGE_ID)
-  const metaToken = trim(env.META_ACCESS_TOKEN)
+  const metaToken = trim(env.META_SYSTEM_TOKEN)
   const tkKey = trim(env.TIKTOK_CLIENT_KEY)
   const tkSecret = trim(env.TIKTOK_CLIENT_SECRET)
   const x = [env.X_API_KEY, env.X_API_SECRET, env.X_ACCESS_TOKEN, env.X_ACCESS_SECRET].map(trim)
   return {
     discordWebhook: trim(env.SOCIAL_DISCORD_WEBHOOK_URL),
-    ...(pageId && metaToken
+    ...(metaToken
       ? {
           meta: {
-            pageId,
+            ...(pageId ? { pageId } : {}),
             token: metaToken,
             instagramId: trim(env.INSTAGRAM_ACCOUNT_ID),
             version: trim(env.META_GRAPH_VERSION) ?? 'v24.0',

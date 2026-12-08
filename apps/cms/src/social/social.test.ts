@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { eyebrow, titleSize } from './card'
 import { socialConfig } from './config'
-import { oauthHeader } from './networks'
+import { oauthHeader, pageAccess, resetPageCache } from './networks'
 import { cardSig, cardUrl, checkCardSig, excluded, networkOn, reportLine } from './post'
 import {
   discordAnnouncement,
@@ -100,13 +100,13 @@ describe('config and rules', () => {
     expect(socialConfig({})).toMatchObject({ webUrl: 'http://localhost:3000' })
     expect(socialConfig({}).meta).toBeUndefined()
     const c = socialConfig({
-      META_PAGE_ID: '1',
-      META_ACCESS_TOKEN: 't',
+      META_SYSTEM_TOKEN: 't',
       TIKTOK_CLIENT_KEY: 'k',
       X_API_KEY: 'a',
       SOCIAL_DISCORD_WEBHOOK_URL: ' https://discord.com/api/webhooks/1/x ',
     })
-    expect(c.meta).toEqual({ pageId: '1', token: 't', instagramId: undefined, version: 'v24.0' })
+    expect(c.meta).toEqual({ token: 't', instagramId: undefined, version: 'v24.0' })
+    expect(socialConfig({ META_SYSTEM_TOKEN: 't', META_PAGE_ID: '9' }).meta?.pageId).toBe('9')
     expect(c.tiktok).toBeUndefined()
     expect(c.x).toBeUndefined()
     expect(c.discordWebhook).toBe('https://discord.com/api/webhooks/1/x')
@@ -293,5 +293,64 @@ describe('tiktok block', () => {
     expect(next.components).toHaveLength(4)
     expect(JSON.stringify(next.components[0])).toContain('scout:publish:3')
     expect(JSON.stringify(next.components[1])).toContain('"default":true')
+  })
+})
+
+describe('Facebook Page from the system user token', () => {
+  const answer = (body: unknown) => async () => Response.json(body)
+  const meta = { token: 'SYS', version: 'v24.0' }
+  it('the one Page it manages, else the one called Akavish', async () => {
+    resetPageCache()
+    expect(
+      await pageAccess(
+        meta,
+        answer({
+          data: [
+            {
+              id: '5',
+              name: 'Akavish',
+              access_token: 'PT',
+              instagram_business_account: { id: 'IG' },
+            },
+          ],
+        }),
+      ),
+    ).toMatchObject({ pageId: '5', token: 'PT', instagramId: 'IG' })
+    resetPageCache()
+    expect(
+      await pageAccess(
+        meta,
+        answer({
+          data: [
+            { id: '1', name: 'Other', access_token: 'A' },
+            { id: '2', name: 'akavish', access_token: 'B' },
+          ],
+        }),
+      ),
+    ).toMatchObject({ pageId: '2', token: 'B' })
+    resetPageCache()
+    await expect(
+      pageAccess(
+        meta,
+        answer({
+          data: [
+            { id: '1', name: 'A' },
+            { id: '2', name: 'B' },
+          ],
+        }),
+      ),
+    ).rejects.toThrow(/META_PAGE_ID/)
+    resetPageCache()
+    await expect(pageAccess(meta, answer({ data: [] }))).rejects.toThrow(/manages no Page/)
+  })
+  it('META_PAGE_ID when set', async () => {
+    resetPageCache()
+    const urls: string[] = []
+    const r = await pageAccess({ ...meta, pageId: '9' }, async (url) => {
+      urls.push(url)
+      return Response.json({ id: '9', access_token: 'PT' })
+    })
+    expect(r).toMatchObject({ pageId: '9', token: 'PT' })
+    expect(urls[0]).toContain('/v24.0/9?')
   })
 })

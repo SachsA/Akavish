@@ -54,7 +54,7 @@ const content = {
 const cfg: SocialConfig = {
   ...socialConfig({}),
   discordWebhook: 'https://discord.test/api/webhooks/1/abc',
-  meta: { pageId: 'PAGE', token: 'SYS', version: 'v24.0' },
+  meta: { token: 'SYS', version: 'v24.0' },
   tiktok: { clientKey: 'ck', clientSecret: 'cs' },
   serverUrl: 'https://cms.test',
   webUrl: 'https://site.test',
@@ -70,6 +70,17 @@ const fake: FetchLike = async (url, init) => {
   if (u.host === 'discord.test')
     return Response.json({ id: 'd1', channel_id: 'c1', guild_id: 'g1' })
   if (u.host === 'graph.facebook.com') {
+    if (u.pathname.endsWith('/me/accounts'))
+      return Response.json({
+        data: [
+          {
+            id: 'PAGE',
+            name: 'Akavish',
+            access_token: 'PAGE_TOKEN',
+            instagram_business_account: { id: 'IG' },
+          },
+        ],
+      })
     if (u.pathname.endsWith('/PAGE'))
       return Response.json({ access_token: 'PAGE_TOKEN', instagram_business_account: { id: 'IG' } })
     if (u.pathname.endsWith('/PAGE/feed')) return Response.json({ id: 'PAGE_123' })

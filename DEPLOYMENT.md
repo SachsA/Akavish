@@ -1012,7 +1012,7 @@ Neon, R2 or Resend, never through the CMS. Check *those* services' logs.
 | `READER_API_SECRET` | Railway **and** Vercel (same value) | Generate: `openssl rand -hex 32` | Saved articles and `/account` say "unavailable" | 🟠 read and edit any reader's saved articles |
 | `CLERK_WEBHOOK_SECRET` | Railway | Clerk → Webhooks → the endpoint → Signing secret → rotate | Profile sync and account deletion, until Railway redeploys | 🟠 fake profile updates or deletions |
 | `MODERATION_DISCORD_WEBHOOK_URL` | Railway | Discord → the moderation channel → Integrations → Webhooks → delete, create a new one | Report alerts (still in `/admin`) | 🟡 post into the channel |
-| `META_ACCESS_TOKEN` | Railway | Meta Business Suite → Settings → System users → the user → *Generate new token* (and revoke the old one there) | Facebook and Instagram posts | 🟠 post as the Page and on Instagram |
+| `META_SYSTEM_TOKEN` | Railway | Meta Business Suite → Settings → System users → the user → *Generate new token* (and revoke the old one there) | Facebook and Instagram posts | 🟠 post as the Page and on Instagram |
 | `TIKTOK_CLIENT_SECRET` | Railway | TikTok developer portal → the app → *Client secret* → reset; then *Connect TikTok* again (§13) | TikTok posts | 🟠 with a stolen token, post on the TikTok account |
 | `SOCIAL_DISCORD_WEBHOOK_URL` | Railway | Discord → the public news channel → Integrations → Webhooks → delete, create a new one | Discord posts | 🟠 post into the public channel |
 | `VAPID_PRIVATE_KEY` | Railway | `npx web-push generate-vapid-keys`, then the new public key on Railway **and** Vercel (§6.5d) | Push stops; every reader must turn it on again | 🟠 push notifications as Akavish to subscribed browsers |
@@ -1647,7 +1647,7 @@ corrections, and the morning esport results. In English.
 | Network | What goes | Needs |
 | --- | --- | --- |
 | Discord (public channel) | an embed: headline, excerpt, cover, link | `SOCIAL_DISCORD_WEBHOOK_URL` |
-| Facebook Page "Akavish" | a link post (the excerpt, then the link: Facebook draws the card from the page) | `META_PAGE_ID`, `META_ACCESS_TOKEN` |
+| Facebook Page "Akavish" | a link post (the excerpt, then the link: Facebook draws the card from the page) | `META_SYSTEM_TOKEN` |
 | Instagram (professional, linked to the Page) | the card image (cover + headline, 1080×1350 JPEG) and a caption ending in "link in bio" | same as Facebook |
 | TikTok | the card image (1080×1920, no logo nor link: TikTok forbids them), only when a visibility is picked on the Discord card | `TIKTOK_CLIENT_KEY`, `TIKTOK_CLIENT_SECRET`, then *Connect TikTok* |
 | X | the headline and the link. **Off** (Social settings), ready: scout stories above a score, 20 $ a month at most (about 0.20 $ a post with a link) | `X_API_KEY`, `X_API_SECRET`, `X_ACCESS_TOKEN`, `X_ACCESS_SECRET` |
@@ -1672,11 +1672,12 @@ API** with *Direct Post*, scopes `user.info.basic` and `video.publish`
 `akavish.gg`, verified with a TXT record at Cloudflare (it covers
 `cms.akavish.gg`, where the card images are). X account created, no API keys.
 
-**On Railway (CMS).** `SOCIAL_DISCORD_WEBHOOK_URL`, `META_PAGE_ID` (the Page's
-id: Page → *About* → *Page transparency*, or Meta Business Suite → Settings),
-`META_ACCESS_TOKEN` (the system user token), `TIKTOK_CLIENT_KEY`,
-`TIKTOK_CLIENT_SECRET`. Optional: `INSTAGRAM_ACCOUNT_ID` (found from the Page
-otherwise), `META_GRAPH_VERSION` (`v24.0`).
+**On Railway (CMS), set by Alex on 2026-12-08.** `SOCIAL_DISCORD_WEBHOOK_URL`,
+`META_SYSTEM_TOKEN` (the system user token), `TIKTOK_CLIENT_KEY`,
+`TIKTOK_CLIENT_SECRET`. The Page is found from the token (the one Page the
+system user manages, or the one called *Akavish*), its Instagram account from
+the Page. Optional: `META_PAGE_ID` (only if the system user gets several
+Pages), `INSTAGRAM_ACCOUNT_ID`, `META_GRAPH_VERSION` (`v24.0`).
 
 **Connect TikTok, once.** Logged into `/admin`, open
 `https://cms.akavish.gg/api/social/tiktok/connect`, log in as the Akavish
@@ -1759,8 +1760,8 @@ submit. Approved, posts can be public.
 | `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` | `npx web-push generate-vapid-keys` | Web push; the private one is a **Secret** (§6.5d). Unset → no push, the bell still works |
 | `VAPID_SUBJECT`       | `mailto:hello@akavish.gg`        | Web push contact for the push services (§6.5d) |
 | `SOCIAL_DISCORD_WEBHOOK_URL` | `https://discord.com/api/webhooks/…` | **Secret**, new articles on the public Discord channel (§13) |
-| `META_PAGE_ID` / `META_ACCESS_TOKEN` | Page id / system user token | The token is a **Secret**: new articles on Facebook and Instagram (§13) |
-| `INSTAGRAM_ACCOUNT_ID` / `META_GRAPH_VERSION` | (optional) | Found from the Page / `v24.0` (§13) |
+| `META_SYSTEM_TOKEN`   | system user token (Meta business portfolio) | **Secret**, new articles on Facebook and Instagram (§13) |
+| `META_PAGE_ID` / `INSTAGRAM_ACCOUNT_ID` / `META_GRAPH_VERSION` | (optional) | Found from the token / from the Page / `v24.0` (§13) |
 | `TIKTOK_CLIENT_KEY` / `TIKTOK_CLIENT_SECRET` | TikTok developer portal (Sandbox until the audit) | The secret is a **Secret**: TikTok, after *Connect TikTok* (§13) |
 | `X_API_KEY` / `X_API_SECRET` / `X_ACCESS_TOKEN` / `X_ACCESS_SECRET` | X developer portal (unset today) | **Secrets**, X when switched on in Social settings (§13) |
 

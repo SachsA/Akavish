@@ -65,27 +65,64 @@ export async function postDiscord(
 type Meta = NonNullable<SocialConfig['meta']>
 const graph = (meta: Meta, path: string) => `https://graph.facebook.com/${meta.version}/${path}`
 
-let pageCache: { key: string; token: string; instagramId?: string; at: number } | null = null
+let pageCache: {
+  key: string
+  pageId: string
+  token: string
+  instagramId?: string
+  at: number
+} | null = null
 
-/** The Page's own token (and its Instagram account), from the system user token. Kept an hour. */
+interface PageInfo {
+  id?: string
+  name?: string
+  access_token?: string
+  instagram_business_account?: { id?: string }
+}
+
+/**
+ * The Page's own token (and its Instagram account), from the system user
+ * token. Without META_PAGE_ID, the Page the system user manages (the one
+ * called Akavish if there are several). Kept an hour.
+ */
 export async function pageAccess(
   meta: Meta,
   fetchImpl: FetchLike = fetch,
-): Promise<{ token: string; instagramId?: string }> {
-  const key = `${meta.pageId}:${meta.token.slice(-8)}`
+): Promise<{ pageId: string; token: string; instagramId?: string }> {
+  const key = `${meta.pageId ?? ''}:${meta.token.slice(-8)}`
   if (pageCache && pageCache.key === key && Date.now() - pageCache.at < 3600_000) return pageCache
-  const url = new URL(graph(meta, meta.pageId))
-  url.searchParams.set('fields', 'access_token,instagram_business_account')
+  const fields = 'id,name,access_token,instagram_business_account'
+  const url = new URL(graph(meta, meta.pageId ?? 'me/accounts'))
+  url.searchParams.set('fields', fields)
   url.searchParams.set('access_token', meta.token)
   const body = await readJson(
     await fetchImpl(url.toString(), { method: 'GET', signal: AbortSignal.timeout(TIMEOUT) }),
     'Facebook Page',
   )
-  const token = body.access_token as string | undefined
-  if (!token)
+  let page: PageInfo | undefined
+  if (meta.pageId) page = body as PageInfo
+  else {
+    const pages = (Array.isArray(body.data) ? body.data : []) as PageInfo[]
+    page =
+      pages.length === 1 ? pages[0] : pages.find((p) => p.name?.trim().toLowerCase() === 'akavish')
+    if (!page)
+      throw new Error(
+        pages.length
+          ? `Facebook: several Pages (${pages.map((p) => p.name).join(', ')}), set META_PAGE_ID`
+          : 'Facebook: the system user manages no Page (assign it the Page in the business portfolio)',
+      )
+  }
+  const token = page.access_token
+  const pageId = page.id ?? meta.pageId
+  if (!token || !pageId)
     throw new Error('Facebook Page: no Page token (is the system user assigned to the Page?)')
-  const ig = (body.instagram_business_account as { id?: string } | undefined)?.id
-  pageCache = { key, token, instagramId: meta.instagramId ?? ig, at: Date.now() }
+  pageCache = {
+    key,
+    pageId,
+    token,
+    instagramId: meta.instagramId ?? page.instagram_business_account?.id,
+    at: Date.now(),
+  }
   return pageCache
 }
 
@@ -117,10 +154,10 @@ export async function postFacebook(
   post: { message: string; link: string },
   fetchImpl: FetchLike = fetch,
 ): Promise<Posted> {
-  const { token } = await pageAccess(meta, fetchImpl)
+  const { token, pageId } = await pageAccess(meta, fetchImpl)
   const body = await graphPost(
     meta,
-    `${meta.pageId}/feed`,
+    `${pageId}/feed`,
     { message: post.message, link: post.link, access_token: token },
     'Facebook',
     fetchImpl,
