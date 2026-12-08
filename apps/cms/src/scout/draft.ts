@@ -8,7 +8,9 @@ import { callTool } from './anthropic'
 import { thresholdFor } from './score'
 import { checkBudget, recordUsage } from './budget'
 import type { ItemDoc, ScoutContext, SettingsDoc, SourceDoc, StoryDoc } from './context'
-import { draftMessage, sendBotMessage } from './discord-bot'
+import { draftMessage, sendBotMessage, type DraftCard } from './discord-bot'
+import { socialConfig } from '../social/config'
+import { cardUrl, prepareTikTok } from '../social/post'
 import {
   blocksToText,
   cleanDraft,
@@ -638,6 +640,34 @@ async function postCard(
   const absolute = (u?: string | null) =>
     !u ? undefined : u.startsWith('http') ? u : `${ctx.config.serverUrl}${u}`
   let messageId: string | undefined
+  // TikTok's block: the account, the options, the preview (src/social/).
+  // Never on esport results, never blocking the draft.
+  let tiktok: DraftCard['tiktok']
+  if (
+    ctx.config.bot &&
+    !ctx.config.dryRun &&
+    (story as { esportKind?: string | null }).esportKind !== 'result'
+  ) {
+    try {
+      const cfg = socialConfig()
+      const choice = await prepareTikTok(
+        ctx.payload,
+        {
+          id: articleId,
+          title: c.title,
+          excerpt: c.excerpt,
+          category: c.category,
+          game: c.game ?? null,
+          url: '',
+        },
+        cfg,
+      )
+      if (choice)
+        tiktok = { choice, previewUrl: cardUrl(cfg, articleId, 'tt', `${version}-${Date.now()}`) }
+    } catch (err) {
+      ctx.payload.logger.warn({ msg: '[social] tiktok block skipped', error: String(err) })
+    }
+  }
   const card = {
     storyId,
     articleId,
@@ -658,6 +688,7 @@ async function postCard(
     game: c.game,
     photoHint: c.photoHint,
     gameFacts: c.gameFacts,
+    tiktok,
   }
   if (ctx.config.bot && !ctx.config.dryRun) {
     messageId = await sendBotMessage(

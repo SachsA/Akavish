@@ -77,6 +77,12 @@ import {
   commentVoteHandler,
 } from './lib/comments'
 import { mediaWebpHandler } from './lib/media-webp'
+import { SocialPosts } from './collections/social/SocialPosts'
+import { SocialSettings } from './collections/social/SocialSettings'
+import { socialCardHandler } from './social/card-route'
+import { runSocialPost, socialPostHandler } from './social/post'
+import { tiktokCallbackHandler, tiktokConnectHandler } from './social/tiktok'
+import type { Network } from './social/config'
 import { revalidateAllHandler } from './lib/revalidate-web'
 
 const filename = fileURLToPath(import.meta.url)
@@ -140,6 +146,8 @@ export default buildConfig({
     ScoutStories,
     ScoutUsage,
     ScoutEvents,
+    // New articles on Discord, Facebook, Instagram, TikTok, X (src/social/).
+    SocialPosts,
     // Esport schedules and results from PandaScore (src/esport/).
     EsportTournaments,
     EsportMatches,
@@ -152,7 +160,7 @@ export default buildConfig({
     // Everyone in a lineup or a current roster (the player pages).
     EsportPlayers,
   ],
-  globals: [ScoutSettings, CommunitySettings],
+  globals: [ScoutSettings, CommunitySettings, SocialSettings],
   // Newsletter double opt-in, called by the web (src/lib/newsletter.ts).
   // Public on purpose: no login, no access to the collection itself.
   endpoints: [
@@ -181,6 +189,12 @@ export default buildConfig({
     { path: '/scout/game-images', method: 'post', handler: gameImagesHandler },
     // Editors: add the trailers to a showcase recap already written (src/scout/trailers.ts).
     { path: '/scout/trailers', method: 'post', handler: articleTrailersHandler },
+    // Social networks (src/social/): the card image Instagram and TikTok
+    // download (public, signed), TikTok's connection, and "post again" (editors).
+    { path: '/social/card/:id/:variant/:sig', method: 'get', handler: socialCardHandler },
+    { path: '/social/tiktok/connect', method: 'get', handler: tiktokConnectHandler },
+    { path: '/social/tiktok/callback', method: 'get', handler: tiktokCallbackHandler },
+    { path: '/social/post', method: 'post', handler: socialPostHandler },
     // Reader accounts and saved articles, for the website (READER_API_SECRET)
     // and Clerk's webhook (signed). Details in src/lib/readers.ts.
     { path: '/reader-api/sync', method: 'post', handler: readerSyncHandler },
@@ -237,6 +251,8 @@ export default buildConfig({
       // Esport descriptions (src/esport/descriptions.ts): Claude calls, on
       // their own queue so they never hold up the sync.
       { cron: '* * * * *', queue: 'descriptions' },
+      // New articles on the social networks (src/social/post.ts).
+      { cron: '* * * * *', queue: 'social' },
     ],
     tasks: [
       {
@@ -401,6 +417,32 @@ export default buildConfig({
           if (running.totalDocs) return { output: { skipped: 'another run is on' } }
           const results = await runCompetitionSync(req.payload)
           return { output: { results } }
+        },
+      },
+      {
+        // An article on the social networks, 2 to 3 minutes after its first
+        // publication (src/social/post.ts). Each network once; failures are
+        // kept in social-posts and reported on Discord, never retried alone.
+        slug: 'socialPost',
+        retries: 0,
+        inputSchema: [
+          { name: 'articleId', type: 'number', required: true },
+          // Comma-separated; all of them when empty.
+          { name: 'networks', type: 'text' },
+          { name: 'retryFailed', type: 'checkbox' },
+        ],
+        handler: async ({ input, req }) => {
+          const i = input as {
+            articleId: number
+            networks?: string | null
+            retryFailed?: boolean | null
+          }
+          const results = await runSocialPost(req.payload, {
+            articleId: Number(i.articleId),
+            ...(i.networks ? { networks: i.networks.split(',') as Network[] } : {}),
+            retryFailed: Boolean(i.retryFailed),
+          })
+          return { output: { results: results.map((r) => `${r.network}:${r.status}`).join(',') } }
         },
       },
       {

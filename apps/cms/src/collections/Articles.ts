@@ -7,6 +7,7 @@ import { syncArticleToSearch, removeArticleFromSearch } from '../lib/article-sea
 import { revalidateAfterChange, revalidateAfterDelete } from '../lib/revalidate-web'
 import { isLiveArticle, sourceHash, stableJson } from '../lib/translate'
 import { notifyArticle } from '../lib/esport-follows'
+import { queueSocialPost } from '../social/post'
 import {
   articleEsport,
   editionNamesList,
@@ -226,6 +227,16 @@ export const Articles: CollectionConfig = {
         }
         return doc
       },
+      // First publication: on the social networks 2 to 3 minutes later
+      // (src/social/post.ts). Each network once, whatever happens next.
+      async ({ doc, previousDoc, req }) => {
+        if (doc._status === 'published' && previousDoc?._status !== 'published') {
+          await queueSocialPost(req.payload, Number(doc.id), { req }).catch((err) =>
+            req.payload.logger.warn({ msg: '[social] not queued', id: doc.id, error: String(err) }),
+          )
+        }
+        return doc
+      },
       // Queue the French translation marked "pending" above. A minute's wait,
       // so several saves in a row make one translation of the latest text.
       async ({ doc, req }) => {
@@ -251,6 +262,13 @@ export const Articles: CollectionConfig = {
           req,
         })
         await purgeArticleComments(req.payload, id, req)
+        // What was posted on the social networks stays there; only our record of it goes.
+        await req.payload.delete({
+          collection: 'social-posts' as never,
+          where: { article: { equals: id } },
+          overrideAccess: true,
+          req,
+        })
       },
     ],
     afterDelete: [

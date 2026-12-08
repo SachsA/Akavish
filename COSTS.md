@@ -35,13 +35,15 @@ VAT, on the 29th), used to build the site.
 | Sentry | Error tracking | Free tier's events/month (5,000 errors, 5 million spans: traces sampled at 2% since 2026-12-01, the spans ran out on 11-30) |
 | UptimeRobot | Uptime checks (web + CMS) | Free plan |
 | GitHub | Code, CI, backup workflow | Free. Private since 2026-12-01 (it was public: prospecting emails quoted it): Actions count then, 2,000 free minutes a month; November used ~1,800 (218 CI pushes of ~5-7 min, Dependabot, the nightly backup), ~1,450 once docs-only pushes skip CI. Watch Settings → Billing → Actions if pushes pile up |
-| Discord | Scout bot, channels | Free |
+| Discord | Scout bot, channels, new articles on the public channel (webhook) | Free |
+| Meta Graph API | New articles on the Facebook Page and Instagram (since 2026-12-08) | Free; Instagram: 100 API posts a day per account |
+| TikTok Content Posting API | New articles on TikTok when picked on the Discord card (since 2026-12-08) | Free; about 15 posts a day per account |
 
 ## Coming when we turn them on
 
 | What | For | Estimated cost |
 | --- | --- | --- |
-| X API | Scout step 3 (leakers), "Sign in with X" | Pay per use, ~0.005 $ per post read: ~20-90 $/month for about 30 accounts |
+| X API | Scout step 3 (leakers), "Sign in with X", new articles on X (ready, off) | Pay per use, ~0.005 $ per post read: ~20-90 $/month for about 30 accounts. Posting: ~0.20 $ a post with a link, capped at 20 $/month in code (*Social settings*), big news only |
 | Meilisearch Cloud | Faster, typo-tolerant search (+ French index) | Usage based, probably ~30 $/month and up (exact price in their console) |
 | Resend paid | Sending the newsletter past ~100 emails/day | ~20 $/month |
 | Staging | A copy of the site to test on | ~5-10 $/month (Railway service + Neon branch) |

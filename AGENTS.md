@@ -299,6 +299,14 @@ updated **root** `pnpm-lock.yaml` (CI uses `--frozen-lockfile` and will fail oth
   holders' and the game's companies' channels (CMS `src/scout/youtube.ts`,
   `trailers.ts`, `YOUTUBE_API_KEY`; a Company's and an Event's
   `youtubeChannelId`). Never take a video from any other channel.
+- **Social networks** (2026-12-08): every article is posted once on
+  Discord, Facebook, Instagram (and TikTok, X), 2 to 3 minutes after its
+  first publication (CMS `src/social/`, job `socialPost`, `social-posts`,
+  global `social-settings`). Never live updates, corrections or esport
+  results. TikTok only with a visibility picked in the TikTok block of the
+  Discord card, and that block must keep following TikTok's content sharing
+  guidelines (no default visibility, everything off by default, consent
+  sentence, no logo or link on the TikTok image). Secrets on Railway only.
 - **Esport descriptions** (2026-12-02): players, teams, competitions and
   editions get a short EN/FR description written by Haiku from our own facts
   only (CMS `src/esport/descriptions.ts`, job `esportDescriptions` every 5

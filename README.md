@@ -18,6 +18,7 @@
 | Hosting  | Vercel Pro (web) + Railway (CMS) + Expo EAS (mobile, later)         |
 | Esport data | PandaScore (free plan): matches, competitions, teams, players  |
 | AI scout | Claude API (Haiku triage, Sonnet drafts) + a Discord bot            |
+| Socials  | Discord webhook · Meta Graph API (Facebook, Instagram) · TikTok Content Posting API · X (ready, off) |
 | Monorepo | Turborepo + pnpm workspaces                                         |
 
 ## Structure
@@ -61,6 +62,9 @@ Newsletter). The **AI scout** runs inside the CMS too: it reads games news
 feeds, groups and scores stories with Claude, drafts the best ones (with a
 cover and the official videos), and asks
 for a Publish / Edit / Reject click in a private Discord channel (`apps/cms/README.md` → AI scout).
+Every new article is then **posted on the socials** (Discord, Facebook,
+Instagram, TikTok when picked on the Discord card), once, a few minutes after
+it goes out (`apps/cms/README.md` → Social networks).
 **Esport** data comes from PandaScore's free API, read by the CMS: matches every
 10 minutes (Results, Calendar, brackets), and every hour the competitions, their
 editions, teams, lineups and players for CS2, Valorant, LoL, R6 Siege, Rocket
@@ -101,6 +105,7 @@ flowchart LR
   cms -->|AI scout: triage, drafts| claude[Claude API]
   cms -->|AI scout: digests, drafts| discord[Discord · private channel]
   discord -->|Publish / Edit / Reject| cms
+  cms -->|new articles| socials[Discord · Facebook · Instagram · TikTok]
   web -. errors .-> sentry[Sentry]
   cms -. errors .-> sentry
 

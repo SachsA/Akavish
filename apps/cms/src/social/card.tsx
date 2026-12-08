@@ -1,0 +1,194 @@
+// ─── Social card image (2026-12-08) ──────────────────────────────────────────
+// The picture posted on Instagram and TikTok: the article's cover on top, its
+// category and headline below, on the site's dark background.
+//   ig: 1080×1350 (4:5, the tallest Instagram takes in the feed), with the
+//       Akavish wordmark and "Link in bio".
+//   tt: 1080×1920 (9:16, TikTok photo mode). No wordmark nor link on the
+//       image: TikTok's content sharing guidelines forbid adding brand names,
+//       logos or links to what is posted through the API. The text is kept in
+//       the top two thirds, clear of TikTok's own caption and buttons.
+//
+// Rendered with next/og (Satori, the same engine as the site's share images),
+// then turned into a JPEG with sharp: Instagram only takes JPEG. Inter
+// (SIL Open Font License, fonts/OFL.txt) ships with the code, latin and
+// latin-ext, weights 700 and 900.
+
+import { readFile } from 'node:fs/promises'
+import sharp from 'sharp'
+
+export type CardVariant = 'ig' | 'tt'
+
+export const CARD_SIZE: Record<CardVariant, { width: number; height: number; cover: number }> = {
+  ig: { width: 1080, height: 1350, cover: 860 },
+  tt: { width: 1080, height: 1920, cover: 1150 },
+}
+
+const BG = '#09090b'
+const WHITE = '#ffffff'
+const DIM = '#71717a'
+const MUTED = '#a1a1aa'
+const ACCENT = '#10b981'
+
+export const CATEGORY_LABEL: Record<string, string> = {
+  news: 'News',
+  leak: 'Leak',
+  review: 'Review',
+  preview: 'Preview',
+  conference: 'Showcase',
+  esport: 'Esport',
+}
+
+export interface CardInput {
+  title: string
+  category?: string | null
+  /** Reviews: the score out of 10. */
+  score?: number | null
+  /** The cover, any format sharp reads. */
+  cover?: Buffer | null
+}
+
+/** The line above the headline ("Review · 8.5/10"). Pure, tested. */
+export function eyebrow(category?: string | null, score?: number | null): string {
+  const label = (category && CATEGORY_LABEL[category]) || 'News'
+  return category === 'review' && typeof score === 'number' ? `${label} · ${score}/10` : label
+}
+
+/** Headline size: big for a short one, smaller as it gets longer. Pure, tested. */
+export function titleSize(title: string, variant: CardVariant): number {
+  const n = title.length
+  const base = variant === 'tt' ? 84 : 72
+  if (n <= 45) return base
+  if (n <= 75) return base - 10
+  if (n <= 110) return base - 18
+  return base - 24
+}
+
+const MAX_TITLE = 140
+const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s)
+
+let fontsCache: Array<{ name: string; data: ArrayBuffer; weight: 700 | 900 }> | null = null
+async function fonts() {
+  if (fontsCache) return fontsCache
+  const load = async (url: URL) => {
+    const buf = await readFile(url)
+    return buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength) as ArrayBuffer
+  }
+  // One literal URL per file: the bundler copies exactly these (a template
+  // string made it pick the wrong file in the production build).
+  const [black, bold, blackExt, boldExt] = await Promise.all([
+    load(new URL('./fonts/inter-latin-900-normal.woff', import.meta.url)),
+    load(new URL('./fonts/inter-latin-700-normal.woff', import.meta.url)),
+    load(new URL('./fonts/inter-latin-ext-900-normal.woff', import.meta.url)),
+    load(new URL('./fonts/inter-latin-ext-700-normal.woff', import.meta.url)),
+  ])
+  fontsCache = [
+    { name: 'Inter', data: black, weight: 900 },
+    { name: 'Inter', data: bold, weight: 700 },
+    { name: 'Inter', data: blackExt, weight: 900 },
+    { name: 'Inter', data: boldExt, weight: 700 },
+  ]
+  return fontsCache
+}
+
+/** The card as a JPEG. */
+export async function renderCard(input: CardInput, variant: CardVariant): Promise<Buffer> {
+  const size = CARD_SIZE[variant]
+  // The cover cut to its box here: Satori only draws what it's given.
+  const cover = input.cover
+    ? await sharp(input.cover)
+        .resize(size.width, size.cover, { fit: 'cover', position: 'attention' })
+        .jpeg({ quality: 88 })
+        .toBuffer()
+        .catch(() => null)
+    : null
+  const title = clip(input.title.trim(), MAX_TITLE)
+  const ig = variant === 'ig'
+
+  const { ImageResponse } = await import('next/og')
+  const png = await new ImageResponse(
+    <div
+      style={{
+        width: '100%',
+        height: '100%',
+        display: 'flex',
+        flexDirection: 'column',
+        background: BG,
+        fontFamily: 'Inter',
+      }}
+    >
+      <div style={{ display: 'flex', position: 'relative', width: size.width, height: size.cover }}>
+        {cover ? (
+          // eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text
+          <img
+            src={`data:image/jpeg;base64,${cover.toString('base64')}`}
+            width={size.width}
+            height={size.cover}
+            style={{ width: size.width, height: size.cover }}
+          />
+        ) : null}
+        {/* Fades the picture into the background under it. */}
+        <div
+          style={{
+            position: 'absolute',
+            left: 0,
+            bottom: 0,
+            width: size.width,
+            height: 260,
+            backgroundImage: `linear-gradient(to bottom, rgba(9,9,11,0), ${BG})`,
+          }}
+        />
+      </div>
+      <div
+        style={{
+          display: 'flex',
+          flexDirection: 'column',
+          flexGrow: 1,
+          padding: '0 72px 64px',
+          marginTop: -40,
+        }}
+      >
+        <span
+          style={{
+            fontSize: ig ? 30 : 36,
+            fontWeight: 700,
+            textTransform: 'uppercase',
+            letterSpacing: 3,
+            color: ACCENT,
+          }}
+        >
+          {eyebrow(input.category, input.score)}
+        </span>
+        <span
+          style={{
+            display: 'flex',
+            marginTop: 20,
+            fontSize: titleSize(title, variant),
+            fontWeight: 900,
+            lineHeight: 1.1,
+            color: WHITE,
+          }}
+        >
+          {title}
+        </span>
+        {ig ? (
+          <div
+            style={{
+              display: 'flex',
+              marginTop: 'auto',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+            }}
+          >
+            <div style={{ display: 'flex' }}>
+              <span style={{ fontSize: 40, fontWeight: 900, color: WHITE }}>Akav</span>
+              <span style={{ fontSize: 40, fontWeight: 900, color: DIM }}>ish</span>
+            </div>
+            <span style={{ fontSize: 30, fontWeight: 700, color: MUTED }}>Link in bio</span>
+          </div>
+        ) : null}
+      </div>
+    </div>,
+    { width: size.width, height: size.height, fonts: await fonts() },
+  ).arrayBuffer()
+  return sharp(Buffer.from(png)).jpeg({ quality: 90, mozjpeg: true }).toBuffer()
+}

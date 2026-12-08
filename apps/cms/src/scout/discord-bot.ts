@@ -7,6 +7,7 @@
 import { createPublicKey, verify } from 'node:crypto'
 import type { FetchLike } from './anthropic'
 import type { DiscordBotConfig } from './config'
+import { tiktokField, tiktokRows, type TikTokChoice } from '../social/tiktok-block'
 
 const API = 'https://discord.com/api/v10'
 
@@ -98,6 +99,8 @@ export interface DraftCard {
   photoHint?: string
   /** What Publish will change in the games library, one line per game. */
   gameFacts?: string[]
+  /** TikTok's block (src/social/tiktok-block.ts) and the URL of its image. */
+  tiktok?: { choice: TikTokChoice; previewUrl: string }
 }
 
 const NO_IMAGE =
@@ -162,10 +165,14 @@ export function draftMessage(card: DraftCard): BotMessage {
             : []),
           ...(videos ? [{ name: 'Vidéos', value: clip(videos, 1024) }] : []),
           ...(sources ? [{ name: 'Sources', value: clip(sources, 1024) }] : []),
+          ...(card.tiktok ? [tiktokField(card.tiktok.choice)] : []),
         ],
         ...(card.image?.url ? { image: { url: card.image.url } } : {}),
         footer: { text: 'Brouillon du scout · rien n’est publié sans ton clic' },
       },
+      ...(card.tiktok
+        ? [{ title: 'TikTok preview', color: 0x000000, image: { url: card.tiktok.previewUrl } }]
+        : []),
     ],
     components: [
       {
@@ -198,6 +205,7 @@ export function draftMessage(card: DraftCard): BotMessage {
           { type: 2, style: Button.LINK, label: 'Ouvrir dans /admin', url: card.adminUrl },
         ],
       },
+      ...(card.tiktok ? tiktokRows(card.articleId, card.tiktok.choice) : []),
     ],
   }
 }

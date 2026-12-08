@@ -1,0 +1,568 @@
+// ─── Posting new articles on the social networks (2026-12-08) ────────────────
+// An article's first publication (Articles afterChange) queues `socialPost`
+// for 2 to 3 minutes later, so the page and its share image are live when
+// the networks read them. The job posts once per network (a row in
+// social-posts each, never twice), then reports in the scout's Discord
+// channel. Not posted: the morning esport results (and any esport results
+// story), live page updates (they aren't publications) and corrections.
+//   Discord, Facebook, Instagram: automatic.
+//   TikTok: only with a visibility picked on the Discord card (tiktok-block.ts).
+//     A draft card carries the block, "Publier" posts both; an article
+//     published another way (/admin, a live page, a recap) gets a TikTok card
+//     of its own after the others are posted.
+//   X: off by default; scout stories at or above a score, under a monthly cap.
+
+import { createHmac, timingSafeEqual } from 'node:crypto'
+import type { Payload, PayloadHandler, PayloadRequest } from 'payload'
+import { isEditorUser } from '../access/roles'
+import type { FetchLike } from '../scout/anthropic'
+import { COLORS, sendBotMessage } from '../scout/discord-bot'
+import { makeContext } from '../scout/run'
+import { scoutConfig } from '../scout/config'
+import { NETWORKS, socialConfig, type Network, type SocialConfig } from './config'
+import { postDiscord, postFacebook, postInstagram, postX, type Posted } from './networks'
+import {
+  discordAnnouncement,
+  facebookMessage,
+  instagramCaption,
+  tiktokText,
+  xText,
+  type SocialArticle,
+} from './text'
+import { accessToken, creatorInfo, postPhoto, postStatus, tiktokConnected } from './tiktok'
+import {
+  choiceProblem,
+  PRIVACY_LABEL,
+  tiktokField,
+  tiktokRows,
+  type TikTokChoice,
+} from './tiktok-block'
+import type { CardVariant } from './card'
+
+/** Between the publication and the posts. */
+export const SOCIAL_DELAY_MS = 150_000
+/** What X charges for a post with a link (2026). */
+export const X_POST_COST_USD = 0.2
+
+export type RowStatus = 'offered' | 'queued' | 'processing' | 'posted' | 'skipped' | 'failed'
+export interface SocialRow {
+  id: number
+  article: number | { id: number }
+  network: Network
+  status: RowStatus
+  url?: string | null
+  externalId?: string | null
+  error?: string | null
+  options?: TikTokChoice | null
+}
+
+interface SettingsDoc {
+  networks?: Partial<Record<Network, boolean | null>>
+  xMinScore?: number | null
+  xMonthlyCapUsd?: number | null
+}
+
+interface ArticleDoc {
+  id: number
+  title: string
+  slug: string
+  excerpt?: string | null
+  category?: string | null
+  status?: string | null
+  _status?: string | null
+  game?: { name?: string } | number | null
+  coverImage?: { url?: string | null } | number | null
+}
+
+// ─── Card image URLs (signed: drafts aren't public) ──────────────────────────
+
+export function cardSig(secret: string, id: number | string, variant: CardVariant): string {
+  return createHmac('sha256', secret).update(`card:${id}:${variant}`).digest('hex').slice(0, 24)
+}
+
+export function checkCardSig(
+  secret: string,
+  id: string,
+  variant: CardVariant,
+  sig: string,
+): boolean {
+  const want = cardSig(secret, id, variant)
+  return sig.length === want.length && timingSafeEqual(Buffer.from(sig), Buffer.from(want))
+}
+
+/** `v` changes the URL when the article does (Discord and Instagram cache images by URL). */
+export function cardUrl(
+  cfg: Pick<SocialConfig, 'serverUrl' | 'secret'>,
+  id: number | string,
+  variant: CardVariant,
+  v?: string | number,
+): string {
+  return `${cfg.serverUrl}/api/social/card/${id}/${variant}/${cardSig(cfg.secret, id, variant)}.jpg${v !== undefined ? `?v=${encodeURIComponent(String(v))}` : ''}`
+}
+
+// ─── Rows ────────────────────────────────────────────────────────────────────
+
+export async function getRow(
+  payload: Payload,
+  articleId: number,
+  network: Network,
+): Promise<SocialRow | null> {
+  const { docs } = await payload.find({
+    collection: 'social-posts' as never,
+    where: { and: [{ article: { equals: articleId } }, { network: { equals: network } }] },
+    limit: 1,
+    depth: 0,
+    overrideAccess: true,
+  })
+  return (docs[0] as unknown as SocialRow) ?? null
+}
+
+export async function saveRow(
+  payload: Payload,
+  articleId: number,
+  network: Network,
+  data: Partial<Omit<SocialRow, 'id' | 'article' | 'network'>> & { postedAt?: string },
+): Promise<SocialRow> {
+  const row = await getRow(payload, articleId, network)
+  if (row)
+    return (await payload.update({
+      collection: 'social-posts' as never,
+      id: row.id,
+      data: data as never,
+      overrideAccess: true,
+    })) as unknown as SocialRow
+  return (await payload.create({
+    collection: 'social-posts' as never,
+    data: { article: articleId, network, ...data } as never,
+    overrideAccess: true,
+  })) as unknown as SocialRow
+}
+
+async function settingsOf(payload: Payload): Promise<SettingsDoc> {
+  return (await payload.findGlobal({
+    slug: 'social-settings' as never,
+    overrideAccess: true,
+  })) as unknown as SettingsDoc
+}
+
+/** Defaults: everything on but X. */
+export function networkOn(s: SettingsDoc, n: Network): boolean {
+  const v = s.networks?.[n]
+  return v === undefined || v === null ? n !== 'x' : v
+}
+
+// ─── The article as the networks see it ──────────────────────────────────────
+
+async function loadArticle(payload: Payload, id: number, draft = false): Promise<ArticleDoc> {
+  return (await payload.findByID({
+    collection: 'articles',
+    id,
+    depth: 1,
+    draft,
+    overrideAccess: true,
+  })) as unknown as ArticleDoc
+}
+
+export function socialArticle(
+  a: ArticleDoc,
+  cfg: Pick<SocialConfig, 'webUrl' | 'serverUrl'>,
+): SocialArticle {
+  const cover = a.coverImage && typeof a.coverImage === 'object' ? (a.coverImage.url ?? null) : null
+  return {
+    id: a.id,
+    title: a.title,
+    excerpt: a.excerpt ?? null,
+    category: a.category ?? null,
+    game: a.game && typeof a.game === 'object' ? (a.game.name ?? null) : null,
+    url: `${cfg.webUrl}/article/${a.slug}`,
+    coverUrl: cover ? (cover.startsWith('http') ? cover : `${cfg.serverUrl}${cover}`) : null,
+  }
+}
+
+/** The scout story behind an article, if any (score, esport kind). */
+async function storyOf(payload: Payload, articleId: number) {
+  const { docs } = await payload.find({
+    collection: 'scout-stories',
+    where: { article: { equals: articleId } },
+    limit: 1,
+    depth: 0,
+    overrideAccess: true,
+  })
+  return (docs[0] as unknown as { score?: number; esportKind?: string | null } | undefined) ?? null
+}
+
+/** Esport results (the morning round-up) stay off the networks. */
+export function excluded(story: { esportKind?: string | null } | null): string | null {
+  return story?.esportKind === 'result' ? 'esport results' : null
+}
+
+// ─── Queue ───────────────────────────────────────────────────────────────────
+
+export async function queueSocialPost(
+  payload: Payload,
+  articleId: number,
+  opts: {
+    delayMs?: number
+    networks?: Network[]
+    retryFailed?: boolean
+    req?: PayloadRequest
+  } = {},
+) {
+  await payload.jobs.queue({
+    task: 'socialPost' as never,
+    input: {
+      articleId,
+      ...(opts.networks ? { networks: opts.networks.join(',') } : {}),
+      ...(opts.retryFailed ? { retryFailed: true } : {}),
+    } as never,
+    queue: 'social',
+    waitUntil: new Date(Date.now() + (opts.delayMs ?? SOCIAL_DELAY_MS)),
+    ...(opts.req ? { req: opts.req } : {}),
+  })
+}
+
+// ─── TikTok's block (draft cards and its own card) ───────────────────────────
+
+/**
+ * The TikTok choice for an article's card: the creator info asked now, the
+ * editor's earlier picks kept, the text redone from the article unless they
+ * edited it. Null when TikTok is off, not set up or not connected (no block).
+ */
+export async function prepareTikTok(
+  payload: Payload,
+  article: SocialArticle,
+  cfg: SocialConfig = socialConfig(),
+  fetchImpl: FetchLike = fetch,
+  standalone = false,
+): Promise<TikTokChoice | null> {
+  if (!cfg.tiktok || !networkOn(await settingsOf(payload), 'tiktok')) return null
+  if (!(await tiktokConnected(payload))) return null
+  const articleId = Number(article.id)
+  const row = await getRow(payload, articleId, 'tiktok')
+  if (row && row.status !== 'offered') return null
+  const token = await accessToken(payload, cfg, fetchImpl)
+  const info = await creatorInfo(token, fetchImpl)
+  if (!info.privacyOptions.length) return null
+  const before = row?.options ?? null
+  const text = before?.textEdited
+    ? { title: before.title, description: before.description }
+    : tiktokText(article)
+  const choice: TikTokChoice = {
+    privacy: before?.privacy ?? null,
+    comments: Boolean(before?.comments) && !info.commentDisabled,
+    music: Boolean(before?.music),
+    yourBrand: Boolean(before?.yourBrand),
+    branded: Boolean(before?.branded),
+    ...text,
+    ...(before?.textEdited ? { textEdited: true } : {}),
+    ...(standalone || before?.standalone ? { standalone: true } : {}),
+    creator: {
+      nickname: info.nickname,
+      username: info.username,
+      privacyOptions: info.privacyOptions,
+      commentDisabled: info.commentDisabled,
+    },
+  }
+  if (choice.privacy && !info.privacyOptions.includes(choice.privacy)) choice.privacy = null
+  await saveRow(payload, articleId, 'tiktok', { status: 'offered', options: choice })
+  return choice
+}
+
+/** The TikTok preview embed under the card. */
+export function previewEmbed(cfg: SocialConfig, articleId: number | string, v?: string | number) {
+  return {
+    title: 'TikTok preview',
+    color: 0x000000,
+    image: { url: cardUrl(cfg, articleId, 'tt', v) },
+  }
+}
+
+/** TikTok's own card, for an article published without a draft card. */
+async function sendTikTokCard(
+  payload: Payload,
+  a: SocialArticle,
+  choice: TikTokChoice,
+  cfg: SocialConfig,
+  v: string,
+) {
+  const bot = scoutConfig().bot
+  if (!bot) return
+  await sendBotMessage(bot, {
+    content: `**TikTok** : « ${a.title} » est publié. Choisis une visibilité pour le poster sur TikTok, ou ignore ce message.`,
+    embeds: [
+      {
+        title: a.title.slice(0, 256),
+        url: a.url,
+        color: COLORS.draft,
+        fields: [tiktokField(choice)],
+      },
+      previewEmbed(cfg, a.id, v) as never,
+    ],
+    components: tiktokRows(a.id, choice, true),
+  })
+}
+
+// ─── The job ─────────────────────────────────────────────────────────────────
+
+export interface NetworkResult {
+  network: Network
+  status: RowStatus | 'off'
+  detail?: string
+  url?: string
+}
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
+
+async function xSpentThisMonth(payload: Payload, now: Date): Promise<number> {
+  const since = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1))
+  const { docs } = await payload.find({
+    collection: 'scout-usage',
+    where: {
+      and: [
+        { purpose: { equals: 'social-x' } },
+        { createdAt: { greater_than_equal: since.toISOString() } },
+      ],
+    },
+    limit: 0,
+    pagination: false,
+    depth: 0,
+    select: { costUsd: true },
+    overrideAccess: true,
+  })
+  return (docs as unknown as Array<{ costUsd?: number }>).reduce((s, d) => s + (d.costUsd ?? 0), 0)
+}
+
+/** TikTok: post the photo with the editor's choice, then follow it for up to two minutes. */
+async function postTikTok(
+  payload: Payload,
+  cfg: SocialConfig,
+  a: SocialArticle,
+  choice: TikTokChoice,
+  v: string,
+  fetchImpl: FetchLike,
+  wait: (ms: number) => Promise<unknown>,
+): Promise<NetworkResult> {
+  const articleId = Number(a.id)
+  const token = await accessToken(payload, cfg, fetchImpl)
+  // Asked again right before posting, as TikTok's guidelines want.
+  const info = await creatorInfo(token, fetchImpl)
+  const fresh = { ...choice, creator: { ...info } }
+  const problem = choiceProblem(fresh)
+  if (problem) throw new Error(problem)
+  const publishId = await postPhoto(
+    token,
+    {
+      title: choice.title,
+      description: choice.description,
+      privacy: choice.privacy!,
+      allowComments: Boolean(choice.comments) && !info.commentDisabled,
+      autoMusic: Boolean(choice.music),
+      yourBrand: Boolean(choice.yourBrand),
+      brandedContent: Boolean(choice.branded),
+      imageUrl: cardUrl(cfg, articleId, 'tt', v),
+    },
+    fetchImpl,
+  )
+  await saveRow(payload, articleId, 'tiktok', {
+    status: 'processing',
+    externalId: publishId,
+    error: null,
+  })
+  for (let i = 0; i < 12; i++) {
+    await wait(10_000)
+    const s = await postStatus(token, publishId, fetchImpl).catch(() => null)
+    if (!s) continue
+    if (s.status === 'FAILED') throw new Error(`TikTok: ${s.failReason ?? 'failed'}`)
+    if (s.status === 'PUBLISH_COMPLETE') {
+      const url =
+        s.postId && info.username
+          ? `https://www.tiktok.com/@${info.username}/photo/${s.postId}`
+          : undefined
+      await saveRow(payload, articleId, 'tiktok', {
+        status: 'posted',
+        ...(url ? { url } : {}),
+        postedAt: new Date().toISOString(),
+      })
+      return { network: 'tiktok', status: 'posted', detail: PRIVACY_LABEL[choice.privacy!], url }
+    }
+  }
+  return { network: 'tiktok', status: 'processing', detail: 'still processing on TikTok' }
+}
+
+export async function runSocialPost(
+  payload: Payload,
+  input: { articleId: number; networks?: Network[]; retryFailed?: boolean },
+  deps: {
+    cfg?: SocialConfig
+    fetch?: FetchLike
+    wait?: (ms: number) => Promise<unknown>
+    now?: Date
+    report?: (results: NetworkResult[], a: SocialArticle) => Promise<void>
+  } = {},
+): Promise<NetworkResult[]> {
+  const cfg = deps.cfg ?? socialConfig()
+  const fetchImpl = deps.fetch ?? fetch
+  const wait = deps.wait ?? sleep
+  const now = deps.now ?? new Date()
+  const doc = await loadArticle(payload, input.articleId)
+  if (doc.status !== 'published' || doc._status !== 'published') return []
+  const story = await storyOf(payload, doc.id)
+  if (excluded(story)) return []
+  const settings = await settingsOf(payload)
+  const a = socialArticle(doc, cfg)
+  const v = String(Date.parse((doc as unknown as { updatedAt?: string }).updatedAt ?? '') || 0)
+  const results: NetworkResult[] = []
+
+  for (const network of input.networks ?? NETWORKS) {
+    if (!networkOn(settings, network)) continue
+    const row = await getRow(payload, doc.id, network)
+    const redo = input.retryFailed && row?.status === 'failed'
+    if (row && row.status !== 'offered' && !redo) continue
+    try {
+      let posted: Posted | null = null
+      if (network === 'discord') {
+        if (!cfg.discordWebhook) continue
+        posted = await postDiscord(cfg.discordWebhook, discordAnnouncement(a), fetchImpl)
+      } else if (network === 'facebook') {
+        if (!cfg.meta) continue
+        posted = await postFacebook(
+          cfg.meta,
+          { message: facebookMessage(a), link: a.url },
+          fetchImpl,
+        )
+      } else if (network === 'instagram') {
+        if (!cfg.meta) continue
+        posted = await postInstagram(
+          cfg.meta,
+          { imageUrl: cardUrl(cfg, doc.id, 'ig', v), caption: instagramCaption(a) },
+          fetchImpl,
+          wait,
+        )
+      } else if (network === 'x') {
+        if (!cfg.x) continue
+        const min = settings.xMinScore ?? 80
+        if ((story?.score ?? 0) < min) {
+          await saveRow(payload, doc.id, 'x', { status: 'skipped', error: `score below ${min}` })
+          results.push({ network, status: 'skipped', detail: `score < ${min}` })
+          continue
+        }
+        const cap = settings.xMonthlyCapUsd ?? 20
+        if ((await xSpentThisMonth(payload, now)) + X_POST_COST_USD > cap) {
+          await saveRow(payload, doc.id, 'x', {
+            status: 'skipped',
+            error: `monthly cap of $${cap} reached`,
+          })
+          results.push({ network, status: 'skipped', detail: 'monthly cap reached' })
+          continue
+        }
+        posted = await postX(cfg.x, xText(a), fetchImpl)
+        await payload.create({
+          collection: 'scout-usage',
+          data: { kind: 'x', purpose: 'social-x', costUsd: X_POST_COST_USD } as never,
+          overrideAccess: true,
+        })
+      } else if (network === 'tiktok') {
+        if (!cfg.tiktok) continue
+        const choice = row?.options ?? null
+        if (row && choice?.privacy) {
+          results.push(await postTikTok(payload, cfg, a, choice, v, fetchImpl, wait))
+        } else if (row?.options?.standalone) {
+          // TikTok's own card is waiting for its button.
+          continue
+        } else if (row) {
+          // Offered on the draft card, no visibility picked: no TikTok.
+          await saveRow(payload, doc.id, 'tiktok', {
+            status: 'skipped',
+            error: 'no visibility picked',
+          })
+          results.push({ network, status: 'skipped', detail: 'not chosen' })
+        } else {
+          // Published without a draft card: TikTok gets a card of its own.
+          const offered = await prepareTikTok(payload, a, cfg, fetchImpl, true)
+          if (offered) {
+            await sendTikTokCard(payload, a, offered, cfg, v)
+            results.push({ network, status: 'offered', detail: 'card sent' })
+          }
+        }
+        continue
+      }
+      if (!posted) continue
+      await saveRow(payload, doc.id, network, {
+        status: 'posted',
+        externalId: posted.id,
+        ...(posted.url ? { url: posted.url } : {}),
+        error: null,
+        postedAt: new Date().toISOString(),
+      })
+      results.push({ network, status: 'posted', url: posted.url })
+    } catch (err) {
+      const message = (err instanceof Error ? err.message : String(err)).slice(0, 500)
+      payload.logger.warn({ msg: '[social] post failed', network, article: doc.id, error: message })
+      await saveRow(payload, doc.id, network, { status: 'failed', error: message }).catch(
+        () => undefined,
+      )
+      results.push({ network, status: 'failed', detail: message })
+    }
+  }
+  if (results.length) await (deps.report ?? reportToDiscord(payload))(results, a)
+  return results
+}
+
+const NAME: Record<Network, string> = {
+  discord: 'Discord',
+  facebook: 'Facebook',
+  instagram: 'Instagram',
+  tiktok: 'TikTok',
+  x: 'X',
+}
+
+/** One line per article in the scout channel (French, like the rest of it). Pure, tested. */
+export function reportLine(results: NetworkResult[], title: string): string {
+  const parts = results.map((r) => {
+    const name = r.url ? `[${NAME[r.network]}](<${r.url}>)` : NAME[r.network]
+    if (r.status === 'posted') return `${name} ✅${r.detail ? ` (${r.detail})` : ''}`
+    if (r.status === 'processing') return `${name} ⏳ (en cours chez TikTok)`
+    if (r.status === 'offered') return `${name} : carte envoyée`
+    if (r.status === 'skipped') return `${name} : non (${r.detail ?? ''})`
+    return `${name} ❌ ${r.detail ?? ''}`
+  })
+  return `📣 **Réseaux** · « ${title} » : ${parts.join(' · ')}`.slice(0, 1900)
+}
+
+function reportToDiscord(payload: Payload) {
+  return async (results: NetworkResult[], a: SocialArticle) => {
+    await makeContext(payload)
+      .notify({ content: reportLine(results, a.title) })
+      .catch(() => undefined)
+  }
+}
+
+// ─── Endpoint ────────────────────────────────────────────────────────────────
+
+/**
+ * POST /api/social/post { article: id or slug, networks?: ["instagram"] }
+ * (editors): post now on the networks it isn't on yet, failed ones included.
+ */
+export const socialPostHandler: PayloadHandler = async (req) => {
+  if (!isEditorUser(req.user)) return Response.json({ error: 'editors only' }, { status: 403 })
+  const body = ((await req.json?.().catch(() => ({}))) ?? {}) as {
+    article?: unknown
+    networks?: unknown
+  }
+  const ref = String(body.article ?? '').trim()
+  if (!ref) return Response.json({ error: 'article: an id or a slug' }, { status: 400 })
+  const { docs } = await req.payload.find({
+    collection: 'articles',
+    where: /^\d+$/.test(ref) ? { id: { equals: Number(ref) } } : { slug: { equals: ref } },
+    limit: 1,
+    depth: 0,
+    overrideAccess: true,
+  })
+  const a = docs[0] as unknown as { id: number } | undefined
+  if (!a) return Response.json({ error: 'no such article' }, { status: 404 })
+  const networks = Array.isArray(body.networks)
+    ? (body.networks.filter((n) => NETWORKS.includes(n as Network)) as Network[])
+    : undefined
+  await queueSocialPost(req.payload, a.id, { delayMs: 0, networks, retryFailed: true })
+  return Response.json({ queued: true, article: a.id, networks: networks ?? NETWORKS })
+}

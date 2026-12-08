@@ -849,6 +849,59 @@ An article already written: `POST /api/scout/trailers { article: id | slug }`
 `YOUTUBE_API_KEY` on Railway; without it nothing changes. Quota: 10,000 units
 a day free, the scout stops at 8,000 (`DAILY_CAP`).
 
+## Social networks (`src/social/`, 2026-12-08)
+
+Every article is posted once on Akavish's accounts, 2 to 3 minutes after its
+**first** publication: the Articles `afterChange` hook queues `socialPost` on
+the `social` queue, so the page and its share image are live when the
+networks read them. Never posted: corrections, live page updates (they aren't
+publications) and esport results (a story of kind `result`, so the morning
+round-up). In English. Setup and variables: DEPLOYMENT.md §13.
+
+- **Discord** (public channel, webhook): headline, excerpt, cover, link.
+- **Facebook Page**: a link post, the excerpt above the link.
+- **Instagram**: the **card image** and a caption ending in "link in bio".
+- **TikTok**: the card image, only when the editor picks a visibility (below).
+- **X**: headline and link; off by default (*Social settings*), scout stories
+  at or above `xMinScore` (80), under `xMonthlyCapUsd` (20 $, counted in
+  `scout-usage` as `social-x`, outside the scout's own budget).
+
+**Card image** (`card.tsx`): the cover on top, the category and the headline
+below on the site's dark background, Inter Black (`fonts/`, OFL). 1080×1350 for
+Instagram with the wordmark and "Link in bio"; 1080×1920 for TikTok **without**
+them (TikTok forbids adding brand names, logos or links to what is posted
+through its API). Served as a JPEG by `GET /api/social/card/:id/:variant/:sig.jpg`
+(signed with `PAYLOAD_SECRET`, a draft included, never a redirect).
+
+**Records**: `social-posts`, one row per article and network (unique), with
+the post's URL, or the error. A failure is reported and kept, never retried on
+its own: `POST /api/social/post {"article": <id or slug>, "networks"?: [...]}`
+(editors) tries again. The job reports one line per article in the scout's
+Discord channel ("📣 Réseaux · …").
+
+**TikTok** follows its content sharing guidelines for Direct Post. Discord is
+the "post to TikTok" page:
+
+- a **TikTok block** on each scout draft card (`tiktok-block.ts`): the account
+  (creator info, asked fresh), the title and text (*Edit TikTok text*), a
+  preview of the image, a **visibility** menu from the account's own options
+  with **no default**, a menu for comments, music and the commercial content
+  disclosure (all off; comments not offered when the account turned them off;
+  the label TikTok will add; branded content never "Only me"), the consent
+  sentence with its links, and a note that a post takes a few minutes. In
+  English, like the audit's demo. **Publier** posts the site and, when a
+  visibility is picked, TikTok; left empty, no TikTok;
+- an article published another way (`/admin`, a live page, a recap) gets a
+  TikTok card of its own after the other networks, with **Post to TikTok**;
+- the choices live in the TikTok row (`offered`), kept from one draft version
+  to the next; creator info is asked again right before posting, then the
+  post is followed for two minutes (`processing` → `posted`).
+
+Connection: `/api/social/tiktok/connect` (editors, logged in), TikTok's
+redirect `/api/social/tiktok/callback`; the tokens are in *Social settings*,
+hidden even from admins; the access token (a day) is refreshed on its own,
+the refresh token lasts a year. Until TikTok's audit passes, posts are private.
+
 ## Site refresh (on-demand revalidation)
 
 The site caches its CMS reads (5 min for lists, 1 h for the rest).

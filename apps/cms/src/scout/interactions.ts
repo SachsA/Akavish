@@ -41,6 +41,7 @@ import {
 } from './live'
 import { gatherReport, reportText } from './report'
 import { makeContext } from './run'
+import { handleTikTokInteraction, tiktokOnPublish } from '../social/tiktok-interactions'
 
 interface Interaction {
   type: number
@@ -54,7 +55,7 @@ interface Interaction {
   }
   member?: { user?: { id?: string } }
   user?: { id?: string }
-  message?: { embeds?: Embed[] }
+  message?: { embeds?: Embed[]; components?: unknown[] }
 }
 
 const json = (body: unknown, status = 200) =>
@@ -142,6 +143,18 @@ export async function handleInteraction(
     }
   }
 
+  // The TikTok block of a card (src/social/tiktok-block.ts).
+  if ((i.data?.custom_id ?? '').startsWith('tt:')) {
+    try {
+      return await handleTikTokInteraction(payload, i as never)
+    } catch (err) {
+      payload.logger.error({ msg: '[social] tiktok interaction failed', error: String(err) })
+      return json(
+        ephemeral(`Ça n’a pas marché : ${err instanceof Error ? err.message : String(err)}`),
+      )
+    }
+  }
+
   const [ns, action, idRaw, extra] = (i.data?.custom_id ?? '').split(':')
   if (ns !== 'scout') return json(ephemeral('Action inconnue.'))
   const storyId = Number(idRaw)
@@ -150,6 +163,18 @@ export async function handleInteraction(
   try {
     // ── Buttons ──
     if (i.type === InteractionType.COMPONENT && action === 'publish') {
+      // TikTok picked on the card but not postable as it is: say so, publish nothing.
+      const story = (await payload.findByID({
+        collection: 'scout-stories',
+        id: storyId,
+        depth: 0,
+        overrideAccess: true,
+      })) as unknown as { article?: number | { id: number } | null }
+      const articleId = story.article
+        ? Number(typeof story.article === 'object' ? story.article.id : story.article)
+        : null
+      const tiktok = articleId ? await tiktokOnPublish(payload, articleId) : { status: '' }
+      if (tiktok.problem) return json(ephemeral(`TikTok : ${tiktok.problem}`))
       let url: string
       try {
         url = await publishStory(ctx, storyId)
@@ -165,7 +190,7 @@ export async function handleInteraction(
       }
       return json({
         type: ResponseType.UPDATE_MESSAGE,
-        data: closedMessage(original, `Publié · ${url}`, COLORS.published),
+        data: closedMessage(original, `Publié · ${url}${tiktok.status}`, COLORS.published),
       })
     }
     if (i.type === InteractionType.COMPONENT && action === 'edit') {

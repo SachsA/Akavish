@@ -41,6 +41,7 @@ import * as migration_20261130_140119_esport_dota2 from './20261130_140119_espor
 import * as migration_20261201_132719_scout_event_facts from './20261201_132719_scout_event_facts'
 import * as migration_20261202_103059_esport_descriptions from './20261202_103059_esport_descriptions'
 import * as migration_20261207_105612_youtube_channels from './20261207_105612_youtube_channels'
+import * as migration_20261208_102306_social_posts from './20261208_102306_social_posts'
 
 export const migrations = [
   {
@@ -257,5 +258,10 @@ export const migrations = [
     up: migration_20261207_105612_youtube_channels.up,
     down: migration_20261207_105612_youtube_channels.down,
     name: '20261207_105612_youtube_channels',
+  },
+  {
+    up: migration_20261208_102306_social_posts.up,
+    down: migration_20261208_102306_social_posts.down,
+    name: '20261208_102306_social_posts',
   },
 ]

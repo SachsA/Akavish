@@ -1,0 +1,60 @@
+// ─── Social networks: configuration (2026-12-08) ─────────────────────────────
+// From environment variables (Railway). A network without its variables is
+// simply skipped, so a fresh clone, CI and the tests never post anything.
+// The switches (which networks are on, X's limits) are in /admin → Social
+// settings; TikTok's tokens are kept there too, after "Connect TikTok".
+
+export interface SocialConfig {
+  /** Public Discord channel (announcements): a webhook URL. */
+  discordWebhook?: string
+  /** Facebook Page and its Instagram professional account. */
+  meta?: {
+    pageId: string
+    /** System user token of the business portfolio (pages_manage_posts, instagram_content_publish…). */
+    token: string
+    /** Found from the Page when unset. */
+    instagramId?: string
+    version: string
+  }
+  tiktok?: { clientKey: string; clientSecret: string }
+  /** Ready, off by default (Social settings → X). OAuth 1.0a user context. */
+  x?: { apiKey: string; apiSecret: string; accessToken: string; accessSecret: string }
+  /** Links: the site, and the CMS (card images, TikTok's redirect). */
+  webUrl: string
+  serverUrl: string
+  /** Signs the card image URLs and TikTok's OAuth state. */
+  secret: string
+}
+
+const trim = (v: string | undefined) => v?.trim() || undefined
+
+export function socialConfig(env: Record<string, string | undefined> = process.env): SocialConfig {
+  const pageId = trim(env.META_PAGE_ID)
+  const metaToken = trim(env.META_ACCESS_TOKEN)
+  const tkKey = trim(env.TIKTOK_CLIENT_KEY)
+  const tkSecret = trim(env.TIKTOK_CLIENT_SECRET)
+  const x = [env.X_API_KEY, env.X_API_SECRET, env.X_ACCESS_TOKEN, env.X_ACCESS_SECRET].map(trim)
+  return {
+    discordWebhook: trim(env.SOCIAL_DISCORD_WEBHOOK_URL),
+    ...(pageId && metaToken
+      ? {
+          meta: {
+            pageId,
+            token: metaToken,
+            instagramId: trim(env.INSTAGRAM_ACCOUNT_ID),
+            version: trim(env.META_GRAPH_VERSION) ?? 'v24.0',
+          },
+        }
+      : {}),
+    ...(tkKey && tkSecret ? { tiktok: { clientKey: tkKey, clientSecret: tkSecret } } : {}),
+    ...(x.every(Boolean)
+      ? { x: { apiKey: x[0]!, apiSecret: x[1]!, accessToken: x[2]!, accessSecret: x[3]! } }
+      : {}),
+    webUrl: (env.WEB_URL || 'http://localhost:3000').replace(/\/+$/, ''),
+    serverUrl: (env.SERVER_URL || 'http://localhost:3001').replace(/\/+$/, ''),
+    secret: env.PAYLOAD_SECRET || 'dev-secret',
+  }
+}
+
+export type Network = 'discord' | 'facebook' | 'instagram' | 'tiktok' | 'x'
+export const NETWORKS: Network[] = ['discord', 'facebook', 'instagram', 'tiktok', 'x']

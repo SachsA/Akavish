@@ -18,8 +18,14 @@ async function spentSince(ctx: ScoutContext, since: Date): Promise<number> {
     where: {
       and: [
         { createdAt: { greater_than_equal: since.toISOString() } },
-        // The esport descriptions have their own cap (esport/descriptions.ts).
-        { or: [{ purpose: { not_equals: 'esport-desc' } }, { purpose: { exists: false } }] },
+        // The esport descriptions (esport/descriptions.ts) and the X posts of
+        // new articles (src/social/post.ts) have their own caps.
+        {
+          or: [
+            { purpose: { not_in: ['esport-desc', 'social-x'] } },
+            { purpose: { exists: false } },
+          ],
+        },
       ],
     },
     limit: 0,
