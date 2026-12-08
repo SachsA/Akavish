@@ -11,6 +11,8 @@ import {
   commentsHandler,
   deleteCommentAs,
   listComments,
+  listMyComments,
+  myCommentsHandler,
   moderateComment,
   moderationMessage,
   postComment,
@@ -439,6 +441,42 @@ describe('the website endpoints', () => {
         (y.data.actorIds as number[] | undefined)?.includes(Number(c.id)),
       ),
     ).toBe(false)
+  })
+
+  it('lists a reader’s own comments, newest first, a page at a time', async () => {
+    const on = await newArticle('Mine')
+    const gone = await newArticle('Unpublished later')
+    const me = await reader('my')
+    const other = await reader('mo')
+    const theirs = await postComment(payload, other, { articleId: on, body: 'Their take' })
+    const first = await postComment(payload, me, { articleId: on, body: 'First one' }, later(60))
+    const reply = await postComment(payload, me, { articleId: on, body: 'A reply', replyTo: theirs.id }, later(120))
+    const hidden = await postComment(payload, me, { articleId: on, body: 'Hidden one' }, later(180))
+    const removed = await postComment(payload, me, { articleId: on, body: 'Deleted one' }, later(240))
+    await postComment(payload, me, { articleId: gone, body: 'On an article that goes' }, later(300))
+    await postComment(payload, other, { articleId: on, body: 'Answer to you', replyTo: first.id }, later(360))
+    await payload.update({ collection: 'comments', id: hidden.id, data: { status: 'hidden' } as never, overrideAccess: true })
+    await deleteCommentAs(payload, me, removed.id)
+    await payload.update({ collection: 'articles', id: gone, data: { status: 'draft', _status: 'draft' } as never, overrideAccess: true })
+
+    const all = await listMyComments(payload, me)
+    expect(all.total).toBe(3)
+    expect(all.docs.map((d) => d.body)).toEqual(['Hidden one', 'A reply', 'First one'])
+    expect(all.docs[0]).toMatchObject({ hidden: true })
+    expect(all.docs[1]).toMatchObject({ hidden: false, replyToName: `${RUN}mo`, replies: 0 })
+    expect(all.docs[2]).toMatchObject({ replies: 1, replyToName: null, article: { id: on, title: `${RUN} Mine` } })
+    expect(String(reply.id)).toBe(String(all.docs[1].id))
+
+    const p1 = await listMyComments(payload, me, { limit: 2 })
+    expect(p1).toMatchObject({ total: 3, page: 1, hasMore: true })
+    const p2 = await listMyComments(payload, me, { limit: 2, page: 2 })
+    expect(p2.docs.map((d) => d.body)).toEqual(['First one'])
+    expect(p2.hasMore).toBe(false)
+
+    const res = await myCommentsHandler(req({ method: 'GET', query: `clerkId=${clerkId('my')}&limit=1` }))
+    expect(await res.json()).toMatchObject({ total: 3, hasMore: true, docs: [{ body: 'Hidden one' }] })
+    const none = await myCommentsHandler(req({ method: 'GET', query: `clerkId=${clerkId('nobody')}` }))
+    expect(await none.json()).toEqual({ docs: [], total: 0, page: 1, hasMore: false })
   })
 
   it('formats the moderation message', () => {

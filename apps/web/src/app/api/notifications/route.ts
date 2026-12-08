@@ -43,7 +43,9 @@ const CMS_URL = process.env.CMS_URL ?? 'http://localhost:3001'
 
 /** The French titles of the articles notified (public API: published ones only). */
 async function frenchTitles(docs: ReaderNotification[]): Promise<ReaderNotification[]> {
-  const ids = docs.filter((d) => d.kind === 'article').map((d) => Number(d.data.articleId)).filter((n) => n > 0)
+  // News and comment notifications name an article: its French title on /fr.
+  const titled = (d: ReaderNotification) => d.kind === 'article' || d.kind === 'comment_reply' || d.kind === 'comment_like'
+  const ids = docs.filter(titled).map((d) => Number(d.data.articleId)).filter((n) => n > 0)
   if (!ids.length) return docs
   try {
     const qs = new URLSearchParams({ 'where[id][in]': ids.join(','), depth: '0', limit: String(ids.length) })
@@ -53,7 +55,7 @@ async function frenchTitles(docs: ReaderNotification[]): Promise<ReaderNotificat
     const json = (await res.json()) as { docs?: Array<{ id: number; fr?: { title?: string | null; status?: string } }> }
     const fr = new Map((json.docs ?? []).flatMap((a) => (a.fr?.title ? [[a.id, a.fr.title] as const] : [])))
     return docs.map((d) =>
-      d.kind === 'article' && fr.has(Number(d.data.articleId))
+      titled(d) && fr.has(Number(d.data.articleId))
         ? { ...d, data: { ...d.data, title: fr.get(Number(d.data.articleId)) } }
         : d
     )

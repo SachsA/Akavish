@@ -342,6 +342,32 @@ export async function listComments(articleId: string, page: number, viewerClerkI
   return call<CommentList>('comments', { query })
 }
 
+/** One of the reader's own comments (/account/comments; CMS listMyComments). */
+export interface MyComment {
+  id: number
+  body: string
+  hidden: boolean
+  createdAt: string
+  likes: number
+  dislikes: number
+  replies: number
+  replyToName: string | null
+  article: { id: number; slug: string; title: string; titleFr: string | null }
+}
+
+export interface MyComments {
+  docs: MyComment[]
+  total: number
+  page: number
+  hasMore: boolean
+}
+
+export async function fetchMyComments(clerkId: string, page = 1, limit = 20): Promise<MyComments> {
+  return call<MyComments>('comments/mine', {
+    query: new URLSearchParams({ clerkId, page: String(page), limit: String(limit) }),
+  })
+}
+
 export async function postComment(
   profile: ReaderProfile,
   input: { articleId: string; body: string; replyTo: number | null }

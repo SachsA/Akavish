@@ -276,6 +276,7 @@ the Clerk session, then sends the reader's Clerk profile):
 | `GET /api/reader-api/comments?article&page&clerkId` | Top-level comments (20 a page, by likes then oldest) with their replies (oldest first), the visible total, and the viewer's votes, reports and rights |
 | `POST /api/reader-api/comments` `{ profile, articleId, body, replyTo? }` | Post or reply |
 | `DELETE /api/reader-api/comments` `{ profile, commentId }` | Your own, or anyone's as Owner / Admin / Mod |
+| `GET /api/reader-api/comments/mine?clerkId&page&limit` | The reader's own comments on published articles, newest first (20 a page, 50 at most), hidden ones flagged, deleted ones left out, with their likes and visible replies (`/account/comments` on the site) |
 | `POST /api/reader-api/comments/vote` `{ profile, commentId, value }` | 1 like, -1 dislike, 0 take back (not on your own) |
 | `POST /api/reader-api/comments/report` `{ profile, commentId, reason, note? }` | Once per reader; posted to `MODERATION_DISCORD_WEBHOOK_URL` |
 | `POST /api/reader-api/comments/moderate` `{ profile, commentId, action }` | `hide` / `restore`, Owner / Admin / Mod |

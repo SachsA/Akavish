@@ -263,6 +263,92 @@ export async function listComments(
   }
 }
 
+// ─── A reader's own comments (/account/comments, 2026-12-08) ─────────────────
+
+export const MY_COMMENTS_PER_PAGE = 20
+
+export interface MyComment {
+  id: Id
+  body: string
+  /** Hidden by a moderator: shown to its author only, with a note. */
+  hidden: boolean
+  createdAt: string
+  likes: number
+  dislikes: number
+  /** Visible replies to it. */
+  replies: number
+  /** A reply: whom it answered. */
+  replyToName: string | null
+  article: { id: Id; slug: string; title: string; titleFr: string | null }
+}
+
+/**
+ * The reader's comments, newest first, on published articles; not the ones
+ * they deleted. One page at a time (`limit` up to 50): a reader with
+ * thousands of them loads 20 at a time.
+ */
+export async function listMyComments(
+  payload: Payload,
+  reader: ReaderDoc,
+  opts: { page?: number; limit?: number } = {},
+): Promise<{ docs: MyComment[]; total: number; page: number; hasMore: boolean }> {
+  const page = Math.max(1, Math.min(1000, Math.floor(opts.page ?? 1)))
+  const limit = Math.max(1, Math.min(50, Math.floor(opts.limit ?? MY_COMMENTS_PER_PAGE)))
+  const res = await payload.find({
+    collection: 'comments',
+    where: {
+      and: [
+        { reader: { equals: reader.id } },
+        { status: { in: ['visible', 'hidden'] } },
+        { 'article.status': { equals: 'published' } },
+      ],
+    },
+    sort: '-createdAt',
+    page,
+    limit,
+    depth: 1,
+    overrideAccess: true,
+  })
+  const docs = res.docs as unknown as Array<CommentDoc & { article: { id: Id; slug: string; title: string; fr?: { title?: string | null } | null } }>
+  const ids = docs.map((d) => d.id)
+  const replies = new Map<string, number>()
+  if (ids.length) {
+    const answers = await payload.find({
+      collection: 'comments',
+      where: { and: [{ replyTo: { in: ids } }, { status: { equals: 'visible' } }] },
+      pagination: false,
+      depth: 0,
+      overrideAccess: true,
+      select: { replyTo: true },
+    } as never)
+    for (const a of answers.docs as unknown as Array<{ replyTo?: unknown }>) {
+      const k = String(idOf(a.replyTo))
+      replies.set(k, (replies.get(k) ?? 0) + 1)
+    }
+  }
+  return {
+    docs: docs.map((d) => ({
+      id: d.id,
+      body: d.body ?? '',
+      hidden: d.status === 'hidden',
+      createdAt: d.createdAt,
+      likes: d.likes ?? 0,
+      dislikes: d.dislikes ?? 0,
+      replies: replies.get(String(d.id)) ?? 0,
+      replyToName: d.replyTo ? (d.replyToName ?? null) : null,
+      article: {
+        id: d.article.id,
+        slug: d.article.slug,
+        title: d.article.title,
+        titleFr: d.article.fr?.title?.trim() || null,
+      },
+    })),
+    total: res.totalDocs,
+    page,
+    hasMore: res.hasNextPage,
+  }
+}
+
 // ─── Writing ─────────────────────────────────────────────────────────────────
 
 export async function postComment(
@@ -781,6 +867,22 @@ export const commentsHandler: PayloadHandler = async (req) => {
     const comment = await postComment(req.payload, writer.reader, { articleId, body: body.body, replyTo })
     return json({ comment }, 201)
   })
+}
+
+/** GET /reader-api/comments/mine?clerkId&page&limit: the reader's own comments. */
+export const myCommentsHandler: PayloadHandler = async (req) => {
+  const denied = checkSecret(req.headers)
+  if (denied) return denied
+  const clerkId = req.searchParams.get('clerkId')
+  if (!isClerkId(clerkId)) return json({ error: 'invalid clerkId' }, 400)
+  const reader = await findReader(req.payload, clerkId)
+  if (!reader) return json({ docs: [], total: 0, page: 1, hasMore: false })
+  return json(
+    await listMyComments(req.payload, reader, {
+      page: Number(req.searchParams.get('page')) || 1,
+      limit: Number(req.searchParams.get('limit')) || MY_COMMENTS_PER_PAGE,
+    }),
+  )
 }
 
 export const commentVoteHandler: PayloadHandler = async (req) => {

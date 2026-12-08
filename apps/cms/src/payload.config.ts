@@ -72,6 +72,7 @@ import {
 } from './lib/readers'
 import {
   commentModerateHandler,
+  myCommentsHandler,
   commentReportHandler,
   commentsHandler,
   commentVoteHandler,
@@ -223,6 +224,7 @@ export default buildConfig({
     { path: '/reader-api/comments', method: 'get', handler: commentsHandler },
     { path: '/reader-api/comments', method: 'post', handler: commentsHandler },
     { path: '/reader-api/comments', method: 'delete', handler: commentsHandler },
+    { path: '/reader-api/comments/mine', method: 'get', handler: myCommentsHandler },
     { path: '/reader-api/comments/vote', method: 'post', handler: commentVoteHandler },
     { path: '/reader-api/comments/report', method: 'post', handler: commentReportHandler },
     { path: '/reader-api/comments/moderate', method: 'post', handler: commentModerateHandler },

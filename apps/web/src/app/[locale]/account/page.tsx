@@ -12,13 +12,16 @@ import { EsportFollowsManager, type TeamChoice } from '@/components/esport/Espor
 import { Pagination } from '@/components/Pagination'
 import { RoleBadge } from '@/components/RoleBadge'
 import { SavedArticleList, type SavedItem } from '@/components/SavedArticleList'
+import { MyCommentList } from '@/components/MyCommentList'
 import { parsePage } from '@/lib/pagination'
 import {
   fetchFollowedGames,
+  fetchMyComments,
   fetchSavedArticles,
   profileFromUser,
   syncReader,
   type FollowedGame,
+  type MyComments,
   type Reader,
 } from '@/lib/readers'
 import { ArticleCard } from '@/components/ArticleCard'
@@ -28,7 +31,8 @@ import type { Article } from '@akavish/types'
 import { log } from '@/lib/log'
 
 // The signed-in reader's page: who they are (with their badge), the games
-// they follow with the latest news about them, and the articles they saved. Protected by the middleware (`/account(.*)`), personal,
+// they follow with the latest news about them, their latest comments (all of
+// them on /account/comments), and the articles they saved. Protected by the middleware (`/account(.*)`), personal,
 // so never cached and never indexed.
 export const dynamic = 'force-dynamic'
 
@@ -40,6 +44,8 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 }
 
 const SAVED_PER_PAGE = 12
+/** The latest comments on /account; all of them on /account/comments. */
+const LATEST_COMMENTS = 3
 /** Latest articles about the followed games, under them. */
 const GAMES_NEWS = 6
 
@@ -67,11 +73,13 @@ export default async function AccountPage({
   let saved: Awaited<ReturnType<typeof fetchSavedArticles>> | null = null
   let games: FollowedGame[] | null = null
   let gamesNews: Article[] = []
+  let comments: MyComments | null = null
   try {
     reader = await syncReader(profile)
-    ;[saved, games] = await Promise.all([
+    ;[saved, games, comments] = await Promise.all([
       fetchSavedArticles(user.id, { page, limit: SAVED_PER_PAGE }),
       fetchFollowedGames(user.id).catch(() => null),
+      page === 1 ? fetchMyComments(user.id, 1, LATEST_COMMENTS).catch(() => null) : Promise.resolve(null),
     ])
     if (games?.length) {
       gamesNews =
@@ -209,6 +217,29 @@ export default async function AccountPage({
             </>
           )}
         </>
+      )}
+
+      {page === 1 && (
+        <section aria-labelledby="comments" className="mb-12">
+          <div className="mb-4 flex items-baseline justify-between gap-4">
+            <h2 id="comments" className="text-xl font-bold text-white scroll-mt-24">
+              {t.account.myComments}
+              {comments && comments.total > 0 ? ` (${comments.total})` : ''}
+            </h2>
+            {comments && comments.total > LATEST_COMMENTS && (
+              <Link href="/account/comments" className="text-sm font-semibold text-emerald-400 hover:text-emerald-300">
+                {t.account.seeAllComments(comments.total)}
+              </Link>
+            )}
+          </div>
+          {!comments ? (
+            <p className="text-zinc-400">{t.account.commentsUnavailable}</p>
+          ) : comments.total === 0 ? (
+            <p className="text-zinc-400">{t.account.noComments}</p>
+          ) : (
+            <MyCommentList initial={comments} more={false} />
+          )}
+        </section>
       )}
 
       <h2 id="saved" className="text-xl font-bold text-white mb-4 scroll-mt-24">
