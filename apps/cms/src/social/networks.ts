@@ -155,6 +155,16 @@ export async function postFacebook(
   fetchImpl: FetchLike = fetch,
 ): Promise<Posted> {
   const { token, pageId } = await pageAccess(meta, fetchImpl)
+  // Facebook keeps what it read of a link: a page it read while its share
+  // image failed would show without a picture. Read it again first
+  // (best-effort: the post goes anyway).
+  await graphPost(
+    meta,
+    '',
+    { id: post.link, scrape: 'true', access_token: token },
+    'Facebook scrape',
+    fetchImpl,
+  ).catch(() => undefined)
   const body = await graphPost(
     meta,
     `${pageId}/feed`,

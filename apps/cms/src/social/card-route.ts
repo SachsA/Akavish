@@ -5,13 +5,52 @@
 // reachable from the links we hand out. The latest version of the article,
 // draft included. Never redirects (TikTok refuses a 3xx).
 
-import type { PayloadHandler } from 'payload'
-import { renderCard, type CardVariant } from './card'
+import type { Payload, PayloadHandler } from 'payload'
+import sharp from 'sharp'
+import { CARD_SIZE, renderCard, type CardInput, type CardVariant } from './card'
 import { socialConfig } from './config'
 import { checkCardSig } from './post'
 
 const cache = new Map<string, Buffer>()
 const KEEP = 20
+/** Why the last card of an article fell back to its cover (the x-card-fallback header). */
+const fellBack = new Map<string, string>()
+
+/**
+ * The card, or when drawing it fails the cover alone at the card's size (a
+ * picture beats none on Facebook, Instagram or a shared link). The error is
+ * logged with its stack; it throws only without a cover either.
+ */
+async function cardOrCover(
+  payload: Payload,
+  input: CardInput,
+  variant: CardVariant,
+  id: string,
+): Promise<Buffer> {
+  try {
+    return await renderCard(input, variant)
+  } catch (err) {
+    payload.logger.error({
+      msg: '[social] card render failed',
+      article: id,
+      variant,
+      error:
+        err instanceof Error ? `${err.message}\n${err.stack ?? ''}`.slice(0, 2000) : String(err),
+    })
+    fellBack.set(
+      `${id}:${variant}`,
+      (err instanceof Error ? err.message : String(err))
+        .replace(/[^\x20-\x7e]/g, ' ')
+        .slice(0, 200),
+    )
+    if (!input.cover) throw err
+    const size = CARD_SIZE[variant]
+    return sharp(input.cover)
+      .resize(size.width, size.height, { fit: 'cover', position: 'attention' })
+      .jpeg({ quality: 86 })
+      .toBuffer()
+  }
+}
 
 export const socialCardHandler: PayloadHandler = async (req) => {
   const p = (req.routeParams ?? {}) as Record<string, string | undefined>
@@ -36,14 +75,16 @@ export const socialCardHandler: PayloadHandler = async (req) => {
     category?: string | null
     score?: number | null
     updatedAt?: string
-    coverImage?: { url?: string | null } | null
+    coverImage?: { url?: string | null; sizes?: Record<string, { url?: string | null }> } | null
   } | null
   if (!art) return new Response('not found', { status: 404 })
 
   const key = `${id}:${variant}:${art.updatedAt ?? ''}`
   let jpeg = cache.get(key)
   if (!jpeg) {
-    const raw = art.coverImage && typeof art.coverImage === 'object' ? art.coverImage.url : null
+    // The 1920 px size: plenty for a 1080 px card, far lighter than an original PNG.
+    const c = art.coverImage && typeof art.coverImage === 'object' ? art.coverImage : null
+    const raw = c?.sizes?.hero?.url || c?.url
     const coverUrl = raw
       ? raw.startsWith('http')
         ? raw
@@ -54,9 +95,11 @@ export const socialCardHandler: PayloadHandler = async (req) => {
           .then(async (r) => (r.ok ? Buffer.from(await r.arrayBuffer()) : null))
           .catch(() => null)
       : null
-    jpeg = await renderCard(
+    jpeg = await cardOrCover(
+      req.payload,
       { title: art.title, category: art.category, score: art.score, cover },
       variant,
+      id,
     )
     cache.set(key, jpeg)
     while (cache.size > KEEP) cache.delete(cache.keys().next().value as string)
@@ -66,6 +109,9 @@ export const socialCardHandler: PayloadHandler = async (req) => {
       'content-type': 'image/jpeg',
       'content-length': String(jpeg.length),
       'cache-control': 'public, max-age=300',
+      ...(fellBack.has(`${id}:${variant}`)
+        ? { 'x-card-fallback': fellBack.get(`${id}:${variant}`)! }
+        : {}),
     },
   })
 }
@@ -111,9 +157,11 @@ export const socialOgHandler: PayloadHandler = async (req) => {
           .then(async (r) => (r.ok ? Buffer.from(await r.arrayBuffer()) : null))
           .catch(() => null)
       : null
-    jpeg = await renderCard(
+    jpeg = await cardOrCover(
+      req.payload,
       { title, category: art.category, score: art.score, cover: bytes, locale: fr ? 'fr' : 'en' },
       'og',
+      String(id),
     )
     cache.set(key, jpeg)
     while (cache.size > KEEP) cache.delete(cache.keys().next().value as string)
@@ -124,6 +172,7 @@ export const socialOgHandler: PayloadHandler = async (req) => {
       'content-length': String(jpeg.length),
       // The URL changes with the article (?v=), so it can be kept a day.
       'cache-control': 'public, max-age=86400',
+      ...(fellBack.has(`${id}:og`) ? { 'x-card-fallback': fellBack.get(`${id}:og`)! } : {}),
     },
   })
 }

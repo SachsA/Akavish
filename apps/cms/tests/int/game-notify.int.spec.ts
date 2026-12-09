@@ -48,11 +48,11 @@ const content = {
 }
 
 async function make(collection: string, data: Record<string, unknown>) {
-  const doc = await payload.create({
+  const doc = (await payload.create({
     collection: collection as never,
     data: data as never,
     overrideAccess: true,
-  })
+  })) as unknown as { id: number }
   created.push({ collection, id: Number(doc.id) })
   return Number(doc.id)
 }
