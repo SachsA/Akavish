@@ -68,6 +68,22 @@ describe('jobs cut by a redeploy', () => {
       ),
     ).toBe('delete')
   })
+  it('a scheduled run waiting for its time is left, even made before the boot', () => {
+    // 12-09: the hourly competitions run, made before the redeploy, due now.
+    const run = {
+      id: 1,
+      taskSlug: 'esportCompetitions',
+      processing: false,
+      waitUntil: ago(0),
+      updatedAt: ago(60),
+    }
+    expect(verdict(run, now, boot)).toBeNull()
+    expect(verdict({ ...run, taskSlug: 'esportSync', waitUntil: ago(1) }, now, boot)).toBeNull()
+    // Still waiting long after its time: left over, it goes.
+    expect(verdict({ ...run, taskSlug: 'esportSync', waitUntil: ago(30) }, now, boot)).toBe(
+      'delete',
+    )
+  })
   it('done: never touched', () => {
     expect(
       verdict(

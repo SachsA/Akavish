@@ -958,7 +958,11 @@ scheduling, `releaseCutJobs` (at most once a minute) deletes a scheduled
 task's dead run (the scheduler makes a new one) and puts a queued job cut
 while running back in the queue. Dead = not touched since before this server
 started (once it has been up 2 minutes) or for 20 minutes (2 hours for the
-competitions). Each release is logged and said in the scout channel ("🔧
+competitions). A run still **waiting** for its time (never started, no
+error) is never touched, even one made before the boot: the runner takes it
+(on 12-09 the hourly competitions run, made before the redeploy, was dropped
+at its time, a false alarm); only a scheduled run still waiting 20 minutes
+(2 hours) after its time is dropped as left over. Each release is logged and said in the scout channel ("🔧
 Jobs"). **A new scheduled task must use `hooks: releaseFirst` and be added to
 `SCHEDULED_TASKS`.** `GET /api/jobs/health` (editors): unfinished jobs by
 task, what is running, failed or would be released.

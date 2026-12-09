@@ -14,6 +14,8 @@
 // this server started (once it has been up 2 minutes, the old one is gone),
 // or for too long (20 minutes, 2 hours for the competitions' history). A
 // scheduled task whose last run failed is dropped too (it blocks as much).
+// A run still waiting for its time is never touched (12-09 fix), unless it is
+// long past its time.
 // Each release is logged and said in the scout's Discord channel.
 // GET /api/jobs/health (editors): what's waiting, running or stuck.
 
@@ -51,12 +53,20 @@ export function verdict(job: JobRow, now: Date, bootAt: Date): 'delete' | 'reque
   if (job.completedAt) return null
   const task = job.taskSlug ?? ''
   const scheduled = (SCHEDULED_TASKS as readonly string[]).includes(task)
-  const dead =
-    Date.parse(job.updatedAt) < staleBefore(now, bootAt, MAX_AGE_MS[task] ?? STALE_MS).getTime()
+  const maxAge = MAX_AGE_MS[task] ?? STALE_MS
+  // Waiting (never started, no error): a redeploy can't have cut it, the
+  // runner takes it when its time comes, even one made before this server
+  // started (on 12-09 the hourly competitions run, made at 10:23 for 11:23,
+  // was dropped at 11:23 because it was older than the boot). Only a scheduled
+  // run still waiting long after its time is left over.
+  if (!job.processing && !job.hasError) {
+    if (!scheduled) return null
+    const due = Date.parse(job.waitUntil ?? job.updatedAt)
+    return due < now.getTime() - maxAge ? 'delete' : null
+  }
+  const dead = Date.parse(job.updatedAt) < staleBefore(now, bootAt, maxAge).getTime()
   if (!dead) return null
-  // Waiting for its time: nothing wrong with it.
-  if (!job.processing && job.waitUntil && Date.parse(job.waitUntil) > now.getTime()) return null
-  // A scheduled task's run, cut, failed or left over: it blocks the next ones.
+  // A scheduled task's run, cut or failed: it blocks the next ones.
   if (scheduled) return 'delete'
   return job.processing ? 'requeue' : null
 }
