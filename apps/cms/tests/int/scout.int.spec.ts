@@ -1365,6 +1365,31 @@ describe('scout schedule', () => {
     expect(left.docs.map((d) => d.id)).toEqual([scout.id])
     await payload.delete({ collection: 'payload-jobs', id: scout.id, overrideAccess: true })
   })
+  it('the esport sync gets the same release (stuck from 2026-12-07 to 12-09)', async () => {
+    const mk = async (taskSlug: string, queue: string) =>
+      (await payload.create({
+        collection: 'payload-jobs',
+        data: { taskSlug, queue, processing: true, input: {} } as never,
+        overrideAccess: true,
+      })) as unknown as { id: number | string }
+    const desc = await mk('esportSync', 'esport')
+    const scout = await mk('scoutTick', 'scout')
+    for (const id of [desc.id, scout.id]) {
+      await payload.db.updateOne({
+        collection: 'payload-jobs',
+        id,
+        data: { updatedAt: new Date(Date.now() - 3_600_000).toISOString() },
+      })
+    }
+    expect(await releaseStaleScoutRuns(payload, undefined, undefined, 'esportSync')).toBe(1)
+    const left = await payload.find({
+      collection: 'payload-jobs',
+      where: { id: { in: [desc.id, scout.id] } },
+      overrideAccess: true,
+    })
+    expect(left.docs.map((d) => d.id)).toEqual([scout.id])
+    await payload.delete({ collection: 'payload-jobs', id: scout.id, overrideAccess: true })
+  })
 })
 
 // ─── Weekly report ───────────────────────────────────────────────────────────

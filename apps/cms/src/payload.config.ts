@@ -353,7 +353,31 @@ export default buildConfig({
         // nothing without PANDASCORE_TOKEN; declared either way so the schema
         // doesn't depend on an env var.
         slug: 'esportSync',
-        schedule: [{ cron: '0 */10 * * * *', queue: 'esport' }],
+        schedule: [
+          {
+            cron: '0 */10 * * * *',
+            queue: 'esport',
+            hooks: {
+              // A run cut by a redeploy blocked every next one: no results,
+              // calendar or match notifications from 2026-12-07 17:20 to
+              // 12-09 (Alex: no morning recap). Released like the scout's.
+              beforeSchedule: async (args) => {
+                await releaseStaleScoutRuns(
+                  args.req.payload,
+                  undefined,
+                  undefined,
+                  'esportSync',
+                ).catch((err) =>
+                  args.req.payload.logger.error({
+                    msg: '[esport] stale sync check failed',
+                    error: String(err),
+                  }),
+                )
+                return args.defaultBeforeSchedule(args)
+              },
+            },
+          },
+        ],
         retries: 0,
         handler: async ({ req }) => {
           const results = await runEsportSync(req.payload)
@@ -400,7 +424,31 @@ export default buildConfig({
         // winners (src/esport/competitions-sync.ts); a game's whole history
         // at its first run. Nothing without PANDASCORE_TOKEN.
         slug: 'esportCompetitions',
-        schedule: [{ cron: '0 23 * * * *', queue: 'esport' }],
+        schedule: [
+          {
+            cron: '0 23 * * * *',
+            queue: 'esport',
+            hooks: {
+              // Same release (a history run can last: 2 hours before a run
+              // this server still holds counts as dead).
+              beforeSchedule: async (args) => {
+                await releaseStaleScoutRuns(
+                  args.req.payload,
+                  undefined,
+                  undefined,
+                  'esportCompetitions',
+                  2 * 3600_000,
+                ).catch((err) =>
+                  args.req.payload.logger.error({
+                    msg: '[esport] stale competitions check failed',
+                    error: String(err),
+                  }),
+                )
+                return args.defaultBeforeSchedule(args)
+              },
+            },
+          },
+        ],
         retries: 0,
         handler: async ({ req, job }) => {
           // Never two at once (2026-11-27: two runs of the history at the same

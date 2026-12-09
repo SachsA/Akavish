@@ -690,6 +690,13 @@ real API: `GET /api/esport/raw?game=cs2&list=past` logged in as an editor
 (the raw first match and how it's read). Both collections are public (the
 site reads them) and read-only in practice: the next sync overwrites edits.
 
+**A run cut by a redeploy** stays unfinished in `payload-jobs`, and Payload
+schedules no new run of that task while it's there. The esport sync and the
+competitions job now drop such a run before scheduling, like the scout and
+the descriptions (`releaseStaleScoutRuns`, `scout/stale.ts`): on 2026-12-07 at
+17:20 a deploy cut the sync, and results, calendar, match notifications and
+the morning recap stopped until 12-09.
+
 **Brackets** (2026-11-25): after the matches, the sync reads PandaScore's
 `/tournaments/{id}/brackets` (each match with the matches it follows from)
 and, for a stage without a bracket (Swiss, groups), `/standings`, for the

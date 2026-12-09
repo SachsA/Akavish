@@ -124,8 +124,13 @@ export async function releaseStaleScoutRuns(
   payload: Payload,
   now = new Date(),
   bootAt = BOOT_AT,
-  /** The scheduled task (the esport descriptions use it too since 2026-12-02). */
-  task: 'scoutTick' | 'esportDescriptions' = 'scoutTick',
+  /**
+   * The scheduled task: the esport descriptions use it too since 2026-12-02,
+   * the esport sync and competitions since 2026-12-09.
+   */
+  task: 'scoutTick' | 'esportDescriptions' | 'esportSync' | 'esportCompetitions' = 'scoutTick',
+  /** How old a run still touched by this server may get (a long one: more). */
+  maxAgeMs?: number,
 ): Promise<number> {
   const { docs } = await payload.find({
     collection: 'payload-jobs',
@@ -135,7 +140,7 @@ export async function releaseStaleScoutRuns(
         // Processing or not: a failed run left unfinished blocks the schedule
         // as much as a cut one (the descriptions job stopped on 2026-12-02).
         { completedAt: { exists: false } },
-        { updatedAt: { less_than: staleBefore(now, bootAt).toISOString() } },
+        { updatedAt: { less_than: staleBefore(now, bootAt, maxAgeMs).toISOString() } },
       ],
     },
     limit: 20,

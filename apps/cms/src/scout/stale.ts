@@ -14,8 +14,8 @@ export const STALE_MS = 20 * 60_000
 export const BOOT_GRACE_MS = 2 * 60_000
 
 /** A "processing" run last touched before this date is dead. */
-export function staleBefore(now: Date, bootAt: Date): Date {
-  const byAge = now.getTime() - STALE_MS
+export function staleBefore(now: Date, bootAt: Date, maxAgeMs = STALE_MS): Date {
+  const byAge = now.getTime() - maxAgeMs
   const upLongEnough = now.getTime() - bootAt.getTime() >= BOOT_GRACE_MS
   return new Date(upLongEnough ? Math.max(byAge, bootAt.getTime()) : byAge)
 }
