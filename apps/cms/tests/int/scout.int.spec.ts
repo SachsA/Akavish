@@ -23,6 +23,7 @@ import { gatherReport } from '@/scout/report'
 import type { DiscordMessage } from '@/scout/discord'
 import { checkBudget } from '@/scout/budget'
 import { releaseStaleScoutRuns, runScout } from '@/scout/run'
+import { releaseCutJobs } from '@/lib/job-watchdog'
 import { rescoreRecent, triage } from '@/scout/triage'
 
 import sharp from 'sharp'
@@ -1315,6 +1316,41 @@ describe('scout step 2 (drafts)', () => {
 // ─── A run killed mid-way ────────────────────────────────────────────────────
 
 describe('scout schedule', () => {
+  it('releases every job a redeploy cut (lib/job-watchdog.ts)', async () => {
+    const mk = async (data: Record<string, unknown>) =>
+      (await payload.create({
+        collection: 'payload-jobs',
+        data: { input: {}, ...data } as never,
+        overrideAccess: true,
+      })) as unknown as { id: number | string }
+    const sync = await mk({ taskSlug: 'esportSync', queue: 'esport', processing: true })
+    const translation = await mk({ taskSlug: 'translateArticle', queue: 'translate', processing: true, input: { articleId: 1 } })
+    const waiting = await mk({ taskSlug: 'translateArticle', queue: 'translate', processing: false, input: { articleId: 2 } })
+    const live = await mk({ taskSlug: 'scoutTick', queue: 'scout', processing: true })
+    for (const j of [sync, translation, waiting]) {
+      await payload.db.updateOne({
+        collection: 'payload-jobs',
+        id: j.id,
+        data: { updatedAt: new Date(Date.now() - 3_600_000).toISOString() },
+      })
+    }
+    const told: string[] = []
+    const done = await releaseCutJobs(payload, { force: true, notify: async (t) => void told.push(t) })
+    expect(done.map((d) => `${d.task}:${d.action}`).sort()).toEqual(['esportSync:delete', 'translateArticle:requeue'])
+    expect(told[0]).toContain('esportSync (relancé)')
+    const left = await payload.find({
+      collection: 'payload-jobs',
+      where: { id: { in: [sync.id, translation.id, waiting.id, live.id] } },
+      overrideAccess: true,
+    })
+    const byId = new Map(left.docs.map((d) => [String(d.id), d as unknown as { processing?: boolean }]))
+    expect(byId.has(String(sync.id))).toBe(false)
+    expect(byId.get(String(translation.id))?.processing).toBe(false)
+    expect(byId.has(String(waiting.id))).toBe(true)
+    expect(byId.get(String(live.id))?.processing).toBe(true)
+    await payload.delete({ collection: 'payload-jobs', where: { id: { in: [translation.id, waiting.id, live.id] } }, overrideAccess: true })
+  })
+
   it('releases a run left processing by a stopped server, not a live one', async () => {
     const mk = async () =>
       (await payload.create({

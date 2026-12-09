@@ -405,6 +405,9 @@ updated **root** `pnpm-lock.yaml` (CI uses `--frozen-lockfile` and will fail oth
   recap covers it, even a plain win at a Major; `qualification`, a team
   qualified or eliminated in a big event, any knockout match there included, is), a `transfer` draft gets the `transfers` tag (Mercato),
   the only roster tag (`ROSTER_TAG_WORDS` blocks the model creating another).
+- **Jobs cut by a redeploy** (2026-12-09): every scheduled task in
+  payload.config.ts uses `hooks: releaseFirst` and is listed in
+  `SCHEDULED_TASKS` (`lib/job-watchdog.ts`), or a deploy can stop it for good.
 - **Followed games in the bell** (2026-12-08): a new article about a followed
   game (main or *Also covers*) notifies its followers, one line per game while
   unread (CMS `src/lib/game-notify.ts`, kind `game_article`, `notify.games`).

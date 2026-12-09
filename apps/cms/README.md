@@ -690,12 +690,10 @@ real API: `GET /api/esport/raw?game=cs2&list=past` logged in as an editor
 (the raw first match and how it's read). Both collections are public (the
 site reads them) and read-only in practice: the next sync overwrites edits.
 
-**A run cut by a redeploy** stays unfinished in `payload-jobs`, and Payload
-schedules no new run of that task while it's there. The esport sync and the
-competitions job now drop such a run before scheduling, like the scout and
-the descriptions (`releaseStaleScoutRuns`, `scout/stale.ts`): on 2026-12-07 at
-17:20 a deploy cut the sync, and results, calendar, match notifications and
-the morning recap stopped until 12-09.
+**A run cut by a redeploy**: see *Jobs cut by a redeploy* under Site refresh
+(`src/lib/job-watchdog.ts`): on 2026-12-07 at 17:20 a deploy cut the sync,
+and results, calendar, match notifications and the morning recap stopped
+until 12-09.
 
 **Brackets** (2026-11-25): after the matches, the sync reads PandaScore's
 `/tournaments/{id}/brackets` (each match with the matches it follows from)
@@ -946,6 +944,24 @@ hidden even from admins; the access token (a day) is refreshed on its own,
 the refresh token about 6 months (open the link again then). Until TikTok's
 audit passes, posts are private (DEPLOYMENT.md §13: the two reviews and where
 they stand).
+
+## Jobs cut by a redeploy (`src/lib/job-watchdog.ts`, 2026-12-09)
+
+A redeploy kills the job that is running, and Payload keeps it "processing"
+for ever: a **scheduled** task (`scoutTick`, `esportSync`,
+`esportDescriptions`, `esportCompetitions`) is then never scheduled again, a
+**queued** one (a translation, a draft, a social post, a scheduled
+publication) never runs again. It happened three times (the scout on 12-01,
+the descriptions on 12-02, the esport sync from 12-07 to 12-09). Every
+scheduled task now goes through `releaseFirst` (payload.config.ts): before
+scheduling, `releaseCutJobs` (at most once a minute) deletes a scheduled
+task's dead run (the scheduler makes a new one) and puts a queued job cut
+while running back in the queue. Dead = not touched since before this server
+started (once it has been up 2 minutes) or for 20 minutes (2 hours for the
+competitions). Each release is logged and said in the scout channel ("🔧
+Jobs"). **A new scheduled task must use `hooks: releaseFirst` and be added to
+`SCHEDULED_TASKS`.** `GET /api/jobs/health` (editors): unfinished jobs by
+task, what is running, failed or would be released.
 
 ## Site refresh (on-demand revalidation)
 

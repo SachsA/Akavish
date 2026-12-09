@@ -53,7 +53,9 @@ import { runEsportDescriptions } from './esport/descriptions'
 import { discordInteractionsHandler, runDraftJob, scoutReportHandler } from './scout/interactions'
 import { scoutConfig } from './scout/config'
 import { registerCommands } from './scout/discord-commands'
-import { releaseStaleScoutRuns, runScout } from './scout/run'
+import { makeContext, runScout } from './scout/run'
+import { jobsHealthHandler, releaseCutJobs } from './lib/job-watchdog'
+import type { TaskConfig } from 'payload'
 import { confirmHandler, subscribeHandler, unsubscribeHandler } from './lib/newsletter'
 import { schedulePublishHandler } from './lib/schedule-publish'
 import {
@@ -88,6 +90,25 @@ import { revalidateAllHandler } from './lib/revalidate-web'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
+
+/**
+ * Before any scheduled task is scheduled: release the jobs a redeploy cut,
+ * every task's (lib/job-watchdog.ts). A cut run otherwise stopped a task for
+ * good: the scout (12-01), the descriptions (12-02), the esport sync (12-07).
+ */
+type BeforeSchedule = NonNullable<
+  NonNullable<NonNullable<TaskConfig['schedule']>[number]['hooks']>['beforeSchedule']
+>
+const releaseFirst: { beforeSchedule: BeforeSchedule } = {
+  beforeSchedule: async (args) => {
+    await releaseCutJobs(args.req.payload, {
+      notify: (content) => makeContext(args.req.payload).notify({ content }),
+    }).catch((err) =>
+      args.req.payload.logger.error({ msg: '[jobs] release check failed', error: String(err) }),
+    )
+    return args.defaultBeforeSchedule(args)
+  },
+}
 
 export default buildConfig({
   // The scout's Discord slash commands (/live, event mode) are (re)registered
@@ -198,6 +219,8 @@ export default buildConfig({
     { path: '/social/tiktok/connect', method: 'get', handler: tiktokConnectHandler },
     { path: '/social/tiktok/callback', method: 'get', handler: tiktokCallbackHandler },
     { path: '/social/post', method: 'post', handler: socialPostHandler },
+    // Editors: what the jobs queue holds, and what's stuck (lib/job-watchdog.ts).
+    { path: '/jobs/health', method: 'get', handler: jobsHealthHandler },
     // Reader accounts and saved articles, for the website (READER_API_SECRET)
     // and Clerk's webhook (signed). Details in src/lib/readers.ts.
     { path: '/reader-api/sync', method: 'post', handler: readerSyncHandler },
@@ -328,18 +351,7 @@ export default buildConfig({
           {
             cron: '0 */5 * * * *',
             queue: 'scout',
-            hooks: {
-              // A run killed mid-way (a redeploy) would block every next one.
-              beforeSchedule: async (args) => {
-                await releaseStaleScoutRuns(args.req.payload).catch((err) =>
-                  args.req.payload.logger.error({
-                    msg: '[scout] stale run check failed',
-                    error: String(err),
-                  }),
-                )
-                return args.defaultBeforeSchedule(args)
-              },
-            },
+            hooks: releaseFirst,
           },
         ],
         retries: 0,
@@ -357,25 +369,7 @@ export default buildConfig({
           {
             cron: '0 */10 * * * *',
             queue: 'esport',
-            hooks: {
-              // A run cut by a redeploy blocked every next one: no results,
-              // calendar or match notifications from 2026-12-07 17:20 to
-              // 12-09 (Alex: no morning recap). Released like the scout's.
-              beforeSchedule: async (args) => {
-                await releaseStaleScoutRuns(
-                  args.req.payload,
-                  undefined,
-                  undefined,
-                  'esportSync',
-                ).catch((err) =>
-                  args.req.payload.logger.error({
-                    msg: '[esport] stale sync check failed',
-                    error: String(err),
-                  }),
-                )
-                return args.defaultBeforeSchedule(args)
-              },
-            },
+            hooks: releaseFirst,
           },
         ],
         retries: 0,
@@ -393,24 +387,7 @@ export default buildConfig({
           {
             cron: '30 */5 * * * *',
             queue: 'descriptions',
-            hooks: {
-              // A run cut by a redeploy blocked every next one (2026-12-02,
-              // 11:54 to 12:10): released like the scout's (scout/stale.ts).
-              beforeSchedule: async (args) => {
-                await releaseStaleScoutRuns(
-                  args.req.payload,
-                  undefined,
-                  undefined,
-                  'esportDescriptions',
-                ).catch((err) =>
-                  args.req.payload.logger.error({
-                    msg: '[esport-desc] stale run check failed',
-                    error: String(err),
-                  }),
-                )
-                return args.defaultBeforeSchedule(args)
-              },
-            },
+            hooks: releaseFirst,
           },
         ],
         retries: 0,
@@ -428,25 +405,7 @@ export default buildConfig({
           {
             cron: '0 23 * * * *',
             queue: 'esport',
-            hooks: {
-              // Same release (a history run can last: 2 hours before a run
-              // this server still holds counts as dead).
-              beforeSchedule: async (args) => {
-                await releaseStaleScoutRuns(
-                  args.req.payload,
-                  undefined,
-                  undefined,
-                  'esportCompetitions',
-                  2 * 3600_000,
-                ).catch((err) =>
-                  args.req.payload.logger.error({
-                    msg: '[esport] stale competitions check failed',
-                    error: String(err),
-                  }),
-                )
-                return args.defaultBeforeSchedule(args)
-              },
-            },
+            hooks: releaseFirst,
           },
         ],
         retries: 0,
