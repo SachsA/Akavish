@@ -42,6 +42,13 @@ import { cardFallback } from './card-route'
 
 /** Between the publication and the posts. */
 export const SOCIAL_DELAY_MS = 150_000
+/**
+ * Between two Instagram posts. A burst reads as spam: on 12-09 the account was
+ * blocked until a check after ~20 posts in a few hours (8 in one minute, the
+ * reposts after the card incident). A post that comes too soon is put off to
+ * its slot (its row "queued", an Instagram-only job then).
+ */
+export const INSTAGRAM_GAP_MS = 5 * 60_000
 /** What X charges for a post with a link (2026). */
 export const X_POST_COST_USD = 0.2
 
@@ -195,6 +202,46 @@ async function storyOf(payload: Payload, articleId: number) {
 /** Esport results (the morning round-up) stay off the networks. */
 export function excluded(story: { esportKind?: string | null } | null): string | null {
   return story?.esportKind === 'result' ? 'esport results' : null
+}
+
+// ─── Instagram's pace ────────────────────────────────────────────────────────
+
+/** When the next Instagram post may go, or null for now. Pure, tested. */
+export function instagramSlot(
+  lastPostedAt: string | null | undefined,
+  now: Date,
+  gapMs = INSTAGRAM_GAP_MS,
+): Date | null {
+  if (!lastPostedAt) return null
+  const at = Date.parse(lastPostedAt) + gapMs
+  return Number.isFinite(at) && at > now.getTime() ? new Date(at) : null
+}
+
+async function lastInstagramPost(payload: Payload): Promise<string | null> {
+  const { docs } = await payload.find({
+    collection: 'social-posts' as never,
+    where: {
+      and: [
+        { network: { equals: 'instagram' } },
+        { status: { equals: 'posted' } },
+        { postedAt: { exists: true } },
+      ],
+    },
+    sort: '-postedAt',
+    limit: 1,
+    depth: 0,
+    overrideAccess: true,
+  })
+  return (docs[0] as unknown as { postedAt?: string } | undefined)?.postedAt ?? null
+}
+
+// The social queue runs its jobs side by side: one Instagram post at a time in
+// this server, so each one sees the one before.
+let instagramTurn: Promise<unknown> = Promise.resolve()
+function oneAtATime<T>(fn: () => Promise<T>): Promise<T> {
+  const run = instagramTurn.then(fn, fn)
+  instagramTurn = run.catch(() => undefined)
+  return run
 }
 
 // ─── Queue ───────────────────────────────────────────────────────────────────
@@ -399,6 +446,7 @@ export async function runSocialPost(
     wait?: (ms: number) => Promise<unknown>
     now?: Date
     report?: (results: NetworkResult[], a: SocialArticle) => Promise<void>
+    instagramGapMs?: number
   } = {},
 ): Promise<NetworkResult[]> {
   const cfg = deps.cfg ?? socialConfig()
@@ -418,7 +466,8 @@ export async function runSocialPost(
     if (!networkOn(settings, network)) continue
     const row = await getRow(payload, doc.id, network)
     const redo = input.retryFailed && row?.status === 'failed'
-    if (row && row.status !== 'offered' && !redo) continue
+    // "queued": an Instagram post put off to its slot (instagramSlot).
+    if (row && row.status !== 'offered' && row.status !== 'queued' && !redo) continue
     try {
       let posted: Posted | null = null
       if (network === 'discord') {
@@ -432,13 +481,45 @@ export async function runSocialPost(
           fetchImpl,
         )
       } else if (network === 'instagram') {
-        if (!cfg.meta) continue
-        posted = await postInstagram(
-          cfg.meta,
-          { imageUrl: cardUrl(cfg, doc.id, 'ig', v), caption: instagramCaption(a) },
-          fetchImpl,
-          wait,
-        )
+        const meta = cfg.meta
+        if (!meta) continue
+        const turn = await oneAtATime(async (): Promise<{ at: Date } | { done: Posted }> => {
+          const at = instagramSlot(
+            await lastInstagramPost(payload),
+            new Date(),
+            deps.instagramGapMs ?? INSTAGRAM_GAP_MS,
+          )
+          if (at) {
+            await saveRow(payload, doc.id, 'instagram', { status: 'queued', error: null })
+            await queueSocialPost(payload, doc.id, {
+              networks: ['instagram'],
+              delayMs: at.getTime() - Date.now(),
+              ...(input.retryFailed ? { retryFailed: true } : {}),
+            })
+            return { at }
+          }
+          const done = await postInstagram(
+            meta,
+            { imageUrl: cardUrl(cfg, doc.id, 'ig', v), caption: instagramCaption(a) },
+            fetchImpl,
+            wait,
+          )
+          // Saved before the next one looks at the last post.
+          await saveRow(payload, doc.id, network, {
+            status: 'posted',
+            externalId: done.id,
+            ...(done.url ? { url: done.url } : {}),
+            error: null,
+            postedAt: new Date().toISOString(),
+          })
+          return { done }
+        })
+        if ('at' in turn) {
+          const min = Math.max(1, Math.round((turn.at.getTime() - Date.now()) / 60_000))
+          results.push({ network, status: 'queued', detail: `dans ${min} min` })
+          continue
+        }
+        posted = turn.done
       } else if (network === 'x') {
         if (!cfg.x) continue
         const min = settings.xMinScore ?? 80
@@ -488,13 +569,14 @@ export async function runSocialPost(
         continue
       }
       if (!posted) continue
-      await saveRow(payload, doc.id, network, {
-        status: 'posted',
-        externalId: posted.id,
-        ...(posted.url ? { url: posted.url } : {}),
-        error: null,
-        postedAt: new Date().toISOString(),
-      })
+      if (network !== 'instagram')
+        await saveRow(payload, doc.id, network, {
+          status: 'posted',
+          externalId: posted.id,
+          ...(posted.url ? { url: posted.url } : {}),
+          error: null,
+          postedAt: new Date().toISOString(),
+        })
       // Instagram took the cover alone: the card couldn't be drawn (card-route.ts).
       const fallback = network === 'instagram' ? cardFallback(doc.id, 'ig') : null
       results.push({
@@ -530,6 +612,7 @@ export function reportLine(results: NetworkResult[], title: string): string {
     const name = r.url ? `[${NAME[r.network]}](<${r.url}>)` : NAME[r.network]
     if (r.status === 'posted') return `${name} ✅${r.detail ? ` (${r.detail})` : ''}`
     if (r.status === 'processing') return `${name} ⏳ (en cours chez TikTok)`
+    if (r.status === 'queued') return `${name} ⏳ (${r.detail ?? 'plus tard'}, pour espacer)`
     if (r.status === 'offered') return `${name} : carte envoyée`
     if (r.status === 'skipped') return `${name} : non (${r.detail ?? ''})`
     // <url>: no preview of the network's documentation under the line.

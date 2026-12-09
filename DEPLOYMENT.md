@@ -1648,7 +1648,7 @@ corrections, and the morning esport results. In English.
 | --- | --- | --- |
 | Discord (public channel) | an embed: headline, excerpt, cover, link | `SOCIAL_DISCORD_WEBHOOK_URL` |
 | Facebook Page "Akavish" | a link post (the excerpt, then the link: Facebook draws the card from the page's share image, the cover with the headline, `/api/social/og/:id.jpg`) | `META_SYSTEM_TOKEN` |
-| Instagram (professional, linked to the Page) | the card image (cover + headline, 1080×1350 JPEG) and a caption ending in "link in bio" | same as Facebook |
+| Instagram (professional, linked to the Page) | the card image (cover + headline, 1080×1350 JPEG) and a caption ending in "link in bio"; 5 minutes at least between two posts (the account was blocked for a check on 2026-12-09 after a burst) | same as Facebook |
 | TikTok | the card image (1080×1920, no logo nor link: TikTok forbids them), only when a visibility is picked on the Discord card | `TIKTOK_CLIENT_KEY`, `TIKTOK_CLIENT_SECRET`, then *Connect TikTok* |
 | X | the headline and the link. **Off** (Social settings), ready: scout stories above a score, 20 $ a month at most (about 0.20 $ a post with a link) | `X_API_KEY`, `X_API_SECRET`, `X_ACCESS_TOKEN`, `X_ACCESS_SECRET` |
 

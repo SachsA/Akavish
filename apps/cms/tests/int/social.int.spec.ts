@@ -288,6 +288,41 @@ describe('social networks', () => {
     expect(tt[0]).toMatchObject({ network: 'tiktok', status: 'posted', detail: 'Everyone' })
   })
 
+  it('instagram: 5 minutes between two posts, the second one put off', async () => {
+    const first = await newArticle('Burst one')
+    const second = await newArticle('Burst two')
+    await publish(first)
+    await publish(second)
+    await runSocialPost(payload, { articleId: first, networks: ['instagram'] }, deps)
+    calls.length = 0
+    const later = await runSocialPost(payload, { articleId: second, networks: ['instagram'] }, deps)
+    expect(later[0]).toMatchObject({ network: 'instagram', status: 'queued' })
+    expect(calls).toHaveLength(0)
+    expect((await rows(second)).instagram.status).toBe('queued')
+    const { docs } = await payload.find({
+      collection: 'payload-jobs',
+      where: { taskSlug: { equals: 'socialPost' } },
+      limit: 100,
+      overrideAccess: true,
+    })
+    const job = docs.find(
+      (j) =>
+        (j.input as { articleId?: number }).articleId === second &&
+        (j.input as { networks?: string }).networks === 'instagram',
+    )
+    expect(job).toBeTruthy()
+    const wait = Date.parse(String(job!.waitUntil)) - Date.now()
+    expect(wait).toBeGreaterThan(4 * 60_000)
+    expect(wait).toBeLessThanOrEqual(5 * 60_000)
+    // Its slot has come: the queued row is posted.
+    const now = await runSocialPost(
+      payload,
+      { articleId: second, networks: ['instagram'] },
+      { ...deps, instagramGapMs: 0 },
+    )
+    expect(now[0]).toMatchObject({ network: 'instagram', status: 'posted' })
+  })
+
   it('a failure is kept and retried only on request', async () => {
     const id = await newArticle('Failing')
     await publish(id)

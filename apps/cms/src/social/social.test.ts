@@ -2,7 +2,15 @@ import { describe, expect, it } from 'vitest'
 import { eyebrow, titleSize } from './card'
 import { socialConfig } from './config'
 import { oauthHeader, pageAccess, resetPageCache } from './networks'
-import { cardSig, cardUrl, checkCardSig, excluded, networkOn, reportLine } from './post'
+import {
+  cardSig,
+  cardUrl,
+  checkCardSig,
+  excluded,
+  instagramSlot,
+  networkOn,
+  reportLine,
+} from './post'
 import {
   discordAnnouncement,
   facebookMessage,
@@ -367,5 +375,16 @@ describe('Facebook Page from the system user token', () => {
     })
     expect(r).toMatchObject({ pageId: '9', token: 'PT' })
     expect(urls[0]).toContain('/v24.0/9?')
+  })
+  it('instagram: 5 minutes between two posts', () => {
+    const now = new Date('2026-12-09T12:10:00Z')
+    expect(instagramSlot(null, now)).toBeNull()
+    expect(instagramSlot('2026-12-09T12:04:00Z', now)).toBeNull()
+    expect(instagramSlot('2026-12-09T12:08:00Z', now)?.toISOString()).toBe(
+      '2026-12-09T12:13:00.000Z',
+    )
+    expect(
+      reportLine([{ network: 'instagram', status: 'queued', detail: 'dans 3 min' }], 'T'),
+    ).toBe('📣 **Réseaux** · « T » : Instagram ⏳ (dans 3 min, pour espacer)')
   })
 })

@@ -888,6 +888,13 @@ round-up). In English. Setup and variables: DEPLOYMENT.md §13.
 - **Discord** (public channel, webhook): headline, excerpt, cover, link.
 - **Facebook Page**: a link post, the excerpt above the link.
 - **Instagram**: the **card image** and a caption ending in "link in bio".
+  **5 minutes at least between two posts** (`INSTAGRAM_GAP_MS`, 2026-12-09:
+  the account was blocked until a check after ~20 posts in a few hours, 8 in
+  one minute). One too soon is put off to its slot: its row `queued`, an
+  Instagram-only `socialPost` job at that time (a waiting job: a redeploy
+  doesn't cut it; one cut while running is queued again by the job watchdog),
+  "Instagram ⏳ (dans N min, pour espacer)" in the report. One at a time in
+  the server, so each sees the one before.
 - **TikTok**: the card image, only when the editor picks a visibility (below).
 - **X**: headline and link; off by default (*Social settings*), scout stories
   at or above `xMinScore` (80), under `xMonthlyCapUsd` (20 $, counted in
