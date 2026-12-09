@@ -899,7 +899,15 @@ is **the site's share image of an article**: `GET /api/social/og/:id.jpg`
 (`:id-fr.jpg` for the French page, French title and category), published
 articles only, unsigned, the web article page's `og:image` and
 `twitter:image` (2026-12-08: until then a black card with the title only, so
-Facebook's link posts had no picture).
+Facebook's link posts had no picture). If drawing fails, both routes send the cover
+alone at the card's size (never a post without a picture), log the error and
+put it in an `x-card-fallback` header; the Discord report then says "cover
+seule" with the reason. Facebook is asked to read the link again before each
+post (`scrape=true`), so a page it once read without a picture doesn't stay
+that way. Incident of 2026-12-08: from 17:42 the drawing failed on one
+deploy (Instagram refused 14 posts, Facebook and shared links had no
+picture), fine again after the next deploy; cause not found yet, the
+fallback says it next time.
 
 **Records**: `social-posts`, one row per article and network (unique), with
 the post's URL, or the error. A failure is reported and kept, never retried on

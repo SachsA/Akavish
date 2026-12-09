@@ -16,6 +16,10 @@ const KEEP = 20
 /** Why the last card of an article fell back to its cover (the x-card-fallback header). */
 const fellBack = new Map<string, string>()
 
+/** Why this article's card fell back to its cover, if it did (for the Discord report). */
+export const cardFallback = (id: number | string, variant: CardVariant) =>
+  fellBack.get(`${id}:${variant}`) ?? null
+
 /**
  * The card, or when drawing it fails the cover alone at the card's size (a
  * picture beats none on Facebook, Instagram or a shared link). The error is

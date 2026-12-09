@@ -38,6 +38,7 @@ import {
   type TikTokChoice,
 } from './tiktok-block'
 import type { CardVariant } from './card'
+import { cardFallback } from './card-route'
 
 /** Between the publication and the posts. */
 export const SOCIAL_DELAY_MS = 150_000
@@ -494,7 +495,14 @@ export async function runSocialPost(
         error: null,
         postedAt: new Date().toISOString(),
       })
-      results.push({ network, status: 'posted', url: posted.url })
+      // Instagram took the cover alone: the card couldn't be drawn (card-route.ts).
+      const fallback = network === 'instagram' ? cardFallback(doc.id, 'ig') : null
+      results.push({
+        network,
+        status: 'posted',
+        url: posted.url,
+        ...(fallback ? { detail: `cover seule, carte impossible : ${fallback}` } : {}),
+      })
     } catch (err) {
       const message = (err instanceof Error ? err.message : String(err)).slice(0, 500)
       payload.logger.warn({ msg: '[social] post failed', network, article: doc.id, error: message })
