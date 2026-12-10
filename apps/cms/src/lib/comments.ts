@@ -796,9 +796,14 @@ export async function removeReaderCommunityData(payload: Payload, readerId: Id, 
   for (const id of touched) {
     const still = await findComment(payload, id)
     if (!still) continue
-    await recountVotes(payload, id, req)
-    const { totalDocs } = await payload.count({ collection: 'comment-reports', where: { comment: { equals: id } }, overrideAccess: true, req })
-    await payload.update({ collection: 'comments', id, data: { reportCount: totalDocs } as never, overrideAccess: true, req })
+    try {
+      await recountVotes(payload, id, req)
+      const { totalDocs } = await payload.count({ collection: 'comment-reports', where: { comment: { equals: id } }, overrideAccess: true, req })
+      await payload.update({ collection: 'comments', id, data: { reportCount: totalDocs } as never, overrideAccess: true, req })
+    } catch (err) {
+      // Deleted meanwhile (its own author left at the same time): nothing to recount.
+      if ((err as { status?: number }).status !== 404) throw err
+    }
   }
 }
 
