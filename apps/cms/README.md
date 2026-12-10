@@ -901,7 +901,10 @@ round-up). In English. Setup and variables: DEPLOYMENT.md §13.
   `scout-usage` as `social-x`, outside the scout's own budget).
 
 **Card image** (`card.tsx`): the cover on top, the category and the headline
-below on the site's dark background, Inter Black (`fonts/`, OFL). 1080×1350 for
+below on the site's dark background, Inter Black (`fonts/`, OFL). The cover is
+cut to its box around what matters, or shown whole over a blurred copy of
+itself when the site does the same (`wholeCover`: a logo PNG, a small, square,
+tall or wider than 2:1 picture; 2026-12-10). 1080×1350 for
 Instagram with the wordmark and "Link in bio"; 1080×1920 for TikTok **without**
 them (TikTok forbids adding brand names, logos or links to what is posted
 through its API). Served as a JPEG by `GET /api/social/card/:id/:variant/:sig.jpg`

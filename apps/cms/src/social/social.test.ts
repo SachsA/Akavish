@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { eyebrow, titleSize } from './card'
+import { eyebrow, titleSize, wholeCover } from './card'
 import { socialConfig } from './config'
 import { oauthHeader, pageAccess, resetPageCache } from './networks'
 import {
@@ -386,5 +386,13 @@ describe('Facebook Page from the system user token', () => {
     expect(
       reportLine([{ network: 'instagram', status: 'queued', detail: 'dans 3 min' }], 'T'),
     ).toBe('📣 **Réseaux** · « T » : Instagram ⏳ (dans 3 min, pour espacer)')
+  })
+  it('a cover shown whole, like on the site', () => {
+    expect(wholeCover({ width: 1920, height: 1080, format: 'jpeg' })).toBe(false)
+    expect(wholeCover({ width: 938, height: 400, format: 'jpeg' })).toBe(true)
+    expect(wholeCover({ width: 2400, height: 1000, format: 'jpeg' })).toBe(true)
+    expect(wholeCover({ width: 1200, height: 1200, format: 'jpeg' })).toBe(true)
+    expect(wholeCover({ width: 1600, height: 831, format: 'png' })).toBe(true)
+    expect(wholeCover({})).toBe(false)
   })
 })

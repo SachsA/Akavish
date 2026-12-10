@@ -110,16 +110,52 @@ async function fonts() {
   return fontsCache
 }
 
+/**
+ * A cover shown whole over a blurred, darkened copy of itself instead of cut:
+ * the site's rule (packages/api-client `mediaFit`, CoverImage.tsx). A small
+ * picture (under 900 px wide), a square or tall one, one wider than 2:1 (two
+ * logos side by side lost the second one's name on 12-10), a PNG not 16:9.
+ * Pure, tested.
+ */
+export function wholeCover(m: { width?: number; height?: number; format?: string }): boolean {
+  if (!m.width || !m.height) return false
+  const ratio = m.width / m.height
+  if (m.width < 900 || ratio < 1.25 || ratio > 2) return true
+  return m.format === 'png' && Math.abs(ratio - 16 / 9) > 0.04
+}
+
+/** The cover in its box, as a JPEG: cut around what matters, or whole. */
+async function coverBox(buf: Buffer, width: number, height: number): Promise<Buffer> {
+  const meta = await sharp(buf).metadata()
+  if (!wholeCover(meta))
+    return sharp(buf)
+      .resize(width, height, { fit: 'cover', position: 'attention' })
+      .jpeg({ quality: 88 })
+      .toBuffer()
+  const back = await sharp(buf)
+    .flatten({ background: '#0b0b0f' })
+    .resize(Math.ceil(width / 4), Math.ceil(height / 4), { fit: 'cover' })
+    .blur(8)
+    .modulate({ brightness: 0.5 })
+    .resize(width, height)
+    .toBuffer()
+  const pad = Math.round(Math.min(width, height) * 0.04)
+  const front = await sharp(buf)
+    .resize(width - 2 * pad, height - 2 * pad, { fit: 'inside', withoutEnlargement: true })
+    .png()
+    .toBuffer()
+  return sharp(back)
+    .composite([{ input: front, gravity: 'center' }])
+    .jpeg({ quality: 88 })
+    .toBuffer()
+}
+
 /** The card as a JPEG. */
 export async function renderCard(input: CardInput, variant: CardVariant): Promise<Buffer> {
   const size = CARD_SIZE[variant]
-  // The cover cut to its box here: Satori only draws what it's given.
+  // The cover fitted to its box here: Satori only draws what it's given.
   const cover = input.cover
-    ? await sharp(input.cover)
-        .resize(size.width, size.cover, { fit: 'cover', position: 'attention' })
-        .jpeg({ quality: 88 })
-        .toBuffer()
-        .catch(() => null)
+    ? await coverBox(input.cover, size.width, size.cover).catch(() => null)
     : null
   const title = clip(input.title.trim(), MAX_TITLE)
   const ig = variant === 'ig'

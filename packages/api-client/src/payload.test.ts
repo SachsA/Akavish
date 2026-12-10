@@ -172,6 +172,8 @@ describe('cover shape and focal point', () => {
     expect(mediaFit(m(1233, 1059))).toBe('contain') // Lynn Vision's logo
     expect(mediaFit(m(720, 1079))).toBe('contain') // a tall photo
     expect(mediaFit(m(3000, 1000))).toBe('contain')
+    expect(mediaFit(m(938, 400))).toBe('contain') // two logos side by side (12-10)
+    expect(mediaFit(m(1920, 960))).toBeUndefined() // 2:1, still a photo
     expect(mediaFit(m(1600, 831, 'image/png'))).toBe('contain') // Fire Flux's logo
     expect(mediaFit(m(1920, 1080, 'image/png'))).toBeUndefined() // a PNG screenshot
     expect(mediaFit({ url: '/a' })).toBeUndefined()
