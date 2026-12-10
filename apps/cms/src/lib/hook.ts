@@ -37,7 +37,7 @@ export const HOOK_MAX = 120
  * The rule, the same for the scout's drafts and the job. English: the French
  * one is a translation of it.
  */
-export const HOOK_RULE = `Hook: one short line shown under the headline on the site's cards, in place of the summary. It makes a reader want to open the article by pointing at what they will find in it: the key detail, the number, the reason, the open question, what it changes for players. It adds to the headline, never repeats it. Under 100 characters, one sentence (a plain statement, or a real question the article answers). Only facts from the article; never promise what it doesn't deliver. Honest, never clickbait: no exclamation mark, no all caps, no emoji, no hype words ("shocking", "huge", "insane", "this changes everything"), no "you won't believe", no "here's why" teasers that hide the subject, no talking to the reader ("you need to see this"). A leak or a rumour stays hedged ("reportedly", "if true"). For an esport result, a final or a qualification, never give away a winner, a score or who goes through.`
+export const HOOK_RULE = `Hook: one short line shown under the headline on the site's cards, in place of the summary. It makes a reader want to open the article by pointing at what they will find in it: the key detail, the number, the reason, the open question, what it changes for players. It adds to the headline, never repeats it, and leads with what the article tells, not with what is still unknown. One sentence, 60 to 100 characters (a plain statement, or a real question the article answers). Only facts from the article; never promise what it doesn't deliver. Honest, never clickbait: no exclamation mark, no all caps, no emoji, no hype words ("shocking", "huge", "insane", "this changes everything"), no "you won't believe", no "here's why" teasers that hide the subject, no talking to the reader ("you need to see this"). A leak or a rumour stays hedged ("reportedly", "if true"). For an esport result, a final or a qualification, never give away a winner, a score or who goes through.`
 
 export const HOOK_SYSTEM = `You write the hook lines of Akavish, a video game and esports news site, in English and in French.
 
@@ -46,6 +46,8 @@ ${HOOK_RULE}
 Examples of the tone (not facts to reuse):
 - Headline "Studio X announces layoffs after its last game underperformed" → "The studio says which projects survive the cuts, and which don't."
 - Headline "Rumour: Game Y's next expansion leaks ahead of its reveal" → "The leaked roadmap dates three updates, if it's real."
+
+When the input already has a hook, return it word for word as hook_en and write its French version as hook_fr.
 
 The French hook says the same thing in natural French, as a French games journalist would (French typography: « guillemets », a space before : ; ? and %), not word for word, same rules, under 110 characters. Answer with the tool.`
 
@@ -117,9 +119,7 @@ export function hookPrompt(a: HookArticle): string {
       headline: a.title ?? '',
       summary: a.excerpt ?? '',
       category: a.category ?? 'news',
-      ...(a.spoiler
-        ? { spoiler: 'esport result: never give away a winner, a score or who goes through' }
-        : {}),
+      ...(a.hook?.trim() ? { hook: a.hook.trim() } : {}),
       article: articleText(a.content),
     },
     null,
@@ -127,17 +127,44 @@ export function hookPrompt(a: HookArticle): string {
   )
 }
 
+export type HookNeed = 'both' | 'french' | 'has-one' | 'not-published' | 'spoiler'
+
 /**
- * Write the hook of one published article that has none, in English and in
- * French. The French one only when the French version is up to date (else the
- * coming translation makes it); its fingerprint then follows, so the new
- * English hook doesn't trigger a whole new translation.
+ * What the job has to write for this article. 'both': no hook yet. 'french':
+ * an English hook (an editor's, or from before the French version) and a
+ * French version without one (unless a translation is coming, which makes
+ * it). Never on an esport result (spoiler): its card keeps the excerpt, as a
+ * hook would hint at the score (12-10, the first try said "four series ended
+ * 3-0"). Pure, tested.
+ */
+export function hookNeed(a: Pick<HookArticle, 'status' | 'spoiler' | 'hook' | 'fr'>): HookNeed {
+  if (a.status !== 'published') return 'not-published'
+  if (a.spoiler) return 'spoiler'
+  if (!a.hook?.trim()) return 'both'
+  if (a.fr?.title && !a.fr.hook?.trim() && a.fr.status !== 'pending') return 'french'
+  return 'has-one'
+}
+
+/**
+ * Write the hook of one published article, in English and in French (or the
+ * French one alone, for an English hook that has none). The French version's
+ * fingerprint follows when it was up to date, so the new English hook doesn't
+ * trigger a whole new translation; a stale one keeps its state.
  */
 export async function writeHook(
   payload: Payload,
   articleId: number | string,
   { fetchImpl, apiKey }: { fetchImpl?: FetchLike; apiKey?: string } = {},
-): Promise<'written' | 'has-one' | 'not-published' | 'no-key' | 'over-budget' | 'refused'> {
+): Promise<
+  | 'written'
+  | 'french-added'
+  | 'has-one'
+  | 'not-published'
+  | 'spoiler'
+  | 'no-key'
+  | 'over-budget'
+  | 'refused'
+> {
   const config = scoutConfig()
   const key = apiKey ?? config.anthropicKey
   const doc = (await payload.findByID({
@@ -146,8 +173,8 @@ export async function writeHook(
     depth: 0,
     overrideAccess: true,
   })) as unknown as HookArticle
-  if (doc.status !== 'published') return 'not-published'
-  if (doc.hook?.trim()) return 'has-one'
+  const need = hookNeed(doc)
+  if (need !== 'both' && need !== 'french') return need
   if (!key) return 'no-key'
   if ((await spentOnTexts(payload)) >= textBudgetUsd()) return 'over-budget'
 
@@ -174,18 +201,22 @@ export async function writeHook(
     },
     overrideAccess: true,
   })
-  const en = cleanHook(result.input?.hook_en)
-  if (!en) {
-    payload.logger.warn({ msg: '[hook] refused', article: articleId, got: result.input?.hook_en })
+  const en = need === 'both' ? cleanHook(result.input?.hook_en) : doc.hook!.trim()
+  const fr = cleanHook(result.input?.hook_fr)
+  if (!en || (need === 'french' && !fr)) {
+    payload.logger.warn({ msg: '[hook] refused', article: articleId, got: result.input })
     return 'refused'
   }
-  const fr = cleanHook(result.input?.hook_fr)
   const before = doc.fr ?? null
-  const upToDate =
-    !!before?.title && before.sourceHash === sourceHash(doc) && before.status !== 'pending'
-  const data: Record<string, unknown> = { hook: en }
-  if (upToDate && fr && !before?.hook?.trim())
-    data.fr = { ...before, hook: fr, sourceHash: sourceHash({ ...doc, hook: en }) }
+  const data: Record<string, unknown> = need === 'both' ? { hook: en } : {}
+  if (before?.title && fr && !before.hook?.trim()) {
+    const upToDate = before.sourceHash === sourceHash(doc) && before.status !== 'pending'
+    data.fr = {
+      ...before,
+      hook: fr,
+      ...(upToDate ? { sourceHash: sourceHash({ ...doc, hook: en }) } : {}),
+    }
+  }
   await payload.update({
     collection: 'articles',
     id: articleId,
@@ -194,7 +225,7 @@ export async function writeHook(
     // Not an English edit: no new translation from it (Articles.ts).
     context: { translating: true },
   })
-  return 'written'
+  return need === 'both' ? 'written' : 'french-added'
 }
 
 /** Queue the hook job of one article (the "hooks" queue, ten a minute). */
@@ -214,30 +245,33 @@ export async function queueHook(
 
 /**
  * POST /api/hooks/backfill { limit? } (editors): a hook job for every
- * published article without a hook, the newest first (`limit`: a first look
- * at a few). Returns how many were queued.
+ * published article that needs one (hookNeed), the newest first (`limit`: a
+ * first look at a few). Returns how many were queued.
  */
 export const hooksBackfillHandler: PayloadHandler = async (req) => {
   if (!isEditorUser(req.user)) return Response.json({ error: 'editors only' }, { status: 403 })
   const body = ((await req.json?.().catch(() => ({}))) ?? {}) as { limit?: unknown }
   const limit =
-    Number.isInteger(body.limit) && (body.limit as number) > 0 ? (body.limit as number) : 0
+    Number.isInteger(body.limit) && (body.limit as number) > 0 ? (body.limit as number) : Infinity
   const { docs } = await req.payload.find({
     collection: 'articles',
-    where: {
-      and: [
-        { status: { equals: 'published' } },
-        { or: [{ hook: { exists: false } }, { hook: { equals: '' } }] },
-      ],
-    },
+    where: { status: { equals: 'published' } },
     sort: '-publishedAt',
     pagination: false,
-    limit,
+    limit: 0,
     depth: 0,
-    select: { id: true },
+    select: {
+      status: true,
+      spoiler: true,
+      hook: true,
+      fr: { title: true, hook: true, status: true },
+    },
     overrideAccess: true,
   } as never)
-  for (const d of docs as unknown as Array<{ id: number }>)
-    await queueHook(req.payload, Number(d.id))
-  return Response.json({ queued: docs.length })
+  const ids = (docs as unknown as Array<HookArticle>)
+    .filter((d) => ['both', 'french'].includes(hookNeed(d)))
+    .slice(0, limit)
+    .map((d) => Number(d.id))
+  for (const id of ids) await queueHook(req.payload, id)
+  return Response.json({ queued: ids.length })
 }

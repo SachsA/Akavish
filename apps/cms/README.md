@@ -632,8 +632,10 @@ with "…". **Honest, never clickbait** (Alex: "pas de putaclic, mais inviter à
 cliquer"): it points at what the article holds (the detail, the number, the
 reason, the open question), adds to the headline, under 100 characters, no
 exclamation mark, no hype words, no "you won't believe", no teaser that hides
-the subject; a rumour stays hedged; an esport result never gives away a
-winner or a score. One rule text, `HOOK_RULE`, for the scout and the job.
+the subject; a rumour stays hedged. An esport result (spoiler) never gets
+one: its card keeps the excerpt, a hook would hint at the score (the first
+try said "four series ended 3-0"). One rule text, `HOOK_RULE`, for the scout
+and the job.
 
 - Fields: `hook` and `fr.hook` on Articles (🟠 migration
   `20261210_101330_article_hooks`), editable in /admin. The excerpt stays for
@@ -643,9 +645,10 @@ winner or a score. One rule text, `HOOK_RULE`, for the scout and the job.
   (`hook` in the translate tool). Any article published without one (by hand,
   a live page, a recap, an old one edited) gets both from Haiku: the
   `hookArticle` job (queue `hooks`, ten a minute), queued by Articles'
-  afterChange. An editor's hook is never replaced.
+  afterChange; an English hook whose French version has none gets its French
+  one alone (`hookNeed`). An editor's hook is never replaced.
 - **Past**: `POST /api/hooks/backfill { limit? }` (editors) queues the job for
-  every published article without a hook, newest first.
+  every published article that needs one (`hookNeed`), newest first.
 - The fingerprint of the English (`sourceHash`) counts the hook only when
   there is one, so the old articles aren't all translated again, and the job
   moves `fr.sourceHash` along when it writes the French hook itself.

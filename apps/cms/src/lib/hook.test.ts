@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { articleText, cleanHook, hookPrompt } from './hook'
+import { articleText, cleanHook, hookNeed, hookPrompt } from './hook'
 import { sourceHash } from './translate'
 
 const doc = (t: string) => ({
@@ -34,18 +34,29 @@ describe('hook lines', () => {
     // Acronyms are fine.
     expect(cleanHook('GTA VI on PS5 first, PC later.')).toBe('GTA VI on PS5 first, PC later.')
   })
-  it('the prompt: the article as text, the spoiler rule when needed', () => {
+  it('what the job writes: both, the French alone, or nothing', () => {
+    const pub = { status: 'published' }
+    expect(hookNeed({ ...pub })).toBe('both')
+    expect(hookNeed({ ...pub, hook: '  ' })).toBe('both')
+    expect(hookNeed({ status: 'draft' })).toBe('not-published')
+    // An esport result: never (a hook would hint at the score).
+    expect(hookNeed({ ...pub, spoiler: true })).toBe('spoiler')
+    expect(hookNeed({ ...pub, hook: 'H' })).toBe('has-one')
+    expect(hookNeed({ ...pub, hook: 'H', fr: { title: 'T' } })).toBe('french')
+    expect(hookNeed({ ...pub, hook: 'H', fr: { title: 'T', status: 'pending' } })).toBe('has-one')
+    expect(hookNeed({ ...pub, hook: 'H', fr: { title: 'T', hook: 'HF' } })).toBe('has-one')
+  })
+  it('the prompt: the article as text, its hook when it has one', () => {
     expect(articleText(doc('Studio X lays off 40 people.'))).toBe(
       'Studio X lays off 40 people.\nItem',
     )
     expect(articleText(null)).toBe('')
     expect(articleText(doc('a'.repeat(50)), 10)).toBe('aaaaaaaaaa…')
     const p = JSON.parse(
-      hookPrompt({ id: 1, title: 'T', excerpt: 'E', content: doc('Body'), spoiler: true }),
+      hookPrompt({ id: 1, title: 'T', excerpt: 'E', content: doc('Body'), hook: ' H ' }),
     )
-    expect(p).toMatchObject({ headline: 'T', summary: 'E', article: 'Body\nItem' })
-    expect(p.spoiler).toMatch(/never give away/)
-    expect(JSON.parse(hookPrompt({ id: 1, title: 'T' })).spoiler).toBeUndefined()
+    expect(p).toMatchObject({ headline: 'T', summary: 'E', hook: 'H', article: 'Body\nItem' })
+    expect(JSON.parse(hookPrompt({ id: 1, title: 'T' })).hook).toBeUndefined()
   })
   it('an article without a hook keeps its fingerprint (no new translation of the old ones)', () => {
     const a = { title: 'T', excerpt: 'E', content: null, seo: null }

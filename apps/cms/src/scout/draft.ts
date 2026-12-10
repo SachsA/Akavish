@@ -462,11 +462,15 @@ export async function draftStory(
     })
   }
 
+  const spoils = ['result', 'final', 'qualification'].includes(
+    String((story as { esportKind?: string | null }).esportKind),
+  )
   const data = {
     title: clean.title,
     excerpt: clean.excerpt,
-    // Set every time, so a revision can correct it ("" = the job writes one at publication).
-    hook: clean.hook || null,
+    // Set every time, so a revision can correct it ("" = the job writes one at
+    // publication). None on an esport result: a hook would hint at the score.
+    hook: spoils ? null : clean.hook || null,
     content,
     category: clean.category,
     seo: { title: clean.title, description: clean.seo_description },
@@ -478,11 +482,7 @@ export async function draftStory(
     // Anti-spoil: a result, a final or a qualification (and the morning recap,
     // kind "result") is blurred in lists for readers hiding scores. Only ever
     // ticked here.
-    ...(['result', 'final', 'qualification'].includes(
-      String((story as { esportKind?: string | null }).esportKind),
-    )
-      ? { spoiler: true }
-      : {}),
+    ...(spoils ? { spoiler: true } : {}),
   }
 
   let articleId: number
@@ -514,7 +514,7 @@ export async function draftStory(
   return postCard(ctx, story, storyId, articleId, {
     title: clean.title,
     excerpt: clean.excerpt,
-    hook: clean.hook || undefined,
+    hook: (!spoils && clean.hook) || undefined,
     body: bodyText,
     category: clean.category,
     sources: sources.map((s) => ({ name: s.name, url: s.url })),

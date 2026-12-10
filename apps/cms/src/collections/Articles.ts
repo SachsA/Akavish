@@ -9,7 +9,7 @@ import { isLiveArticle, sourceHash, stableJson } from '../lib/translate'
 import { notifyArticle } from '../lib/esport-follows'
 import { notifyGameFollowers } from '../lib/game-notify'
 import { queueSocialPost } from '../social/post'
-import { HOOK_MAX, queueHook } from '../lib/hook'
+import { HOOK_MAX, hookNeed, queueHook } from '../lib/hook'
 import {
   articleEsport,
   editionNamesList,
@@ -231,12 +231,13 @@ export const Articles: CollectionConfig = {
         return doc
       },
       // Published without a hook (by hand, a live page, a recap, an old one
-      // edited): Haiku writes it (lib/hook.ts). Never over an editor's.
+      // edited), or a French version without one: Haiku writes it
+      // (lib/hook.ts). Never over an editor's, never on an esport result.
       async ({ doc, req }) => {
+        const need = hookNeed(doc as never)
         if (
           doc._status === 'published' &&
-          doc.status === 'published' &&
-          !(doc as { hook?: string | null }).hook?.trim() &&
+          (need === 'both' || need === 'french') &&
           !req.context?.translating
         )
           await queueHook(req.payload, Number(doc.id), { req }).catch((err) =>

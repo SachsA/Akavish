@@ -190,6 +190,31 @@ describe('hook lines', () => {
     expect(doc.fr?.hook).toBe('FR Two games survive, one is gone.')
   })
 
+  it('an English hook without a French one: the French alone, the English kept', async () => {
+    const id = await publish({ title: `${RUN} Studio V layoffs` })
+    await translateArticle(payload, id, { fetchImpl: fakeClaude, apiKey: 'test' })
+    // An English hook set without its French (as the job wrote before 12-10's fix).
+    await payload.update({
+      collection: 'articles',
+      id,
+      data: { hook: 'Two games survive.' } as never,
+      overrideAccess: true,
+      context: { translating: true },
+    })
+    expect(await writeHook(payload, id, { fetchImpl: fakeClaude, apiKey: 'test' })).toBe(
+      'french-added',
+    )
+    const doc = await get(id)
+    expect([doc.hook, doc.fr?.hook]).toEqual(['Two games survive.', hookAnswer.hook_fr])
+    expect(JSON.parse(prompts.at(-1)!).hook).toBe('Two games survive.')
+  })
+
+  it('an esport result: never a hook', async () => {
+    const id = await publish({ title: `${RUN} Results`, category: 'esport', spoiler: true })
+    expect(await hookJobs(id)).toHaveLength(0)
+    expect(await writeHook(payload, id, { fetchImpl: fakeClaude, apiKey: 'test' })).toBe('spoiler')
+  })
+
   it('bait is refused: no hook', async () => {
     const id = await publish({ title: `${RUN} Studio W layoffs` })
     hookAnswer = { hook_en: "You won't believe which game got cancelled!", hook_fr: 'Incroyable !' }
