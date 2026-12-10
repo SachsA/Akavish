@@ -378,6 +378,7 @@ export async function draftStory(
       listedGames(content).slice(0, 40),
       new Date(ctx.now.getTime() - 3 * 86_400_000),
       clean.game_facts,
+      { showTitle: clean.title },
     )
     content = addTrailers(content, trailers)
     for (const v of trailers.values())

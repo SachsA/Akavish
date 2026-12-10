@@ -962,7 +962,9 @@ list item ("**Metro 2039** · Feb 4. … · Trailer") and the whole list in
 looks on the channels that can publish it, never anywhere else: the show's
 (an **Events** entry's *YouTube channel*, the Events held around those
 dates; empty, it's found by a channel search on the show's name without its
-year or subtitle and kept, `showName`), the platform holders' (`PLATFORM_CHANNELS`: PlayStation, Xbox,
+year or subtitle and kept, `showName`; a recap whose show isn't in Events
+also gets the channel its headline names, shortened a word at a time,
+`channelFromHeadline`: the Day of the Devs recap had no trailer, 2026-12-10), the platform holders' (`PLATFORM_CHANNELS`: PlayStation, Xbox,
 Nintendo of America) and the game's studios' and publishers' (the draft's
 game facts, the library's game): a **Company**'s *YouTube channel* is found
 once by a channel search on its name (`channelMatches`: the name, or the
@@ -978,7 +980,9 @@ entry about a game as soon as it's online (`addLiveTrailers`, each update).
 An article already written: `POST /api/scout/trailers { article: id | slug }`
 (editors) adds them (the French version follows, through its translation).
 `YOUTUBE_API_KEY` on Railway; without it nothing changes. Quota: 10,000 units
-a day free, the scout stops at 8,000 (`DAILY_CAP`).
+a day free, the scout stops at 8,000 (`DAILY_CAP`), counted per YouTube day
+(midnight Pacific, when the real quota resets; it was the UTC day, which
+starts in the middle of The Game Awards).
 
 ## Social networks (`src/social/`, 2026-12-08)
 

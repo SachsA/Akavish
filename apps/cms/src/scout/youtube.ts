@@ -44,8 +44,12 @@ export interface YtVideo {
 const quota = { day: '', used: 0 }
 const DAILY_CAP = 8_000
 
+// YouTube's day: the quota resets at midnight Pacific time (not UTC: The
+// Game Awards air across UTC midnight, 12-10).
+const pacificDay = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' })
+
 function spend(units: number): boolean {
-  const day = new Date().toISOString().slice(0, 10)
+  const day = pacificDay()
   if (quota.day !== day) Object.assign(quota, { day, used: 0 })
   if (quota.used + units > DAILY_CAP) return false
   quota.used += units
@@ -389,6 +393,26 @@ export async function showChannels(
     if (/^UC[\w-]{22}$/.test(id)) out.push(id)
   }
   return out
+}
+
+/**
+ * The show a recap's headline names ("Day of the Devs TGA edition: Salt and
+ * Sacrilege announced…"): its name, then shorter, a word at a time (at most 4
+ * tries), until a channel by that name turns up ("Day of the Devs"). A recap
+ * whose show isn't in Events had no show channel, so no trailer (12-10, Alex:
+ * the Day of the Devs recap had none).
+ */
+export async function channelFromHeadline(
+  fetchImpl: FetchLike,
+  key: string,
+  headline: string,
+): Promise<string | null> {
+  const words = showName(headline).split(' ').filter(Boolean)
+  for (let n = words.length; n >= Math.max(2, words.length - 3); n--) {
+    const channel = await findChannel(fetchImpl, key, words.slice(0, n).join(' '))
+    if (channel) return channel.id
+  }
+  return null
 }
 
 /** A show's name without its year or subtitle ("PC Gaming Show: Most Wanted 2026" → "PC Gaming Show"). Pure. */

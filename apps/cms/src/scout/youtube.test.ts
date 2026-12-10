@@ -9,6 +9,7 @@ import {
   resetYoutubeQuota,
   showName,
   type YtVideo,
+  channelFromHeadline,
 } from './youtube'
 
 const v = (
@@ -224,5 +225,33 @@ describe('showName', () => {
     expect(showName('The Game Awards 2026')).toBe('The Game Awards')
     expect(showName('PC Gaming Show: Most Wanted 2026')).toBe('PC Gaming Show')
     expect(showName('Nintendo Direct – December 2026')).toBe('Nintendo Direct')
+  })
+})
+
+describe('the show a recap headline names (12-10)', () => {
+  it('its name, then shorter, until a channel by that name', async () => {
+    resetYoutubeQuota()
+    const asked: string[] = []
+    const fake = (async (url: string) => {
+      const q = new URL(url).searchParams.get('q') ?? ''
+      asked.push(q)
+      return Response.json({
+        items:
+          q === 'Day of the Devs'
+            ? [{ id: { channelId: 'UCdotd' }, snippet: { title: 'Day of the Devs' } }]
+            : [{ id: { channelId: 'UCx' }, snippet: { title: 'Something Else' } }],
+      })
+    }) as never
+    expect(
+      await channelFromHeadline(
+        fake,
+        'k',
+        'Day of the Devs TGA edition: Salt and Sacrilege announced among 21 indie games',
+      ),
+    ).toBe('UCdotd')
+    expect(asked).toEqual(['Day of the Devs TGA edition', 'Day of the Devs TGA', 'Day of the Devs'])
+    asked.length = 0
+    expect(await channelFromHeadline(fake, 'k', 'Every reveal: a recap')).toBeNull()
+    expect(asked.length).toBeLessThanOrEqual(4)
   })
 })

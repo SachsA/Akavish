@@ -8,7 +8,14 @@
 import type { Payload, PayloadRequest } from 'payload'
 import { isEditorUser } from '../access/roles'
 import type { FetchLike } from './anthropic'
-import { findTrailers, flat, showChannels, type TrailerQuery, type YtVideo } from './youtube'
+import {
+  channelFromHeadline,
+  findTrailers,
+  flat,
+  showChannels,
+  type TrailerQuery,
+  type YtVideo,
+} from './youtube'
 
 type Node = {
   type?: string
@@ -179,18 +186,22 @@ export async function trailersFor(
   games: string[],
   since: Date,
   facts?: Array<{ game: string; developers?: string[]; publishers?: string[] }>,
-  opts: { maxSearches?: number; searched?: Set<string> } = {},
+  opts: { maxSearches?: number; searched?: Set<string>; showTitle?: string } = {},
 ): Promise<Map<string, YtVideo>> {
   const key = process.env.YOUTUBE_API_KEY
   if (!key || !games.length) return new Map()
   try {
+    const { showTitle, ...rest } = opts
+    const shows = await showChannels(payload, since, new Date(), { key, fetchImpl })
+    // The show the recap's headline names, when Events doesn't have it.
+    const named = showTitle ? await channelFromHeadline(fetchImpl, key, showTitle) : null
     return await findTrailers(payload, {
       key,
       fetchImpl,
       since,
       games: await trailerQueries(payload, games, facts),
-      showChannels: await showChannels(payload, since, new Date(), { key, fetchImpl }),
-      ...opts,
+      showChannels: named && !shows.includes(named) ? [...shows, named] : shows,
+      ...rest,
     })
   } catch (err) {
     payload.logger.warn({
@@ -219,6 +230,7 @@ export const articleTrailersHandler = async (req: PayloadRequest): Promise<Respo
   const a = docs[0] as unknown as
     | {
         id: number
+        title?: string
         content?: unknown
         publishedAt?: string | null
         createdAt: string
@@ -228,7 +240,9 @@ export const articleTrailersHandler = async (req: PayloadRequest): Promise<Respo
   if (!a) return Response.json({ error: 'no such article' }, { status: 404 })
   const games = listedGames(a.content)
   const at = Date.parse(a.publishedAt ?? a.createdAt)
-  const trailers = await trailersFor(req.payload, fetch, games, new Date(at - 3 * 86_400_000))
+  const trailers = await trailersFor(req.payload, fetch, games, new Date(at - 3 * 86_400_000), [], {
+    showTitle: (a as { title?: string }).title,
+  })
   if (trailers.size)
     await req.payload.update({
       collection: 'articles',
