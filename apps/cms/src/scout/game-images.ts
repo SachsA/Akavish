@@ -157,7 +157,9 @@ export function resetIgdbToken() {
   igdbToken = null
 }
 
-async function igdbAuth(ctx: ScoutContext): Promise<{ token: string; clientId: string } | null> {
+export async function igdbAuth(
+  ctx: Pick<ScoutContext, 'config' | 'fetch'>,
+): Promise<{ token: string; clientId: string } | null> {
   const cfg = ctx.config.igdb
   if (!cfg) return null
   if (igdbToken && igdbToken.clientId === cfg.clientId && igdbToken.until > Date.now())

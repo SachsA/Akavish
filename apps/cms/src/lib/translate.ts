@@ -334,7 +334,7 @@ export async function spentOnTexts(payload: Payload, now = new Date()): Promise<
     collection: 'scout-usage',
     where: {
       and: [
-        { purpose: { in: ['translate', 'hook'] } },
+        { purpose: { in: ['translate', 'hook', 'game-desc'] } },
         { createdAt: { greater_than_equal: month } },
       ],
     },

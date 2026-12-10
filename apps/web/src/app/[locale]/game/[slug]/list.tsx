@@ -7,7 +7,9 @@ import type { Metadata } from 'next'
 import type { Article } from '@akavish/types'
 import { alternates } from '@/lib/i18n/metadata'
 import { getMessages, setRequestLocale } from '@/lib/i18n/server'
-import { fetchAllPlatforms, fetchGameBySlug, fetchArticles } from '@/lib/payload'
+import { fetchAllPlatforms, fetchGameBySlug, fetchArticles, fetchGameAchievements } from '@/lib/payload'
+import { summarize } from '@/lib/achievements'
+import { Achievements, TimeToBeat } from '@/components/game/GameDetails'
 import { TAGS } from '@/lib/revalidate'
 import { breadcrumbList } from '@/lib/structured-data'
 import { JsonLd } from '@/components/JsonLd'
@@ -94,6 +96,11 @@ export async function ListPage({
   // Past the last page (or a later page of an empty list): no such URL.
   if (page > 1 && page > totalPages) notFound()
 
+  // Time to beat and achievements: on the first page only (lib/game-details in the CMS).
+  const achievements =
+    page === 1 ? summarize(await fetchGameAchievements(game.id, slug).catch(() => []), locale) : null
+  const ttb = page === 1 ? game.timeToBeat : undefined
+
   return (
     <div className="max-w-7xl mx-auto px-4 py-12">
       <JsonLd data={breadcrumbList([{ name: t.games.title, path: '/games' }, { name: game.name, path: `/game/${slug}` }], locale)} />
@@ -108,6 +115,7 @@ export async function ListPage({
           ...(game.developers.length ? { author: game.developers.map((c) => ({ '@type': 'Organization', name: c.name })) } : {}),
           ...(game.publishers.length ? { publisher: game.publishers.map((c) => ({ '@type': 'Organization', name: c.name })) } : {}),
           ...(game.releases[0]?.precision === 'day' && game.releases[0].date ? { datePublished: game.releases[0].date } : {}),
+          ...(game.description ? { description: game.description } : {}),
         }}
       />
       <header className="flex flex-col sm:flex-row gap-6 mb-10">
@@ -195,8 +203,16 @@ export async function ListPage({
               )}
             </dd>
           </dl>
+          {game.description && page === 1 && <p className="max-w-3xl text-zinc-300 leading-relaxed">{game.description}</p>}
         </div>
       </header>
+
+      {(ttb || achievements) && (
+        <div className={`mb-12 grid gap-4 ${ttb && achievements ? 'lg:grid-cols-[1fr_2fr]' : ''} items-start`}>
+          {ttb && <TimeToBeat ttb={ttb} t={t} />}
+          {achievements && <Achievements summary={achievements} gameId={game.id} slug={slug} t={t} />}
+        </div>
+      )}
 
       <h2 className="text-xs uppercase tracking-widest text-zinc-400 mb-6 font-bold">{t.game.coverage}</h2>
       {articles.length === 0 ? (
@@ -210,6 +226,15 @@ export async function ListPage({
           </div>
           <Pagination basePath={`/game/${slug}`} page={page} totalPages={totalPages} />
         </>
+      )}
+      {page === 1 && (game.description || ttb || achievements) && (
+        <p className="mt-12 text-xs text-zinc-500">
+          {t.game.sources.split('IGDB.com')[0]}
+          <a href="https://www.igdb.com" rel="noopener" target="_blank" className="underline-offset-2 hover:underline">
+            IGDB.com
+          </a>
+          {t.game.sources.split('IGDB.com')[1]}
+        </p>
       )}
     </div>
   )

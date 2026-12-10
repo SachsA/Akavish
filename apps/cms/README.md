@@ -624,6 +624,45 @@ whole text is the credit.
   `TRANSLATE_MONTHLY_BUDGET_USD` (30 $). No key → nothing is translated.
 - Tests: `src/lib/translate.test.ts` (markup round trip), `tests/int/translate.int.spec.ts`.
 
+## Game pages: description, time to beat, achievements (`src/lib/game-details.ts`, 2026-12-10)
+
+Every game page gets, on its own and kept up to date (Alex: "past et futur
+proof", the times updated with time):
+
+- **A description of ours** (`description` / `descriptionFr`), 2 or 3
+  sentences by Haiku from IGDB's summary and the Steam store's short
+  description, never copied, no plot past the premise. Rewritten only when
+  those texts change (`descriptionKey`); an editor's text stays with
+  *Description locked*. Cost `scout-usage` purpose `game-desc`, under the
+  translations' monthly cap.
+- **Time to beat** (`timeToBeat`, hours): IGDB's players' times (main story,
+  main + extras, 100 %, `count` players), shown from 3 players
+  (`TTB_MIN_COUNT`). HowLongToBeat is never read (no API, its terms rule it
+  out).
+- **Achievements**: Steam's (Steam Web API, `STEAM_WEB_API_KEY`), names and
+  descriptions in English and French, icons, hidden ones, the share of Steam
+  players for each, in the `game-achievements` collection (one row a game,
+  apart from Games so the library lists don't carry them). The site ranks
+  them in Akavish tiers by rarity (bronze over 50 %, silver 20-50, gold 5-20,
+  diamond under 5, web `lib/achievements.ts`), never dressed as PlayStation or
+  Xbox (no official API there: their lists aren't read). Hidden ones veiled.
+  The page carries the summary; the whole list loads on demand
+  (`/api/game-achievements`, a day at the CDN).
+- **When**: the `gameDetails` task (every 10 minutes, queue `games`, 25 games a
+  run, `detailsDue`): never looked at (a new page, the backfill), out since
+  the last look, then weekly the first year after release, monthly after, every
+  two weeks before release. IGDB and Steam ids are found by name and kept
+  (`igdbId`, `steamAppId`, editable when it picked the wrong game). A look that
+  changes nothing shown only moves `detailsCheckedAt` (no site refresh).
+- **Coverage check**: `POST /api/games/details-check { limit, offset }`
+  (editors) says what IGDB and Steam have for the released games, saving
+  nothing.
+- Credit on the page: "Sources: IGDB.com, Steam" (IGDB asks for a visible
+  credit; commercial use of its API needs a partnership: to settle with the
+  legal review).
+- Tests: `src/lib/game-details.test.ts`, `tests/int/game-details.int.spec.ts`,
+  web `src/lib/achievements.test.ts`.
+
 ## Hook line on the cards (`src/lib/hook.ts`, 2026-12-10)
 
 Under a card's title (home, sections, game, tag and company pages), a short

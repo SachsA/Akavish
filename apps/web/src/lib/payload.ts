@@ -4,6 +4,7 @@
 // shared `Article` type the frontend (and mobile) consume.
 
 import type { Article, PaginatedResponse } from '@akavish/types'
+import type { RawAchievement } from './achievements'
 import {
   mapArticle as mapPayloadArticle,
   mediaUrl as sharedMediaUrl,
@@ -803,7 +804,14 @@ export interface GameEntity {
   genre: string[]
   developers: LibraryCompany[]
   publishers: LibraryCompany[]
+  /** Ours, written from IGDB and Steam (CMS lib/game-details.ts), in the page's language. */
+  description?: string
+  /** Hours, from IGDB players' times; only with enough players (TTB_MIN_COUNT). */
+  timeToBeat?: { main: number | null; extras: number | null; complete: number | null; count: number }
 }
+
+/** Fewer players than this behind a time to beat: not shown (CMS TTB_MIN_COUNT). */
+export const TTB_MIN_COUNT = 3
 
 export interface TagEntity {
   id: string
@@ -865,8 +873,13 @@ export async function fetchGameBySlug(slug: string): Promise<GameEntity | null> 
     genre?: string[] | null
     developers?: Array<{ slug: string; name: string } | number> | null
     publishers?: Array<{ slug: string; name: string } | number> | null
+    description?: string | null
+    descriptionFr?: string | null
+    timeToBeat?: { main?: number | null; extras?: number | null; complete?: number | null; count?: number | null } | null
   }>('games', slug)
   if (!doc) return null
+  const ttb = doc.timeToBeat
+  const description = doc.description?.trim() ? pick(getLocale(), doc.description.trim(), doc.descriptionFr) : undefined
   const companies = (v: typeof doc.developers) =>
     (v ?? []).flatMap((c) => (typeof c === 'object' && c ? [{ slug: c.slug, name: c.name }] : []))
   return {
@@ -880,7 +893,29 @@ export async function fetchGameBySlug(slug: string): Promise<GameEntity | null> 
     genre: doc.genre ?? [],
     developers: companies(doc.developers),
     publishers: companies(doc.publishers),
+    ...(description ? { description } : {}),
+    ...(ttb && (ttb.count ?? 0) >= TTB_MIN_COUNT && (ttb.main || ttb.extras || ttb.complete)
+      ? {
+          timeToBeat: {
+            main: ttb.main ?? null,
+            extras: ttb.extras ?? null,
+            complete: ttb.complete ?? null,
+            count: ttb.count ?? 0,
+          },
+        }
+      : {}),
   }
+}
+
+/** A game's Steam achievements (CMS game-achievements), cached with the game's page. */
+export async function fetchGameAchievements(gameId: string, slug: string): Promise<RawAchievement[]> {
+  const qs = new URLSearchParams({ 'where[game][equals]': gameId, limit: '1', depth: '0' })
+  const res = await cmsFetch(`${CMS_URL}/api/game-achievements?${qs.toString()}`, {
+    next: { revalidate: CACHE.details, tags: [TAGS.game(slug)] },
+  })
+  if (!res.ok) throw new Error(`CMS responded ${res.status}`)
+  const json = (await res.json()) as PayloadListResponse<{ items?: RawAchievement[] | null }>
+  return Array.isArray(json.docs[0]?.items) ? json.docs[0].items : []
 }
 
 /** The ids of the games with these slugs (missing ones skipped), cached with the games. */

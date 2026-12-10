@@ -120,6 +120,10 @@ updated **root** `pnpm-lock.yaml` (CI uses `--frozen-lockfile` and will fail oth
   English with a notice until it exists. Live showcase pages stay English
   until the live ends, then get translated once. RSS: `/feed.xml` and
   `/fr/feed.xml` (`lib/feed.ts`).
+- **Game pages' details** (2026-12-10): description (ours, Haiku from IGDB and
+  Steam), time to beat (IGDB) and achievements (Steam, Akavish rarity tiers)
+  filled and refreshed by the `gameDetails` task (CMS `lib/game-details.ts`).
+  Never HowLongToBeat, never PSN or Xbox lists (no official API).
 - **Hook line** (2026-12-10): cards show `article.hook` (CMS `lib/hook.ts`,
   `hook` / `fr.hook`), else the excerpt. Never clickbait: one rule text,
   `HOOK_RULE`, for the scout and the `hookArticle` job; keep it honest.

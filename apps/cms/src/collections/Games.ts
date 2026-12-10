@@ -87,7 +87,8 @@ export const Games: CollectionConfig = {
           relationTo: 'platforms',
           hasMany: true,
           admin: {
-            description: 'Vide = consoles pas encore annoncées. Une console qui manque : « Create new » (ou Platforms).',
+            description:
+              'Vide = consoles pas encore annoncées. Une console qui manque : « Create new » (ou Platforms).',
           },
         },
         {
@@ -142,8 +143,75 @@ export const Games: CollectionConfig = {
     { name: 'developers', type: 'relationship', relationTo: 'companies', hasMany: true },
     { name: 'publishers', type: 'relationship', relationTo: 'companies', hasMany: true },
     {
-      name: 'genre', type: 'select', hasMany: true,
-      options: ['FPS', 'RPG', 'Action', 'Strategy', 'Sports', 'MOBA', 'Battle Royale', 'MMO', 'Simulation', 'Other'],
+      name: 'genre',
+      type: 'select',
+      hasMany: true,
+      options: [
+        'FPS',
+        'RPG',
+        'Action',
+        'Strategy',
+        'Sports',
+        'MOBA',
+        'Battle Royale',
+        'MMO',
+        'Simulation',
+        'Other',
+      ],
+    },
+    // ─── Description, time to beat, achievements (lib/game-details.ts) ───
+    {
+      name: 'description',
+      type: 'textarea',
+      admin: {
+        description:
+          'Short description at the top of the game page, written from IGDB and Steam (lib/game-details.ts). Tick "locked" to keep your own text.',
+      },
+    },
+    { name: 'descriptionFr', type: 'textarea', label: 'Description (FR)' },
+    {
+      name: 'descriptionLocked',
+      type: 'checkbox',
+      label: 'Description locked',
+      admin: { description: 'Never rewritten automatically.' },
+    },
+    { name: 'descriptionKey', type: 'text', admin: { hidden: true } },
+    {
+      name: 'timeToBeat',
+      type: 'group',
+      label: 'Time to beat (IGDB, hours)',
+      admin: {
+        description: 'Players’ times on IGDB, refreshed on its own (shown from 3 players).',
+      },
+      fields: [
+        { name: 'main', type: 'number', label: 'Main story' },
+        { name: 'extras', type: 'number', label: 'Main + extras' },
+        { name: 'complete', type: 'number', label: '100 %' },
+        { name: 'count', type: 'number', label: 'Players' },
+      ],
+    },
+    {
+      name: 'igdbId',
+      type: 'number',
+      label: 'IGDB id',
+      admin: {
+        position: 'sidebar',
+        description: 'Found by name; set it by hand when it picked the wrong game.',
+      },
+    },
+    {
+      name: 'steamAppId',
+      type: 'number',
+      label: 'Steam app id',
+      admin: {
+        position: 'sidebar',
+        description: 'Found by name; set it by hand when it picked the wrong game.',
+      },
+    },
+    {
+      name: 'detailsCheckedAt',
+      type: 'date',
+      admin: { position: 'sidebar', readOnly: true, description: 'Last look at IGDB and Steam.' },
     },
   ],
 }

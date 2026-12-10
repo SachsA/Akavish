@@ -12,6 +12,8 @@ import { Media } from './collections/Media'
 import { Tags } from './collections/Tags'
 import { Authors } from './collections/Authors'
 import { Games } from './collections/Games'
+import { GameAchievements } from './collections/GameAchievements'
+import { gameDetailsCheckHandler, runGameDetails } from './lib/game-details'
 import { Companies } from './collections/Companies'
 import { Platforms } from './collections/Platforms'
 import { Events } from './collections/Events'
@@ -146,6 +148,7 @@ export default buildConfig({
     Tags,
     Authors,
     Games,
+    GameAchievements,
     Companies,
     Platforms,
     Articles,
@@ -195,6 +198,8 @@ export default buildConfig({
     // French version: translate every article not translated yet (lib/translate.ts).
     { path: '/translate/backfill', method: 'post', handler: translateBackfillHandler },
     { path: '/hooks/backfill', method: 'post', handler: hooksBackfillHandler },
+    // Game pages: what IGDB and Steam have, nothing saved (lib/game-details.ts).
+    { path: '/games/details-check', method: 'post', handler: gameDetailsCheckHandler },
     // Re-make the sizes of images uploaded before WebP (lib/media-webp.ts).
     { path: '/media-webp', method: 'post', handler: mediaWebpHandler },
     // One raw PandaScore match, to check the mapping (src/esport/sync.ts).
@@ -284,6 +289,8 @@ export default buildConfig({
       { cron: '* * * * *', queue: 'social' },
       // The cards' hook lines (lib/hook.ts): Haiku, ten a minute.
       { cron: '* * * * *', queue: 'hooks', limit: 10 },
+      // Game pages (lib/game-details.ts).
+      { cron: '* * * * *', queue: 'games' },
     ],
     tasks: [
       {
@@ -395,6 +402,17 @@ export default buildConfig({
         handler: async ({ req }) => {
           const results = await runEsportSync(req.payload)
           return { output: { results } }
+        },
+      },
+      {
+        // Every 10 minutes: the game pages due get their description, time to
+        // beat and achievements (lib/game-details.ts). GAME_DETAILS=off stops it.
+        slug: 'gameDetails',
+        schedule: [{ cron: '0 7-59/10 * * * *', queue: 'games', hooks: releaseFirst }],
+        retries: 0,
+        handler: async ({ req }) => {
+          const run = await runGameDetails(req.payload)
+          return { output: { run } }
         },
       },
       {

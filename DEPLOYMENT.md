@@ -1774,7 +1774,8 @@ account (GTA 6 radio song, Helldivers 2 from the demo), kept until then.
 | `SCOUT_DISCORD_CHANNEL_ID` / `SCOUT_DISCORD_OWNER_ID` | `…` | Scout bot channel and the only allowed clicker (§11) |
 | `SCOUT_DISCORD_LIVE_CHANNEL_ID` / `_BUDGET_` / `_REPORT_` | `…` (optional) | Channels of their own for `/live`, the budget alerts and the weekly report; unset = the scout channel (§11) |
 | `REVALIDATE_SECRET`   | same as the web's                | **Secret**, pings the site after a change (§4e) |
-| `IGDB_CLIENT_ID` / `IGDB_CLIENT_SECRET` | Twitch app (§11, *IGDB keys*) | The secret is a **Secret**: official images of the games in the news (scout covers); unset = Steam only |
+| `IGDB_CLIENT_ID` / `IGDB_CLIENT_SECRET` | Twitch app (§11, *IGDB keys*) | The secret is a **Secret**: official images of the games in the news (scout covers), and the game pages' summary and time to beat (`gameDetails`, 2026-12-10); unset = Steam only |
+| `STEAM_WEB_API_KEY` | steamcommunity.com/dev/apikey (free) | **Secret** (set by Alex 2026-12-10): the game pages' achievements (`gameDetails`, `apps/cms/README.md` → Game pages). Unset = no achievements. `GAME_DETAILS=off` stops the whole task |
 | `YOUTUBE_API_KEY`     | Google Cloud (§11, *YouTube key*) | **Secret**, the official trailers of a showcase recap and of a live page (`src/scout/youtube.ts`); unset = only the videos the sources embed |
 | `PANDASCORE_TOKEN`    | PandaScore dashboard (free plan) | **Secret**, esport matches and tournaments every 10 min, competitions, teams, lineups and players every hour (`apps/cms/README.md` → Esport); unset = no esport data |
 | `READER_API_SECRET`   | same as the web's                | **Secret**, saved articles for the site (§6.5b) |
