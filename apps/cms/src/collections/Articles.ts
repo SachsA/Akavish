@@ -315,7 +315,7 @@ export const Articles: CollectionConfig = {
       maxLength: HOOK_MAX,
       admin: {
         description:
-          'Accroche des cartes, sous le titre (~100 caractères) : donne envie d’ouvrir en disant ce qu’on trouve dedans, jamais de putaclic. Vide : écrite automatiquement à la publication (lib/hook.ts).',
+          'Accroche des cartes, sous le titre (35 à 60 caractères, 2 lignes de carte ; 90 max) : donne envie d’ouvrir en disant ce qu’on trouve dedans, jamais de putaclic. Vide : écrite automatiquement à la publication (lib/hook.ts).',
       },
     },
     { name: 'content', type: 'richText', editor: lexicalEditor(), required: true },
