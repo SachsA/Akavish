@@ -93,8 +93,8 @@ export async function TeamView({
   // Who plays now: PandaScore's current roster, else the latest lineup.
   const roster = team.players.length ? team.players : (history[0]?.players ?? [])
   const played = lineups.filter((l) => editionStatus(l.edition) !== 'upcoming')
-  // Everything on the page holds a day, pinged with the team (TAGS.esportTeam, 2026-12-07).
-  const cache = { tags: [TAGS.esportTeam(team.slug)], revalidate: CACHE.entity }
+  // Everything on the page holds two days (CACHE.roster), pinged with the team (TAGS.esportTeam, 2026-12-07).
+  const cache = { tags: [TAGS.esportTeam(team.slug)], revalidate: CACHE.roster }
   const [playerPages, teamPages, news] = await Promise.all([
     fetchPlayerPages([
       ...roster,

@@ -110,8 +110,8 @@ export async function PlayerView({
     .sort((a, b) => a.at.localeCompare(b.at))
     .slice(0, 5)
   const last = matches.filter((m) => m.status === 'finished').slice(0, 5)
-  // Everything on the page holds a day, pinged with the player (TAGS.esportPlayer, 2026-12-07).
-  const cache = { tags: [TAGS.esportPlayer(p.slug)], revalidate: CACHE.entity }
+  // Everything on the page holds two days (CACHE.roster), pinged with the player (TAGS.esportPlayer, 2026-12-07).
+  const cache = { tags: [TAGS.esportPlayer(p.slug)], revalidate: CACHE.roster }
   const [playerPages, teamPages, news] = await Promise.all([
     fetchPlayerPages(
       played.slice(0, 40).flatMap((l) => l.players.map((x) => x.pandaId)),

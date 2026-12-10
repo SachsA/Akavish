@@ -69,6 +69,14 @@ export const CACHE = {
    * change to them is pinged (`TAGS.esportPlayer`…). The timer only catches a lost ping.
    */
   entity: 86_400,
+  /**
+   * Team and player pages: two days (2026-12-10). Robots crawl ~30,000 of them
+   * a day, mostly unchanged since the last visit: ~90 % of the ISR writes at a
+   * day. Every change is pinged; what depends on the date server-side (a match
+   * never started leaving "next matches", a 60-day spoiler veil, "former team"
+   * after a year) can lag up to two days. Dates are drawn in the browser.
+   */
+  roster: 172_800,
   /** The sitemap (TAGS.sitemap). */
   sitemap: 3600,
 } as const

@@ -10,11 +10,13 @@ import { fetchMovedSlug, fetchEsportPlayer } from '@/lib/payload'
 import { PlayerView, playerMetadata } from './views'
 import { PlayersIndex, playersIndexMetadata } from '../index-view'
 
-// A day since 2026-12-07 (Vercel bill: robots rebuilt ~70,000 player pages a day).
+// A day since 2026-12-07 (Vercel bill: robots rebuilt ~70,000 player pages a day),
+// two days since 2026-12-10 (CACHE.roster).
 // The CMS pings the page when the player, their lineups, their team's matches or
 // an article naming them change (TAGS.esportPlayer, esportTeamMatches). The
 // game lists (/esport/players/cs2) keep their 5 minutes (their reads).
-export const revalidate = 86400
+// CACHE.roster (a literal: Next reads it at build time).
+export const revalidate = 172800
 
 // The five game lists are built ahead; a player is rendered on their first visit.
 export function generateStaticParams() {

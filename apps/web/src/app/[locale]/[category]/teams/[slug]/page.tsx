@@ -9,11 +9,13 @@ import { fetchMovedSlug, fetchEsportTeam } from '@/lib/payload'
 import { TeamView, teamMetadata } from './views'
 import { TeamsIndex, teamsIndexMetadata } from '../index-view'
 
-// A day since 2026-12-07 (Vercel bill: robots rebuilt ~20,000 team pages a day).
+// A day since 2026-12-07 (Vercel bill: robots rebuilt ~20,000 team pages a day),
+// two days since 2026-12-10 (CACHE.roster).
 // The CMS pings the page when the team, its lineups, titles, matches or an
 // article naming it change (TAGS.esportTeam, esportTeamMatches). The game
 // lists (/esport/teams/cs2) keep their 5 minutes (their reads).
-export const revalidate = 86400
+// CACHE.roster (a literal: Next reads it at build time).
+export const revalidate = 172800
 
 // The five game lists are built ahead; a team is rendered on its first visit.
 export function generateStaticParams() {

@@ -1217,16 +1217,16 @@ export async function fetchEsportTeam(slug: string): Promise<{
   description: EsportDescription | null
 } | null> {
   const one = new URLSearchParams({ 'where[slug][equals]': slug, limit: '1', depth: '0' })
-  // A day, pinged when the team, its lineups or its titles change (TAGS.esportTeam, 2026-12-07).
+  // Two days, pinged when the team, its lineups or its titles change (TAGS.esportTeam, CACHE.roster).
   const tags = [TAGS.esportTeam(slug)]
-  const doc = (await cmsDocs('esport-teams', one, tags, CACHE.entity))[0]
+  const doc = (await cmsDocs('esport-teams', one, tags, CACHE.roster))[0]
   const team = doc ? teamOf(doc) : null
   if (!team) return null
   const lq = lineupQuery(['where[team][equals]', team.id])
   const tq = editionQuery(new URLSearchParams({ 'where[winner][equals]': team.id, limit: '200', sort: '-beginAt' }))
   const [lineups, titles, matches] = await Promise.all([
-    cmsDocs('esport-lineups', lq, tags, CACHE.entity).then((d) => d.map(lineupOf).filter((l): l is Lineup => l !== null)),
-    cmsDocs('esport-series', tq, tags, CACHE.entity).then((d) => d.map(editionOf).filter((e): e is Edition => e !== null)),
+    cmsDocs('esport-lineups', lq, tags, CACHE.roster).then((d) => d.map(lineupOf).filter((l): l is Lineup => l !== null)),
+    cmsDocs('esport-series', tq, tags, CACHE.roster).then((d) => d.map(editionOf).filter((e): e is Edition => e !== null)),
     teamMatches(team.pandaId),
   ])
   return { team, lineups, titles, matches, description: descriptionOf(doc) }
@@ -1242,14 +1242,14 @@ function lineupQuery(where: [string, string]) {
   return q
 }
 
-/** A team's matches the sync has (a few days back, a week ahead): a day, pinged when one changes. */
+/** A team's matches the sync has (a few days back, a week ahead): two days, pinged when one changes. */
 async function teamMatches(pandaId: number): Promise<EsportRow[]> {
   const mq = new URLSearchParams({ limit: '60', depth: '1', sort: '-beginAt' })
   mq.set('where[or][0][team1.pandaId][equals]', String(pandaId))
   mq.set('where[or][1][team2.pandaId][equals]', String(pandaId))
   for (const f of ESPORT_FIELDS) mq.set(`select[${f}]`, 'true')
   for (const f of ['pandaId', 'name', 'league', 'serie', 'tier', 'slug']) mq.set(`populate[esport-tournaments][${f}]`, 'true')
-  return (await cmsDocs('esport-matches', mq, [TAGS.esportTeamMatches(pandaId)], CACHE.entity))
+  return (await cmsDocs('esport-matches', mq, [TAGS.esportTeamMatches(pandaId)], CACHE.roster))
     .map(rowOf)
     .filter((r): r is EsportRow => r !== null)
 }
@@ -1265,14 +1265,14 @@ export async function fetchEsportPlayer(slug: string): Promise<{
 } | null> {
   const one = new URLSearchParams({ 'where[slug][equals]': slug, limit: '1', depth: '1' })
   for (const f of TEAM_FIELDS) one.set(`populate[esport-teams][${f}]`, 'true')
-  // A day, pinged when the player or their lineups change (TAGS.esportPlayer, 2026-12-07).
+  // Two days, pinged when the player or their lineups change (TAGS.esportPlayer, CACHE.roster).
   const tags = [TAGS.esportPlayer(slug)]
-  const doc = (await cmsDocs('esport-players', one, tags, CACHE.entity))[0]
+  const doc = (await cmsDocs('esport-players', one, tags, CACHE.roster))[0]
   const player = doc ? playerOf(doc) : null
   if (!player) return null
   const team = teamNow(player)?.team ?? null
   const [lineups, matches] = await Promise.all([
-    cmsDocs('esport-lineups', lineupQuery(['where[members][in]', player.id]), tags, CACHE.entity).then((d) =>
+    cmsDocs('esport-lineups', lineupQuery(['where[members][in]', player.id]), tags, CACHE.roster).then((d) =>
       d.map(lineupOf).filter((l): l is Lineup => l !== null)
     ),
     team?.pandaId != null ? teamMatches(team.pandaId).catch(() => []) : Promise.resolve([] as EsportRow[]),
@@ -1307,7 +1307,7 @@ export async function fetchMovedSlug(collection: 'esport-teams' | 'esport-player
   if (!m) return null
   const qs = new URLSearchParams({ 'where[pandaId][equals]': m[1], limit: '1', depth: '0', 'select[slug]': 'true' })
   const tag = collection === 'esport-teams' ? TAGS.esportTeam(slug) : TAGS.esportPlayer(slug)
-  const doc = (await cmsDocs(collection, qs, [tag], CACHE.entity))[0]
+  const doc = (await cmsDocs(collection, qs, [tag], CACHE.roster))[0]
   // Only that same page without the id: "zywoo-999" isn't player 999's.
   return doc?.slug === slug.slice(0, -m[0].length) ? (doc.slug as string) : null
 }
