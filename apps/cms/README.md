@@ -637,10 +637,11 @@ longer answer is asked again once, shorter, and if both run long the shorter
 one is kept up to 80, `HOOK_FIT_MAX`; the cards give a hook three lines for
 the narrower ones, ~30 characters a line at 1024 px), no
 exclamation mark, no hype words, no "you won't believe", no teaser that hides
-the subject; a rumour stays hedged. An esport result (spoiler) never gets
-one: its card keeps the excerpt, a hook would hint at the score (the first
-try said "four series ended 3-0"). One rule text, `HOOK_RULE`, for the scout
-and the job.
+the subject; a rumour stays hedged. Esport results get one too, the score
+allowed (Alex, 12-10: "si le mec veut pas, il a qu'à mettre en no spoil": the
+card blurs the hook with the title). Always a sentence: `cleanHook` adds the
+full stop when there's none and closes a quotation left open. One rule text,
+`HOOK_RULE`, for the scout and the job.
 
 - Fields: `hook` and `fr.hook` on Articles (🟠 migration
   `20261210_101330_article_hooks`), editable in /admin. The excerpt stays for
@@ -661,8 +662,9 @@ and the job.
   limit too), with "!", an emoji or bait words: no hook then (the card shows
   the excerpt).
 - `POST /api/hooks/backfill { redo: true }` writes again the hooks over
-  `HOOK_FIT_MAX` (English or French) and takes away any on an esport result
-  (`needsRedo`): the first ones of 12-10.
+  `HOOK_FIT_MAX` (English or French, `needsRedo`); `{ tidy: true }` puts the
+  hooks already written through `cleanHook` again (150 a call, until `left`
+  is 0).
 - Cost: `scout-usage` purpose `hook`, under the translations' monthly cap
   (`TRANSLATE_MONTHLY_BUDGET_USD`). ~0.002 $ an article with Haiku.
 - Tests: `src/lib/hook.test.ts`, `tests/int/hook.int.spec.ts`.

@@ -28,33 +28,46 @@ describe('hook lines', () => {
     expect(cleanHook('Huge news !')).toBeNull()
     expect(cleanHook('A new map 🔥')).toBeNull()
     expect(cleanHook('Here’s why it matters')).toBeNull()
-    expect(cleanHook('x'.repeat(91))).toBeNull()
-    expect(cleanHook('x'.repeat(90))).toBe('x'.repeat(90))
+    expect(cleanHook('x'.repeat(90))).toBeNull()
+    expect(cleanHook('x'.repeat(89))).toBe(`${'x'.repeat(89)}.`)
     expect(cleanHook('')).toBeNull()
     expect(cleanHook(undefined)).toBeNull()
     // Acronyms are fine.
     expect(cleanHook('GTA VI on PS5 first, PC later.')).toBe('GTA VI on PS5 first, PC later.')
+    // Always a sentence: a full stop when there's none (12-10: some had one, some not).
+    expect(cleanHook('Dale Cooper is trapped, with no release date yet')).toBe(
+      'Dale Cooper is trapped, with no release date yet.',
+    )
+    expect(cleanHook('Which projects survive?')).toBe('Which projects survive?')
+    expect(cleanHook('Three dates, if real…')).toBe('Three dates, if real…')
+    expect(cleanHook('Splits into shares and bonds,')).toBe('Splits into shares and bonds.')
+    // A quotation left open is closed (12-10: 'fines "could be material').
+    expect(cleanHook('Huang forfeited $189M; fines "could be material')).toBe(
+      'Huang forfeited $189M; fines "could be material".',
+    )
+    expect(cleanHook('He calls it "a perfect game."')).toBe('He calls it "a perfect game."')
+    expect(cleanHook('Le studio parle de « recentrage')).toBe('Le studio parle de « recentrage ».')
+    expect(cleanHook('Il parle d’un « jeu parfait » pour Switch')).toBe(
+      'Il parle d’un « jeu parfait » pour Switch.',
+    )
   })
   it('what the job writes: both, the French alone, or nothing', () => {
     const pub = { status: 'published' }
     expect(hookNeed({ ...pub })).toBe('both')
     expect(hookNeed({ ...pub, hook: '  ' })).toBe('both')
     expect(hookNeed({ status: 'draft' })).toBe('not-published')
-    // An esport result: never (a hook would hint at the score).
-    expect(hookNeed({ ...pub, spoiler: true })).toBe('spoiler')
     expect(hookNeed({ ...pub, hook: 'H' })).toBe('has-one')
     expect(hookNeed({ ...pub, hook: 'H', fr: { title: 'T' } })).toBe('french')
     expect(hookNeed({ ...pub, hook: 'H', fr: { title: 'T', status: 'pending' } })).toBe('has-one')
     expect(hookNeed({ ...pub, hook: 'H', fr: { title: 'T', hook: 'HF' } })).toBe('has-one')
   })
-  it('redone: too long for the cards, or on an esport result', () => {
+  it('redone: too long for the cards', () => {
     const pub = { status: 'published' }
     expect(needsRedo({ ...pub, hook: 'x'.repeat(81) })).toBe(true)
     expect(needsRedo({ ...pub, hook: 'x'.repeat(75) })).toBe(false)
     expect(needsRedo({ ...pub, hook: 'Short.', fr: { title: 'T', hook: 'x'.repeat(91) } })).toBe(
       true,
     )
-    expect(needsRedo({ ...pub, hook: 'Short.', spoiler: true })).toBe(true)
     expect(needsRedo({ ...pub, hook: 'Short.', fr: { title: 'T', hook: 'Court.' } })).toBe(false)
     expect(needsRedo({ ...pub })).toBe(false)
     expect(needsRedo({ status: 'draft', hook: 'x'.repeat(100) })).toBe(false)

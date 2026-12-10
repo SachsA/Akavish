@@ -469,8 +469,8 @@ export async function draftStory(
     title: clean.title,
     excerpt: clean.excerpt,
     // Set every time, so a revision can correct it ("" = the job writes one at
-    // publication). None on an esport result: a hook would hint at the score.
-    hook: spoils ? null : clean.hook || null,
+    // publication). On esport results too: blurred for readers hiding scores.
+    hook: clean.hook || null,
     content,
     category: clean.category,
     seo: { title: clean.title, description: clean.seo_description },
@@ -514,7 +514,7 @@ export async function draftStory(
   return postCard(ctx, story, storyId, articleId, {
     title: clean.title,
     excerpt: clean.excerpt,
-    hook: (!spoils && clean.hook) || undefined,
+    hook: clean.hook || undefined,
     body: bodyText,
     category: clean.category,
     sources: sources.map((s) => ({ name: s.name, url: s.url })),

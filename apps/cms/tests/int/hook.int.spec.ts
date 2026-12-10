@@ -211,20 +211,20 @@ describe('hook lines', () => {
     expect(JSON.parse(prompts.at(-1)!).hook).toBe('Two games survive.')
   })
 
-  it('an esport result: never a hook', async () => {
+  it('an esport result gets one too (blurred for readers hiding scores)', async () => {
     const id = await publish({ title: `${RUN} Results`, category: 'esport', spoiler: true })
-    expect(await hookJobs(id)).toHaveLength(0)
-    expect(await writeHook(payload, id, { fetchImpl: fakeClaude, apiKey: 'test' })).toBe('spoiler')
+    expect(await hookJobs(id)).toHaveLength(1)
+    expect(await writeHook(payload, id, { fetchImpl: fakeClaude, apiKey: 'test' })).toBe('written')
   })
 
-  it('redo: a hook too long is written again, French included; one on a result is taken away', async () => {
+  it('redo: a hook too long is written again, French included', async () => {
     const id = await publish({ title: `${RUN} Studio U layoffs`, hook: 'x'.repeat(85) })
     await translateArticle(payload, id, { fetchImpl: fakeClaude, apiKey: 'test' })
     hookAnswer = { hook_en: 'Two games survive the cuts.', hook_fr: 'Deux jeux survivent.' }
     expect(
       await writeHook(payload, id, { fetchImpl: fakeClaude, apiKey: 'test', redo: true }),
     ).toBe('written')
-    let doc = await get(id)
+    const doc = await get(id)
     expect([doc.hook, doc.fr?.hook]).toEqual([
       'Two games survive the cuts.',
       'Deux jeux survivent.',
@@ -232,20 +232,6 @@ describe('hook lines', () => {
     expect(doc.fr?.sourceHash).toBe(sourceHash(doc))
     // The redo prompt doesn't carry the old hook (it would be kept word for word).
     expect(JSON.parse(prompts.at(-1)!).hook).toBeUndefined()
-
-    const res = await publish({
-      title: `${RUN} Results 2`,
-      category: 'esport',
-      spoiler: true,
-      hook: 'A 3-0 night.',
-    })
-    await translateArticle(payload, res, { fetchImpl: fakeClaude, apiKey: 'test' })
-    expect(
-      await writeHook(payload, res, { fetchImpl: fakeClaude, apiKey: 'test', redo: true }),
-    ).toBe('cleared')
-    doc = await get(res)
-    expect([doc.hook ?? null, doc.fr?.hook ?? null]).toEqual([null, null])
-    expect(doc.fr?.sourceHash).toBe(sourceHash(doc))
   })
 
   it('too long for the card: asked again once, shorter', async () => {
@@ -256,7 +242,7 @@ describe('hook lines', () => {
     const before = prompts.length
     expect(await writeHook(payload, id, { fetchImpl: fakeClaude, apiKey: 'test' })).toBe('written')
     expect(prompts.length - before).toBe(2)
-    expect(JSON.parse(prompts.at(-1)!).too_long).toMatch(/English 85 characters, French 88/)
+    expect(JSON.parse(prompts.at(-1)!).too_long).toMatch(/English 86 characters, French 89/)
     const doc = await get(id)
     expect([doc.hook, doc.fr?.hook]).toEqual([
       'Two games survive the cuts.',
@@ -269,7 +255,7 @@ describe('hook lines', () => {
     hookQueue.push({ hook_en: 'a'.repeat(75), hook_fr: 'b'.repeat(95) })
     hookQueue.push({ hook_en: 'c'.repeat(70), hook_fr: 'd'.repeat(78) })
     expect(await writeHook(payload, id, { fetchImpl: fakeClaude, apiKey: 'test' })).toBe('written')
-    expect((await get(id)).hook).toBe('c'.repeat(70))
+    expect((await get(id)).hook).toBe(`${'c'.repeat(70)}.`)
   })
 
   it('bait is refused: no hook', async () => {
