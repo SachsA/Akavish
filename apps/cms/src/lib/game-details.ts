@@ -103,6 +103,29 @@ export function toTimeToBeat(row: Record<string, unknown> | null | undefined): T
   return t.main || t.extras || t.complete ? t : null
 }
 
+/**
+ * Whether IGDB's averages can be shown. They are players' submissions, and a
+ * few absurd ones wreck them (12-10: Meccha Chameleon "34004.5 h", Fortnite,
+ * League of Legends, Black Ops 6 in the thousands; Battlefield 6 3 h / 182 h /
+ * 65 h). Shown only for a game with a single-player mode, with a main story
+ * time, each under its cap (main 100 h, + extras 200 h, 100 % 400 h), in order
+ * (5 % leeway) and in proportion (extras at most 5×, 100 % at most 10× the
+ * main story). Anything off: nothing shown rather than a wrong number. Pure,
+ * tested (the site checks the same: apps/web lib/payload.ts).
+ */
+export function plausibleTtb(t: TimeToBeat | null, singlePlayer = true): boolean {
+  if (!t || !singlePlayer || !t.main) return false
+  const { main, extras, complete } = t
+  if (main > 100 || (extras ?? 0) > 200 || (complete ?? 0) > 400) return false
+  if (extras && (extras < main * 0.95 || extras > main * 5)) return false
+  if (complete && (complete < Math.max(main, extras ?? 0) * 0.95 || complete > main * 10))
+    return false
+  return true
+}
+
+/** Stored before the checks above: looked at again once (their times may go). */
+export const TTB_RULES_FROM = '2026-12-10T16:30:00.000Z'
+
 /** Steam's HTML description as one plain paragraph. Pure, tested. */
 export function plainSteam(html: unknown): string {
   if (typeof html !== 'string') return ''
@@ -175,7 +198,7 @@ export function releasesFromIgdb(
 }
 
 /** Games looked at before this, without a date: looked at again once for IGDB's date. */
-export const DATE_FILL_FROM = '2026-12-10T18:00:00.000Z'
+export const DATE_FILL_FROM = '2026-12-10T16:30:00.000Z'
 
 // ─── The description (Haiku) ─────────────────────────────────────────────────
 
@@ -281,6 +304,8 @@ type IgdbRow = {
   id: number
   name: string
   first_release_date?: number
+  /** IGDB game modes: 1 is single player. */
+  game_modes?: number[]
   alternative_names?: Array<{ name?: string }>
   summary?: string
 }
@@ -292,7 +317,7 @@ export async function igdbGame(
   year: number | null,
   id?: number | null,
 ): Promise<IgdbRow | null> {
-  const fields = 'fields name,first_release_date,alternative_names.name,summary;'
+  const fields = 'fields name,first_release_date,alternative_names.name,summary,game_modes;'
   if (id) {
     const rows = await igdbQuery<IgdbRow>(deps, 'games', `${fields} where id = ${id};`)
     return rows?.[0] ?? null
@@ -483,9 +508,11 @@ export async function refreshGameDetails(
   const dated = g.releaseDate ? null : releasesFromIgdb(g.releases, igdb?.first_release_date, now)
   if (dated) data.releases = dated
   if (steamId && steamId !== g.steamAppId) data.steamAppId = steamId
-  // Time to beat: kept when IGDB has none now (a hiccup), replaced when it has.
-  if (ttb) {
-    const before = g.timeToBeat ?? {}
+  // Time to beat: kept when IGDB has none now (a hiccup), replaced when it
+  // has one that holds up, taken away when it doesn't (plausibleTtb).
+  const before = g.timeToBeat ?? {}
+  const singlePlayer = !igdb?.game_modes?.length || igdb.game_modes.includes(1)
+  if (ttb && plausibleTtb(ttb, singlePlayer)) {
     if (
       before.main !== ttb.main ||
       before.extras !== ttb.extras ||
@@ -493,6 +520,8 @@ export async function refreshGameDetails(
       before.count !== ttb.count
     )
       data.timeToBeat = ttb
+  } else if (ttb && (before.main || before.extras || before.complete)) {
+    data.timeToBeat = { main: null, extras: null, complete: null, count: 0 }
   }
   const shown = Object.keys(data).some((k) =>
     ['description', 'descriptionFr', 'timeToBeat', 'releases'].includes(k),
@@ -598,6 +627,7 @@ export async function runGameDetails(
       description: true,
       descriptionKey: true,
       descriptionLocked: true,
+      timeToBeat: true,
     },
     overrideAccess: true,
   } as never)
@@ -609,13 +639,15 @@ export async function runGameDetails(
       description?: string | null
       descriptionKey?: string | null
       descriptionLocked?: boolean | null
+      timeToBeat?: { count?: number | null } | null
     }>
   )
     .filter(
       (g) =>
         detailsDue(g, now) ||
         staleDescription(g) ||
-        (!g.releaseDate && !!g.detailsCheckedAt && g.detailsCheckedAt < DATE_FILL_FROM),
+        (!g.releaseDate && !!g.detailsCheckedAt && g.detailsCheckedAt < DATE_FILL_FROM) ||
+        (!!g.timeToBeat?.count && !!g.detailsCheckedAt && g.detailsCheckedAt < TTB_RULES_FROM),
     )
     .sort((a, b) => (a.detailsCheckedAt ?? '').localeCompare(b.detailsCheckedAt ?? ''))
     .slice(0, opts.limit ?? DETAILS_PER_RUN)

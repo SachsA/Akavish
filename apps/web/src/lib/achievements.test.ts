@@ -39,3 +39,13 @@ describe('achievements in Akavish tiers', () => {
     expect(summarize([], 'en')).toBeNull()
   })
 })
+
+describe('time to beat shown only when it holds up', () => {
+  it('the 12-10 data', async () => {
+    const { plausibleTtb } = await import('./payload')
+    expect(plausibleTtb({ main: 4.5, extras: 10.5, complete: 27 })).toBe(true)
+    expect(plausibleTtb({ main: 34004.5, extras: 25017.5, complete: 33338 })).toBe(false)
+    expect(plausibleTtb({ main: 3, extras: 182, complete: 65 })).toBe(false)
+    expect(plausibleTtb({ main: null, extras: 877, complete: 200 })).toBe(false)
+  })
+})

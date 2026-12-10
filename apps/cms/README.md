@@ -639,7 +639,12 @@ proof", the times updated with time):
   translations' monthly cap.
 - **Time to beat** (`timeToBeat`, hours): IGDB's players' times (main story,
   main + extras, 100 %, `count` players), shown from 3 players
-  (`TTB_MIN_COUNT`). HowLongToBeat is never read (no API, its terms rule it
+  (`TTB_MIN_COUNT`) and only when it holds up (`plausibleTtb`, the site checks
+  the same): a single-player mode, a main story time, under 100 h / 200 h /
+  400 h, in order and in proportion. Players' submissions wreck some averages
+  (12-10: Meccha Chameleon "34004.5 h", Fortnite, LoL, Battlefield 6 "3 h /
+  182 h / 65 h"): nothing shown rather than a wrong number, and a stored one
+  that fails is taken away at the next look. HowLongToBeat is never read (no API, its terms rule it
   out).
 - **Achievements**: Steam's (Steam Web API, `STEAM_WEB_API_KEY`), names and
   descriptions in English and French, icons, hidden ones, the share of Steam

@@ -813,6 +813,21 @@ export interface GameEntity {
 /** Fewer players than this behind a time to beat: not shown (CMS TTB_MIN_COUNT). */
 export const TTB_MIN_COUNT = 3
 
+/**
+ * The CMS's `plausibleTtb` (lib/game-details.ts), its numbers only: IGDB's
+ * averages wrecked by absurd submissions (12-10: "34004.5 h") aren't shown,
+ * even before the CMS takes them away. Pure, tested.
+ */
+export function plausibleTtb(t: { main?: number | null; extras?: number | null; complete?: number | null }): boolean {
+  const main = t.main ?? 0
+  const extras = t.extras ?? 0
+  const complete = t.complete ?? 0
+  if (!main || main > 100 || extras > 200 || complete > 400) return false
+  if (extras && (extras < main * 0.95 || extras > main * 5)) return false
+  if (complete && (complete < Math.max(main, extras) * 0.95 || complete > main * 10)) return false
+  return true
+}
+
 export interface TagEntity {
   id: string
   slug: string
@@ -894,7 +909,7 @@ export async function fetchGameBySlug(slug: string): Promise<GameEntity | null> 
     developers: companies(doc.developers),
     publishers: companies(doc.publishers),
     ...(description ? { description } : {}),
-    ...(ttb && (ttb.count ?? 0) >= TTB_MIN_COUNT && (ttb.main || ttb.extras || ttb.complete)
+    ...(ttb && (ttb.count ?? 0) >= TTB_MIN_COUNT && plausibleTtb(ttb)
       ? {
           timeToBeat: {
             main: ttb.main ?? null,

@@ -7,6 +7,7 @@ import {
   hours,
   staleDescription,
   plainSteam,
+  plausibleTtb,
   releasesFromIgdb,
   toAchievements,
   toTimeToBeat,
@@ -121,5 +122,31 @@ describe('game details', () => {
     expect(releasesFromIgdb([{ precision: 'year', date: '2011-01-01' }], first, now)).toBeNull()
     expect(releasesFromIgdb([], undefined, now)).toBeNull()
     expect(releasesFromIgdb([], Date.parse('2027-03-01') / 1000, now)).toBeNull()
+  })
+  it('time to beat: only when it holds up (the 12-10 data)', () => {
+    const t = (main: number | null, extras: number | null, complete: number | null) => ({
+      main,
+      extras,
+      complete,
+      count: 10,
+    })
+    // Fine: Dispatch, Portal 2, a small inversion (The Last of Us Part I).
+    expect(plausibleTtb(t(9, 9.5, 14))).toBe(true)
+    expect(plausibleTtb(t(4.5, 10.5, 27))).toBe(true)
+    expect(plausibleTtb(t(19.5, 19, 24.5))).toBe(true)
+    expect(plausibleTtb(t(12, null, null))).toBe(true)
+    // Absurd: Meccha Chameleon, Fortnite, LoL, Baldur's Gate 3's 100 %.
+    expect(plausibleTtb(t(34004.5, 25017.5, 33338))).toBe(false)
+    expect(plausibleTtb(t(3839.5, 298, 12524.5))).toBe(false)
+    expect(plausibleTtb(t(128, 132, 5649.5))).toBe(false)
+    // Out of order or out of proportion: Battlefield 6, Marvel Rivals, Prince of Persia, Valorant.
+    expect(plausibleTtb(t(3, 182, 65))).toBe(false)
+    expect(plausibleTtb(t(2, 13.5, 4.5))).toBe(false)
+    expect(plausibleTtb(t(10, 29.5, 23))).toBe(false)
+    expect(plausibleTtb(t(26, 521.5, 1031.5))).toBe(false)
+    // No main story time, or no single-player mode.
+    expect(plausibleTtb(t(null, 877, 200))).toBe(false)
+    expect(plausibleTtb(t(20, 30, 40), false)).toBe(false)
+    expect(plausibleTtb(null)).toBe(false)
   })
 })
