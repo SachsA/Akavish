@@ -16,6 +16,8 @@ import { bestOf, storyScore, thresholdFor, type SourceRef } from './score'
 import {
   decide,
   dryRunAnswer,
+  oddMerge,
+  secondLookPrompt,
   TRIAGE_SYSTEM,
   TRIAGE_TOOL,
   triagePrompt,
@@ -144,15 +146,25 @@ export async function rescoreRecent(ctx: ScoutContext, threshold: number): Promi
       depth: 0,
       overrideAccess: true,
     }),
-    ctx.payload.find({ collection: 'scout-sources', pagination: false, depth: 0, overrideAccess: true }),
+    ctx.payload.find({
+      collection: 'scout-sources',
+      pagination: false,
+      depth: 0,
+      overrideAccess: true,
+    }),
   ])
   const feeds = new Map(
-    (sourceDocs as unknown as SourceDoc[]).map((f) => [String(f.id), { name: f.name, reliability: f.reliability }]),
+    (sourceDocs as unknown as SourceDoc[]).map((f) => [
+      String(f.id),
+      { name: f.name, reliability: f.reliability },
+    ]),
   )
   const byStory = new Map<string, SourceRef[]>()
   for (const i of itemDocs as unknown as ItemDoc[]) {
     const feed = feeds.get(String(typeof i.source === 'object' ? i.source.id : i.source))
-    const key = String(typeof i.story === 'object' && i.story ? (i.story as { id: unknown }).id : i.story)
+    const key = String(
+      typeof i.story === 'object' && i.story ? (i.story as { id: unknown }).id : i.story,
+    )
     if (!feed) continue
     if (!byStory.has(key)) byStory.set(key, [])
     byStory.get(key)!.push(feed)
@@ -187,7 +199,7 @@ export async function rescoreRecent(ctx: ScoutContext, threshold: number): Promi
 /** The stories the model can join items to (see MAX_IMPORTANT). */
 async function openStories(ctx: ScoutContext): Promise<OpenStory[]> {
   const since = new Date(ctx.now.getTime() - OPEN_WINDOW_MS).toISOString()
-  const pick = { title: true, game: true } as const
+  const pick = { title: true, game: true, category: true } as const
   const [important, recent] = await Promise.all([
     ctx.payload.find({
       collection: 'scout-stories',
@@ -220,7 +232,12 @@ async function openStories(ctx: ScoutContext): Promise<OpenStory[]> {
   ])
   const byId = new Map<number, OpenStory>()
   for (const s of [...important.docs, ...recent.docs] as unknown as StoryDoc[]) {
-    byId.set(Number(s.id), { id: Number(s.id), title: s.title, game: s.game ?? null })
+    byId.set(Number(s.id), {
+      id: Number(s.id),
+      title: s.title,
+      game: s.game ?? null,
+      category: (s as { category?: string | null }).category ?? null,
+    })
   }
   return [...byId.values()]
 }
@@ -305,6 +322,57 @@ export async function triage(ctx: ScoutContext, settings: SettingsDoc): Promise<
   }
 
   const decisions = decide(answer, batch, open, covered)
+
+  // A second look at the items filed under a story that looks like other news
+  // (triage-prompt.ts, oddMerge): asked again once, its answer kept.
+  const openById = new Map(open.map((s) => [s.id, s]))
+  const wrongly = new Map<number, OpenStory>()
+  for (const item of batch) {
+    const d = decisions.get(item.index)
+    const story = d?.kind === 'existing' ? openById.get(d.storyId) : undefined
+    if (story && oddMerge(item, story)) wrongly.set(item.index, story)
+  }
+  if (wrongly.size && !ctx.config.dryRun) {
+    const again = batch.filter((i) => wrongly.has(i.index))
+    try {
+      const result = await callTool<TriageAnswer>({
+        apiKey: ctx.config.anthropicKey!,
+        model: ctx.config.triageModel,
+        system: TRIAGE_SYSTEM,
+        prompt: secondLookPrompt(again, open, covered, wrongly),
+        tool: TRIAGE_TOOL as unknown as Parameters<typeof callTool>[0]['tool'],
+        maxTokens: 3000,
+        cache: '1h',
+        fetchImpl: ctx.fetch,
+      })
+      await recordUsage(ctx, {
+        purpose: 'triage',
+        model: result.model,
+        inputTokens: result.inputTokens,
+        outputTokens: result.outputTokens,
+        cache: result.cache,
+      })
+      const second = decide(result.input, again, open, covered)
+      for (const [index, d] of second) {
+        // Its new stories apart from the first answer's (both say N1, N2…).
+        if (d.kind === 'new' && !d.story.key.startsWith('B')) d.story.key = `B${d.story.key}`
+        if (d.kind !== 'skip') decisions.set(index, d)
+        ctx.payload.logger.info({
+          msg: '[scout] second look',
+          item: batch[index]?.title,
+          was: wrongly.get(index)?.title,
+          now:
+            d.kind === 'existing'
+              ? openById.get(d.storyId)?.title
+              : d.kind === 'new'
+                ? d.story.title
+                : d.kind,
+        })
+      }
+    } catch (err) {
+      ctx.payload.logger.warn({ msg: '[scout] second look failed', error: String(err) })
+    }
+  }
   const created = new Map<string, number>() // new-story key → id
   const touched = new Set<number>()
 

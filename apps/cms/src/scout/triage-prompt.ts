@@ -30,6 +30,7 @@ export interface OpenStory {
   id: number
   title: string
   game?: string | null
+  category?: string | null
 }
 
 /** An article already on Akavish (published, scheduled or in draft). */
@@ -229,4 +230,66 @@ export function dryRunAnswer(items: TriageItem[]): TriageAnswer {
     })),
     assignments: items.map((i) => ({ item: i.index, story: `N${i.index}` })),
   }
+}
+
+// ─── A second look at odd merges (2026-12-10) ────────────────────────────────
+// Haiku now and then files an item under the wrong open story: "NAVI defeat
+// FUT 2-0 to reach semis in Singapore" under "Minecraft Switch 2 edition gets
+// updated control scheme", and HLTV's own report under "G2 beat NIP 2-0 to
+// reach PGL Major Singapore semi-finals", already published: no Discord card
+// for NAVI's win (Alex). An item and the story it joins that share no word,
+// or an esport story naming other teams, get a second look (triage.ts).
+
+const STOP = new Set(
+  'with from that this have after will says said their into more over about first game games update updates gets what when than them they been were your just also still could would should does make makes made year years time team teams reach reaches beat beats wins match matches final finals against while their there here where which these those week today night season'.split(
+    ' ',
+  ),
+)
+
+/** The words that say what a headline is about: 4+ letters (not common ones) and acronyms. */
+export function keyWords(s: string): { words: Set<string>; acronyms: Set<string> } {
+  const tokens = s.split(/[^\p{L}\p{N}]+/u).filter(Boolean)
+  const acronyms = new Set(
+    tokens.filter((t) => /^[A-Z0-9]{2,6}$/.test(t) && /[A-Z]/.test(t)).map((t) => t.toLowerCase()),
+  )
+  const words = new Set(
+    tokens
+      .map((t) => t.toLowerCase())
+      .filter((t) => (t.length >= 4 && !STOP.has(t)) || acronyms.has(t)),
+  )
+  return { words, acronyms }
+}
+
+/**
+ * Whether filing this item under this open story looks wrong: no word in
+ * common, or (esport) each names two teams the other doesn't. Pure, tested.
+ */
+export function oddMerge(item: { title: string; summary?: string }, story: OpenStory): boolean {
+  const it = keyWords(item.title)
+  const st = keyWords(story.title)
+  const all = keyWords(`${item.title} ${item.summary ?? ''}`)
+  if (![...st.words].some((w) => all.words.has(w))) return true
+  if (story.category !== 'esport') return false
+  // Teams (acronyms) each side names and the other doesn't: two matches.
+  const onlyItem = [...it.acronyms].filter((a) => !st.words.has(a))
+  const onlyStory = [...st.acronyms].filter((a) => !all.words.has(a))
+  // Two each (a match names two teams): one alone is often an event (PGL) or a short name.
+  return onlyItem.length >= 2 && onlyStory.length >= 2
+}
+
+/** The second look's prompt: the same as the first, with what looked wrong. */
+export function secondLookPrompt(
+  items: TriageItem[],
+  open: OpenStory[],
+  covered: CoveredArticle[],
+  wrongly: Map<number, OpenStory>,
+): string {
+  const notes = items
+    .map((i) => {
+      const s = wrongly.get(i.index)
+      return s ? `- [${i.index}] was filed under S${s.id} "${s.title}"` : ''
+    })
+    .filter(Boolean)
+    .join('\n')
+  return `Second look. These items were filed under an open story that looks like a different piece of news (another subject, or other teams):\n${notes}\n\nAssign them again. Use an open story only if it is clearly the same news (same teams, same match, same announcement); otherwise define a new story.\n\n${triagePrompt(items, open, covered)}`
 }

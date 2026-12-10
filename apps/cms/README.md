@@ -376,7 +376,14 @@ server has been up 2 minutes (a redeploy cut it; `scout/stale.ts`, since
    counted as `covered`), or is skipped. Anything odd in the answer becomes a
    skip, never a crash. Until 2026-11-12 only the 80 latest stories were
    shown, a few hours' worth, so the same news reported the next day became
-   a second story.
+   a second story. **Second look** (2026-12-10): Haiku files ~3 % of the items
+   under the wrong open story (NAVI's Major quarter-final win under "Minecraft
+   Switch 2 edition gets updated control scheme" and under G2's published
+   semi-final story: no Discord card for it; 9 of the last 250 merges were
+   wrong). An item that shares no key word with the story it joins, or an
+   esport item naming two teams the story doesn't (and the reverse), is asked
+   again in a second call with what looked wrong (`oddMerge`,
+   `secondLookPrompt`); its second answer stands.
 4. **Score** (`score.ts`): significance × 0.6 (0-60) + 8 per extra outlet
    (0-24; outlets, not feeds: IGN France counts with IGN; only when the
    significance is 40+) + best reliability (official 25, established outlet
