@@ -630,10 +630,11 @@ Under a card's title (home, sections, game, tag and company pages), a short
 line that makes you want to open the article, in place of the excerpt cut
 with "…". **Honest, never clickbait** (Alex: "pas de putaclic, mais inviter à
 cliquer"): it points at what the article holds (the detail, the number, the
-reason, the open question), adds to the headline, 35 to 65 characters asked,
-72 at most kept (`HOOK_FIT`: two lines of a narrow card, ~36 characters a
-line; the first ones, 100 to 115, were cut with "…"; a longer answer is
-asked again once, shorter), no
+reason, the open question), adds to the headline, 35 to 60 characters asked,
+64 at most kept (`HOOK_FIT`: two lines of a desktop card, 266 px, ~39
+characters a line; the first ones, 100 to 115, then 72, were cut with "…"; a
+longer answer is asked again once, shorter; the cards give a hook three lines
+for the narrower ones, ~30 characters a line at 1024 px), no
 exclamation mark, no hype words, no "you won't believe", no teaser that hides
 the subject; a rumour stays hedged. An esport result (spoiler) never gets
 one: its card keeps the excerpt, a hook would hint at the score (the first

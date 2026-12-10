@@ -36,17 +36,19 @@ import {
  */
 export const HOOK_MAX = 90
 /**
- * What fits two lines of a narrow card (~36 characters a line, measured on
- * the site): the job asks again once when a hook is longer, and a hook
- * written before that limit is redone (backfill `redo`).
+ * What fits two lines of a card on a desktop (266 px, ~39 characters a line,
+ * measured on the site at 1280 px and up; 72 still got cut once the words
+ * wrap): the job asks again once when a hook is longer, and a hook written
+ * before that limit is redone (backfill `redo`). The cards give a hook three
+ * lines, for the narrower ones (~30 characters a line at 1024 px).
  */
-export const HOOK_FIT = 72
+export const HOOK_FIT = 64
 
 /**
  * The rule, the same for the scout's drafts and the job. English: the French
  * one is a translation of it.
  */
-export const HOOK_RULE = `Hook: one short line shown under the headline on the site's cards, in place of the summary. It makes a reader want to open the article by pointing at what they will find in it: the key detail, the number, the reason, the open question, what it changes for players. It adds to the headline, never repeats it, and leads with what the article tells, not with what is still unknown. One short sentence, 35 to 65 characters: it must fit on two lines of a narrow card (a plain statement, or a real question the article answers). Only facts from the article; never promise what it doesn't deliver. Honest, never clickbait: no exclamation mark, no all caps, no emoji, no hype words ("shocking", "huge", "insane", "this changes everything"), no "you won't believe", no "here's why" teasers that hide the subject, no talking to the reader ("you need to see this"). A leak or a rumour stays hedged ("reportedly", "if true"). For an esport result, a final or a qualification, never give away a winner, a score or who goes through.`
+export const HOOK_RULE = `Hook: one short line shown under the headline on the site's cards, in place of the summary. It makes a reader want to open the article by pointing at what they will find in it: the key detail, the number, the reason, the open question, what it changes for players. It adds to the headline, never repeats it, and leads with what the article tells, not with what is still unknown. One short sentence, 35 to 60 characters: it must fit on two lines of a small card (a plain statement, or a real question the article answers). Only facts from the article; never promise what it doesn't deliver. Honest, never clickbait: no exclamation mark, no all caps, no emoji, no hype words ("shocking", "huge", "insane", "this changes everything"), no "you won't believe", no "here's why" teasers that hide the subject, no talking to the reader ("you need to see this"). A leak or a rumour stays hedged ("reportedly", "if true"). For an esport result, a final or a qualification, never give away a winner, a score or who goes through.`
 
 export const HOOK_SYSTEM = `You write the hook lines of Akavish, a video game and esports news site, in English and in French.
 
@@ -58,7 +60,7 @@ Examples of the tone (not facts to reuse):
 
 When the input already has a hook, return it word for word as hook_en and write its French version as hook_fr.
 
-The French hook says the same thing in natural French, as a French games journalist would (French typography: « guillemets », a space before : ; ? and %), not word for word, same rules, under 70 characters. When the input has "too_long", write both again shorter as it says. Answer with the tool.`
+The French hook says the same thing in natural French, as a French games journalist would (French typography: « guillemets », a space before : ; ? and %), not word for word, same rules, under 64 characters. When the input has "too_long", write both again shorter as it says. Answer with the tool.`
 
 export const HOOK_TOOL = {
   name: 'hook_lines',
@@ -256,7 +258,7 @@ export async function writeHook(
     en = need === 'french' || fits(e) ? e : en
     fr = fits(f) ? f : fr
     if (en && fr) break
-    tooLong = `Too long for the card: English ${e?.length ?? '?'} characters, French ${f?.length ?? '?'}. Write both again, English under 65 characters, French under 70.`
+    tooLong = `Too long for the card: English ${e?.length ?? '?'} characters, French ${f?.length ?? '?'}. Write both again, English under 58 characters, French under 62.`
   }
   if (!en || (need === 'french' && !fr)) {
     payload.logger.warn({ msg: '[hook] refused', article: articleId, en, fr })
@@ -286,9 +288,7 @@ export async function writeHook(
 export function needsRedo(a: Pick<HookArticle, 'status' | 'spoiler' | 'hook' | 'fr'>): boolean {
   if (a.status !== 'published' || !a.hook?.trim()) return false
   return (
-    !!a.spoiler ||
-    a.hook.trim().length > HOOK_FIT ||
-    (a.fr?.hook?.trim().length ?? 0) > HOOK_FIT
+    !!a.spoiler || a.hook.trim().length > HOOK_FIT || (a.fr?.hook?.trim().length ?? 0) > HOOK_FIT
   )
 }
 

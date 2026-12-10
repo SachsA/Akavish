@@ -61,7 +61,10 @@ export function ArticleCard({ article }: { article: Article }) {
         >
           {article.title}
         </h3>
-        <p className={`${sp.blur} text-sm text-zinc-400 line-clamp-2`}>{article.hook || article.excerpt}</p>
+        {/* A hook is written to fit two lines; three on the narrowest cards (CMS lib/hook.ts, HOOK_FIT). */}
+        <p className={`${sp.blur} text-sm text-zinc-400 ${article.hook ? 'line-clamp-3' : 'line-clamp-2'}`}>
+          {article.hook || article.excerpt}
+        </p>
         <p className="text-xs text-zinc-400">{t.card.by(article.author.name)}</p>
       </div>
     </Link>
