@@ -1326,7 +1326,7 @@ Automatic drafts are **off** until you tick *Scout settings → draftsEnabled*.
 | `ANTHROPIC_API_KEY` | — | **Secret.** Unset → dry run (no AI call, each item its own story). |
 | `SCOUT_DISCORD_WEBHOOK_URL` | — | **Secret-ish** (lets anyone post to the channel). Unset → digests only logged. |
 | `SCOUT_MONTHLY_BUDGET_USD` | `50` | Past it the scout pauses itself and says so on Discord; an 80 % warning first. |
-| `SCOUT_DAILY_BUDGET_USD` | `5` | Past it, triage stops until the next UTC day. |
+| `SCOUT_DAILY_BUDGET_USD` | `5` | Past it, triage stops until the next UTC day. Set to `50` in production since 2026-12-11 (the TGA night hit 5 $ by 6 a.m., the live counting in the day's spend): in effect no daily cap, the monthly one still guards. |
 | `SCOUT_TRIAGE_MODEL` | `claude-haiku-5-5` | Model for grouping and scoring. |
 | `SCOUT_DRAFT_MODEL` | `claude-sonnet-5-5` | Model for drafts and revisions. |
 | `SCOUT_DRY_RUN` | off | `true`: no AI call, no Discord post, everything logged. |

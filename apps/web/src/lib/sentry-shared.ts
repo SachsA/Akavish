@@ -71,4 +71,9 @@ export const IGNORED_ERRORS = [
   'NetworkError when attempting to fetch resource',
   'Failed to fetch',
   'Load failed',
+  // A promise rejected with a bare DOM Event instead of an Error: a script,
+  // image or chunk that failed to load in the reader's browser (ad blocker,
+  // extension, flaky network, a chunk asked for mid-deploy). No stack, nothing
+  // of ours to fix.
+  /Event `[^`]*` \(type=[^)]*\) captured as promise rejection/,
 ]
