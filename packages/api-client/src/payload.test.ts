@@ -93,6 +93,13 @@ describe('mapArticle', () => {
     expect(a.aiAssisted).toBe(false)
     expect(a.score).toBeUndefined()
     expect(mapArticle(rawArticle({ category: 'review', score: 8.5 }), CMS).score).toBe(8.5)
+    expect(a.hook).toBeUndefined()
+    const h = mapArticle(
+      rawArticle({ hook: ' Three updates dated. ', fr: { title: 'T', hook: 'Trois mises à jour.' } }),
+      CMS,
+    )
+    expect([h.hook, h.fr?.hook]).toEqual(['Three updates dated.', 'Trois mises à jour.'])
+    expect(mapArticle(rawArticle({ hook: '  ' }), CMS).hook).toBeUndefined()
     expect(a.author).toMatchObject({ id: '1', slug: 'akavish', name: 'Akavish' })
     expect(a.author.avatar).toBe('https://cdn.test/me.png')
     expect(a.game).toMatchObject({ id: '2', slug: 'gta-vi', name: 'GTA VI' })

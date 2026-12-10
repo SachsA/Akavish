@@ -1767,7 +1767,7 @@ account (GTA 6 radio song, Helldivers 2 from the demo), kept until then.
 | `ANTHROPIC_API_KEY`   | `sk-ant-…`                       | **Secret**, AI scout (§11)          |
 | `SCOUT_DISCORD_WEBHOOK_URL` | `https://discord.com/api/webhooks/…` | AI scout digests (§11) |
 | `SCOUT_MONTHLY_BUDGET_USD` / `SCOUT_DAILY_BUDGET_USD` | `50` / `5` | Optional caps (§11) |
-| `TRANSLATE_MONTHLY_BUDGET_USD` | `30` | Optional cap for the French translations (§12), separate from the scout's |
+| `TRANSLATE_MONTHLY_BUDGET_USD` | `30` | Optional cap for the French translations (§12) and the cards' hook lines (`hookArticle`, 2026-12-10), separate from the scout's |
 | `ESPORT_DESC_MONTHLY_BUDGET_USD` | `10` | Optional cap for the esport descriptions (`esportDescriptions` job, since 2026-12-02), separate from the scout's. `ESPORT_DESCRIPTIONS=off` stops the job |
 | `DISCORD_BOT_TOKEN`   | `…`                              | **Secret**, scout bot (§11)         |
 | `DISCORD_APPLICATION_ID` / `DISCORD_PUBLIC_KEY` | `…` | Scout bot, developer portal (§11) |

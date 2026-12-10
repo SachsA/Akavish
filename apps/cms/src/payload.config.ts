@@ -64,6 +64,7 @@ import {
   translateBackfillHandler,
   translateTaxonomy,
 } from './lib/translate'
+import { hooksBackfillHandler, writeHook } from './lib/hook'
 import {
   clerkWebhookHandler,
   readerBookmarksHandler,
@@ -193,6 +194,7 @@ export default buildConfig({
     { path: '/articles-schedule', method: 'post', handler: schedulePublishHandler },
     // French version: translate every article not translated yet (lib/translate.ts).
     { path: '/translate/backfill', method: 'post', handler: translateBackfillHandler },
+    { path: '/hooks/backfill', method: 'post', handler: hooksBackfillHandler },
     // Re-make the sizes of images uploaded before WebP (lib/media-webp.ts).
     { path: '/media-webp', method: 'post', handler: mediaWebpHandler },
     // One raw PandaScore match, to check the mapping (src/esport/sync.ts).
@@ -280,8 +282,22 @@ export default buildConfig({
       { cron: '* * * * *', queue: 'descriptions' },
       // New articles on the social networks (src/social/post.ts).
       { cron: '* * * * *', queue: 'social' },
+      // The cards' hook lines (lib/hook.ts): Haiku, ten a minute.
+      { cron: '* * * * *', queue: 'hooks', limit: 10 },
     ],
     tasks: [
+      {
+        // The hook line of one article, English and French (lib/hook.ts),
+        // queued when it's published without one and by the backfill.
+        slug: 'hookArticle',
+        retries: 1,
+        inputSchema: [{ name: 'articleId', type: 'number', required: true }],
+        handler: async ({ input, req }) => {
+          const id = (input as { articleId: number }).articleId
+          const result = await writeHook(req.payload, id)
+          return { output: { result } }
+        },
+      },
       {
         // The French version of one article (lib/translate.ts), queued when
         // it's published or its English changes. One retry; then "failed".

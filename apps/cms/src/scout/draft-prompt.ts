@@ -5,6 +5,7 @@
 import { CATEGORIES, type Category } from './triage-prompt'
 import { parseReleaseDate, type PlatformRef, type Release } from '../lib/game-releases'
 import { INITIAL_PLATFORMS } from '../lib/platforms'
+import { cleanHook, HOOK_RULE } from '../lib/hook'
 
 export interface DraftSource {
   name: string
@@ -37,6 +38,8 @@ export type Block =
 export interface DraftAnswer {
   title: string
   excerpt: string
+  /** The cards' line under the headline (lib/hook.ts). */
+  hook?: string
   category: Category
   blocks: Block[]
   seo_description: string
@@ -264,6 +267,7 @@ Hard rules:
 - Lists of games with dates (release dates, a lineup, a schedule): each item starts with the game's name in bold, then " · ", then the short date, then the rest: "**Metro 2039** · Feb 4 (PS5, Xbox Series X|S, PC). 4A Games' new Metro…". Short dates: "Feb 4", "February" for a month alone, "Late 2027", "TBA". Never start an item with the date, never "February 4: Metro 2039".
 - Headline: under 90 characters, says the news, sentence case.
 - Excerpt: one or two sentences, under 200 characters, not a copy of the first paragraph.
+- ${HOOK_RULE}
 - SEO description: under 155 characters.
 - Write in English even when sources are in French or another language.
 - Game: the ONE game the story is about, meaning the news concerns that game itself (its release, update, DLC, sales, trailer, review, cancellation). A game only cited as context is not the subject: a PS5 sales story that mentions GTA VI has no game. Hardware, a service, a company, a studio, an event or several games: leave it empty. When the game is in the existing games list, copy its exact name ("GTA 6" is "Grand Theft Auto VI"). When it isn't, give its full official title as the publisher writes it ("The Legend of Zelda: Ocarina of Time", not "Ocarina of Time remake") and set game_is_new.
@@ -319,6 +323,7 @@ export const DRAFT_TOOL = {
     properties: {
       title: { type: 'string' },
       excerpt: { type: 'string' },
+      hook: { type: 'string' },
       category: { type: 'string', enum: [...CATEGORIES] },
       blocks: {
         type: 'array',
@@ -413,7 +418,7 @@ export const DRAFT_TOOL = {
           'Esport only, else empty. The photo the editor should find for the cover: a player or coach joining, leaving or benched → their name and team ("Darker (LOUD)"); a tournament won → "<team> lifting the <trophy or tournament> trophy"; anything else → empty.',
       },
     },
-    required: ['title', 'excerpt', 'category', 'blocks', 'seo_description'],
+    required: ['title', 'excerpt', 'hook', 'category', 'blocks', 'seo_description'],
   },
 } as const
 
@@ -460,6 +465,8 @@ export function cleanDraft(
   return {
     title,
     excerpt: clip(answer.excerpt, 300) || clip(firstParagraph?.text, 200),
+    // Refused (too long, bait): none, the job writes one at publication.
+    hook: cleanHook(answer?.hook) ?? '',
     category,
     blocks,
     seo_description: clip(answer.seo_description, 160),

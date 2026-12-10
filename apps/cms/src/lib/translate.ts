@@ -24,12 +24,15 @@ import { isEditorUser } from '../access/roles'
 import { callTool, type FetchLike } from '../scout/anthropic'
 import { costUsd } from '../scout/pricing'
 import { scoutConfig } from '../scout/config'
+import { cleanHook } from './hook'
 
 // ─── What gets translated ────────────────────────────────────────────────────
 
 export interface EnglishSource {
   title?: string | null
   excerpt?: string | null
+  /** The cards' hook line (lib/hook.ts). */
+  hook?: string | null
   content?: unknown
   seo?: { title?: string | null; description?: string | null } | null
 }
@@ -59,6 +62,9 @@ export function sourceHash(doc: EnglishSource): string {
     doc.content ?? null,
     doc.seo?.title ?? '',
     doc.seo?.description ?? '',
+    // Only when there is one: the articles from before the hooks keep their
+    // fingerprint (no new translation of them all).
+    ...(doc.hook?.trim() ? [doc.hook.trim()] : []),
   ])
   return createHash('sha256').update(payload).digest('hex').slice(0, 32)
 }
@@ -222,6 +228,7 @@ export const TRANSLATE_SYSTEM = `You translate articles from Akavish, an English
 - French typography: « guillemets » with spaces for quotes, decimal comma (8,5/10), French date formats ("4 févr.", "4 février 2027", "fin 2027"), a space before : ; ! ? and %.
 - Each segment is one paragraph, heading or list item, with inline markup: <b>, <i>, <s>, <u>, <code>, <br/>, and links <a n="0">…</a>. Return exactly one translated segment per input segment, in the same order, keeping every tag and every link number (move them to wherever the matching words land).
 - In a list item that starts "<b>Game</b> · date", keep that shape with the date in French.
+- The hook is the short line under the headline on the site's cards: same meaning in natural French, under 110 characters, no exclamation mark, no hype. Empty when the English one is empty.
 - Translate everything else, headings included ("Sources" stays "Sources", "Verdict" stays "Verdict").
 Answer with the tool.`
 
@@ -233,18 +240,20 @@ export const TRANSLATE_TOOL = {
     properties: {
       title: { type: 'string' },
       excerpt: { type: 'string' },
+      hook: { type: 'string', description: 'Empty when the English one is empty.' },
       seo_title: { type: 'string', description: 'Empty when the English one is empty.' },
       seo_description: { type: 'string', description: 'Empty when the English one is empty.' },
       cover_alt: { type: 'string', description: 'Empty when no cover alt text was given.' },
       segments: { type: 'array', items: { type: 'string' } },
     },
-    required: ['title', 'excerpt', 'seo_title', 'seo_description', 'cover_alt', 'segments'],
+    required: ['title', 'excerpt', 'hook', 'seo_title', 'seo_description', 'cover_alt', 'segments'],
   },
 } as const
 
 export interface TranslateAnswer {
   title: string
   excerpt: string
+  hook?: string
   seo_title: string
   seo_description: string
   cover_alt: string
@@ -261,6 +270,7 @@ export function translatePrompt(
     {
       title: doc.title ?? '',
       excerpt: doc.excerpt ?? '',
+      hook: doc.hook ?? '',
       seo_title: doc.seo?.title ?? '',
       seo_description: doc.seo?.description ?? '',
       cover_alt: coverAlt ?? '',
@@ -311,17 +321,22 @@ export const liveArticlesHandler: PayloadHandler = async (req) => {
 
 // ─── The job ─────────────────────────────────────────────────────────────────
 
-const BUDGET_USD = () => {
+/** The monthly cap of the translations and the hooks (lib/hook.ts) together. */
+export const textBudgetUsd = () => {
   const n = Number(process.env.TRANSLATE_MONTHLY_BUDGET_USD)
   return Number.isFinite(n) && n > 0 ? n : 30
 }
 
-async function spentThisMonth(payload: Payload, now = new Date()): Promise<number> {
+/** Spent this month on translations and hooks. */
+export async function spentOnTexts(payload: Payload, now = new Date()): Promise<number> {
   const month = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString()
   const { docs } = await payload.find({
     collection: 'scout-usage',
     where: {
-      and: [{ purpose: { equals: 'translate' } }, { createdAt: { greater_than_equal: month } }],
+      and: [
+        { purpose: { in: ['translate', 'hook'] } },
+        { createdAt: { greater_than_equal: month } },
+      ],
     },
     pagination: false,
     limit: 0,
@@ -338,7 +353,7 @@ type ArticleDoc = EnglishSource & {
   _status?: string
   coverImage?:
     { id: number | string; alt?: string | null; altFr?: string | null } | number | string | null
-  fr?: { status?: string | null; sourceHash?: string | null } | null
+  fr?: { status?: string | null; sourceHash?: string | null; hook?: string | null } | null
 }
 
 /**
@@ -367,7 +382,7 @@ export async function translateArticle(
   const hash = sourceHash(doc)
   if (!force && doc.fr?.sourceHash === hash && doc.fr?.status !== 'pending') return 'up-to-date'
   if (!key) return 'no-key'
-  if ((await spentThisMonth(payload)) >= BUDGET_USD()) {
+  if ((await spentOnTexts(payload)) >= textBudgetUsd()) {
     payload.logger.warn({ msg: '[translate] monthly budget reached, skipping', article: articleId })
     return 'over-budget'
   }
@@ -432,6 +447,8 @@ export async function translateArticle(
       fr: {
         title: answer.title.trim(),
         excerpt: answer.excerpt.trim(),
+        // No English hook: the French one stays as it is (none, or an editor's).
+        hook: doc.hook?.trim() ? cleanHook(answer.hook) : (doc.fr?.hook ?? null),
         content: content ? applyTranslation(content, answer.segments) : null,
         seoTitle: answer.seo_title.trim() || null,
         seoDescription: answer.seo_description.trim() || null,

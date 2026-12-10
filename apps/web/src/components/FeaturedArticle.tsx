@@ -66,7 +66,7 @@ export function FeaturedArticle({ article }: { article: Article }) {
         >
           {article.title}
         </h2>
-        <p className={`${sp.blur} text-zinc-400 line-clamp-3`}>{article.excerpt}</p>
+        <p className={`${sp.blur} text-zinc-400 line-clamp-3`}>{article.hook || article.excerpt}</p>
         <p className="text-sm text-zinc-400">{t.card.by(article.author.name)}</p>
       </div>
     </Link>

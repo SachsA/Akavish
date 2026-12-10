@@ -120,6 +120,9 @@ updated **root** `pnpm-lock.yaml` (CI uses `--frozen-lockfile` and will fail oth
   English with a notice until it exists. Live showcase pages stay English
   until the live ends, then get translated once. RSS: `/feed.xml` and
   `/fr/feed.xml` (`lib/feed.ts`).
+- **Hook line** (2026-12-10): cards show `article.hook` (CMS `lib/hook.ts`,
+  `hook` / `fr.hook`), else the excerpt. Never clickbait: one rule text,
+  `HOOK_RULE`, for the scout and the `hookArticle` job; keep it honest.
 - **Page cache (ISR):** pages are cached (`revalidate = 300` for home and
   sections, `3600` for the rest, dropped at once by `/api/revalidate`). Never read `cookies()`, `headers()`, `searchParams`
   or a server Clerk helper in a page or the layout: it makes it per-request

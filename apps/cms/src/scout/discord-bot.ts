@@ -77,6 +77,8 @@ export interface DraftCard {
   score: number
   title: string
   excerpt: string
+  /** The cards' line under the headline (lib/hook.ts). */
+  hook?: string
   body: string
   category: string
   sources: Array<{ name: string; url: string }>
@@ -126,7 +128,10 @@ export function draftMessage(card: DraftCard): BotMessage {
       {
         title: clip(card.title, 256),
         url: card.adminUrl,
-        description: clip(`*${card.excerpt}*\n\n${card.body}`, 4000),
+        description: clip(
+          `*${card.excerpt}*${card.hook ? `\n🪝 **Accroche** : ${card.hook}` : ''}\n\n${card.body}`,
+          4000,
+        ),
         color: COLORS.draft,
         fields: [
           { name: 'Score', value: String(card.score), inline: true },

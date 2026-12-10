@@ -9,6 +9,8 @@ export interface Article {
   slug: string
   title: string
   excerpt: string
+  /** The cards' line under the title (CMS lib/hook.ts); cards fall back to the excerpt. */
+  hook?: string
   content: string
   category: ArticleCategory
   status: ArticleStatus
@@ -64,6 +66,7 @@ export interface Article {
 export interface ArticleTranslation {
   title: string
   excerpt: string
+  hook?: string
   /** Lexical JSON, like `content`. */
   content: string
   seo?: { title?: string; description?: string }

@@ -123,6 +123,15 @@ describe('localizeArticle', () => {
     expect(isInLanguage({ ...base, fr }, 'fr')).toBe(true)
   })
 
+  it('the hook: the French one on French pages, never the English one there', async () => {
+    const { localizeArticle } = await import('./content')
+    const a = { ...base, hook: 'Three updates dated.', fr: { ...fr, hook: 'Trois mises à jour datées.' } }
+    expect(localizeArticle(a, 'en').hook).toBe('Three updates dated.')
+    expect(localizeArticle(a, 'fr').hook).toBe('Trois mises à jour datées.')
+    // No French hook yet: none, the card shows the French excerpt.
+    expect(localizeArticle({ ...a, fr }, 'fr').hook).toBeUndefined()
+  })
+
   it('keeps the English when there is no French yet', async () => {
     const { localizeArticle, isInLanguage, pick } = await import('./content')
     expect(localizeArticle(base, 'fr').title).toBe('Metro 2039 dated')

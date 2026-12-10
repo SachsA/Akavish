@@ -624,6 +624,37 @@ whole text is the credit.
   `TRANSLATE_MONTHLY_BUDGET_USD` (30 $). No key → nothing is translated.
 - Tests: `src/lib/translate.test.ts` (markup round trip), `tests/int/translate.int.spec.ts`.
 
+## Hook line on the cards (`src/lib/hook.ts`, 2026-12-10)
+
+Under a card's title (home, sections, game, tag and company pages), a short
+line that makes you want to open the article, in place of the excerpt cut
+with "…". **Honest, never clickbait** (Alex: "pas de putaclic, mais inviter à
+cliquer"): it points at what the article holds (the detail, the number, the
+reason, the open question), adds to the headline, under 100 characters, no
+exclamation mark, no hype words, no "you won't believe", no teaser that hides
+the subject; a rumour stays hedged; an esport result never gives away a
+winner or a score. One rule text, `HOOK_RULE`, for the scout and the job.
+
+- Fields: `hook` and `fr.hook` on Articles (🟠 migration
+  `20261210_101330_article_hooks`), editable in /admin. The excerpt stays for
+  search engines, RSS, the social posts, search results and the article page.
+- **Future**: the scout writes it with each draft (`draft-prompt.ts`, shown on
+  the Discord card as "🪝 Accroche"); the translation makes the French one
+  (`hook` in the translate tool). Any article published without one (by hand,
+  a live page, a recap, an old one edited) gets both from Haiku: the
+  `hookArticle` job (queue `hooks`, ten a minute), queued by Articles'
+  afterChange. An editor's hook is never replaced.
+- **Past**: `POST /api/hooks/backfill { limit? }` (editors) queues the job for
+  every published article without a hook, newest first.
+- The fingerprint of the English (`sourceHash`) counts the hook only when
+  there is one, so the old articles aren't all translated again, and the job
+  moves `fr.sourceHash` along when it writes the French hook itself.
+- `cleanHook` refuses a line over 120 characters, with "!", an emoji or bait
+  words: no hook then (the card shows the excerpt).
+- Cost: `scout-usage` purpose `hook`, under the translations' monthly cap
+  (`TRANSLATE_MONTHLY_BUDGET_USD`). ~0.002 $ an article with Haiku.
+- Tests: `src/lib/hook.test.ts`, `tests/int/hook.int.spec.ts`.
+
 ## Admin header
 
 `src/components/admin/AccountBar.tsx` (`admin.components.actions` in

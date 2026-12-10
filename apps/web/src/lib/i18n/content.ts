@@ -14,6 +14,8 @@ export function localizeArticle(article: Article, locale: Locale): Article {
     ...article,
     title: fr.title,
     excerpt: fr.excerpt || article.excerpt,
+    // No French hook yet: the card shows the French excerpt, never the English hook.
+    hook: fr.hook,
     content: fr.content,
     // No French SEO fields: the page falls back to the (French) title and excerpt.
     seo: { title: fr.seo?.title, description: fr.seo?.description },

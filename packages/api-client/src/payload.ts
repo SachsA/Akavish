@@ -58,6 +58,7 @@ export interface PayloadArticle {
   slug: string
   title: string
   excerpt: string
+  hook?: string | null
   content: unknown
   category: Article['category']
   status: Article['status']
@@ -91,6 +92,7 @@ export interface PayloadArticle {
   fr?: {
     title?: string | null
     excerpt?: string | null
+    hook?: string | null
     content?: unknown
     seoTitle?: string | null
     seoDescription?: string | null
@@ -177,6 +179,7 @@ export function mapArticle(doc: PayloadArticle, cmsUrl: string): Article {
     slug: doc.slug,
     title: doc.title,
     excerpt: doc.excerpt,
+    hook: doc.hook?.trim() || undefined,
     // Keep the raw Lexical JSON as a string; the detail views parse it.
     content: typeof doc.content === 'string' ? doc.content : JSON.stringify(doc.content ?? null),
     category: doc.category,
@@ -264,6 +267,7 @@ function mapTranslation(doc: PayloadArticle): Article['fr'] {
   return {
     title: fr.title,
     excerpt: fr.excerpt ?? '',
+    hook: fr.hook?.trim() || undefined,
     // No French body yet (only the title was set by hand): the English one.
     content: fr.content
       ? typeof fr.content === 'string'

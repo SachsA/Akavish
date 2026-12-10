@@ -72,6 +72,7 @@ const fakeClaude: FetchLike = async (_url, init) => {
       : {
           title: `FR ${input.title}`,
           excerpt: `FR ${input.excerpt}`,
+          hook: input.hook ? `FR ${input.hook}` : '',
           seo_title: '',
           seo_description: '',
           cover_alt: '',

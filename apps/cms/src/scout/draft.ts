@@ -465,6 +465,8 @@ export async function draftStory(
   const data = {
     title: clean.title,
     excerpt: clean.excerpt,
+    // Set every time, so a revision can correct it ("" = the job writes one at publication).
+    hook: clean.hook || null,
     content,
     category: clean.category,
     seo: { title: clean.title, description: clean.seo_description },
@@ -512,6 +514,7 @@ export async function draftStory(
   return postCard(ctx, story, storyId, articleId, {
     title: clean.title,
     excerpt: clean.excerpt,
+    hook: clean.hook || undefined,
     body: bodyText,
     category: clean.category,
     sources: sources.map((s) => ({ name: s.name, url: s.url })),
@@ -612,6 +615,7 @@ async function postCard(
   c: {
     title: string
     excerpt: string
+    hook?: string
     body: string
     category: string
     sources: Array<{ name: string; url: string }>
@@ -675,6 +679,7 @@ async function postCard(
     score: story.score,
     title: c.title,
     excerpt: c.excerpt,
+    hook: c.hook,
     body: c.body,
     category: c.category,
     sources: c.sources,

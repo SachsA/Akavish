@@ -9,6 +9,7 @@ import { isLiveArticle, sourceHash, stableJson } from '../lib/translate'
 import { notifyArticle } from '../lib/esport-follows'
 import { notifyGameFollowers } from '../lib/game-notify'
 import { queueSocialPost } from '../social/post'
+import { HOOK_MAX, queueHook } from '../lib/hook'
 import {
   articleEsport,
   editionNamesList,
@@ -18,7 +19,7 @@ import {
   union,
 } from '../esport/competitions-sync'
 
-const FR_TEXT_FIELDS = ['title', 'excerpt', 'seoTitle', 'seoDescription'] as const
+const FR_TEXT_FIELDS = ['title', 'excerpt', 'hook', 'seoTitle', 'seoDescription'] as const
 
 export const Articles: CollectionConfig = {
   slug: 'articles',
@@ -229,6 +230,20 @@ export const Articles: CollectionConfig = {
         }
         return doc
       },
+      // Published without a hook (by hand, a live page, a recap, an old one
+      // edited): Haiku writes it (lib/hook.ts). Never over an editor's.
+      async ({ doc, req }) => {
+        if (
+          doc._status === 'published' &&
+          doc.status === 'published' &&
+          !(doc as { hook?: string | null }).hook?.trim() &&
+          !req.context?.translating
+        )
+          await queueHook(req.payload, Number(doc.id), { req }).catch((err) =>
+            req.payload.logger.warn({ msg: '[hook] not queued', id: doc.id, error: String(err) }),
+          )
+        return doc
+      },
       // First publication: on the social networks 2 to 3 minutes later
       // (src/social/post.ts). Each network once, whatever happens next.
       async ({ doc, previousDoc, req }) => {
@@ -288,7 +303,19 @@ export const Articles: CollectionConfig = {
       name: 'excerpt',
       type: 'textarea',
       required: true,
-      admin: { description: 'Short summary shown in cards (~160 chars)' },
+      admin: {
+        description:
+          'Short summary (~160 chars): search engines, RSS, social posts, the article page. Cards show the hook below when there is one.',
+      },
+    },
+    {
+      name: 'hook',
+      type: 'text',
+      maxLength: HOOK_MAX,
+      admin: {
+        description:
+          'Accroche des cartes, sous le titre (~100 caractères) : donne envie d’ouvrir en disant ce qu’on trouve dedans, jamais de putaclic. Vide : écrite automatiquement à la publication (lib/hook.ts).',
+      },
     },
     { name: 'content', type: 'richText', editor: lexicalEditor(), required: true },
     { name: 'coverImage', type: 'upload', relationTo: 'media' },
@@ -505,6 +532,7 @@ export const Articles: CollectionConfig = {
       fields: [
         { name: 'title', type: 'text' },
         { name: 'excerpt', type: 'textarea' },
+        { name: 'hook', type: 'text', label: 'Accroche', maxLength: HOOK_MAX },
         { name: 'content', type: 'richText', editor: lexicalEditor() },
         { name: 'seoTitle', type: 'text', label: 'SEO title' },
         { name: 'seoDescription', type: 'textarea', label: 'SEO description' },
