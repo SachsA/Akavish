@@ -45,6 +45,8 @@ let hookAnswer = {
   hook_fr: 'Le studio dit quels projets survivent.',
 }
 const prompts: string[] = []
+// Answers given before `hookAnswer`, one per call.
+const hookQueue: Array<{ hook_en: string; hook_fr: string }> = []
 const fakeClaude: FetchLike = async (_url, init) => {
   const req = JSON.parse(String(init.body)) as {
     tools: Array<{ name: string }>
@@ -54,7 +56,7 @@ const fakeClaude: FetchLike = async (_url, init) => {
   if (req.tools[0].name === 'hook_lines') prompts.push(req.messages[0].content)
   const answer =
     req.tools[0].name === 'hook_lines'
-      ? hookAnswer
+      ? (hookQueue.shift() ?? hookAnswer)
       : {
           title: `FR ${input.title}`,
           excerpt: `FR ${input.excerpt}`,
@@ -244,6 +246,22 @@ describe('hook lines', () => {
     doc = await get(res)
     expect([doc.hook ?? null, doc.fr?.hook ?? null]).toEqual([null, null])
     expect(doc.fr?.sourceHash).toBe(sourceHash(doc))
+  })
+
+  it('too long for the card: asked again once, shorter', async () => {
+    const id = await publish({ title: `${RUN} Studio T layoffs` })
+    await translateArticle(payload, id, { fetchImpl: fakeClaude, apiKey: 'test' })
+    hookQueue.push({ hook_en: 'y'.repeat(85), hook_fr: 'z'.repeat(88) })
+    hookAnswer = { hook_en: 'Two games survive the cuts.', hook_fr: 'Deux jeux survivent.' }
+    const before = prompts.length
+    expect(await writeHook(payload, id, { fetchImpl: fakeClaude, apiKey: 'test' })).toBe('written')
+    expect(prompts.length - before).toBe(2)
+    expect(JSON.parse(prompts.at(-1)!).too_long).toMatch(/English 85 characters, French 88/)
+    const doc = await get(id)
+    expect([doc.hook, doc.fr?.hook]).toEqual([
+      'Two games survive the cuts.',
+      'Deux jeux survivent.',
+    ])
   })
 
   it('bait is refused: no hook', async () => {
