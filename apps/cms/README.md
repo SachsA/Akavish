@@ -631,8 +631,10 @@ proof", the times updated with time):
 
 - **A description of ours** (`description` / `descriptionFr`), 2 or 3
   sentences by Haiku from IGDB's summary and the Steam store's short
-  description, never copied, no plot past the premise. Rewritten only when
-  those texts change (`descriptionKey`); an editor's text stays with
+  description, never copied, no plot past the premise. Out or upcoming: our
+  library's date, else IGDB's (v2: the old games without a date here were
+  called "upcoming"). Rewritten only when those texts change or the prompt's
+  version does (`descriptionKey`, `GAME_DESC_VERSION`); an editor's text stays with
   *Description locked*. Cost `scout-usage` purpose `game-desc`, under the
   translations' monthly cap.
 - **Time to beat** (`timeToBeat`, hours): IGDB's players' times (main story,

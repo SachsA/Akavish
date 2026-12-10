@@ -5,6 +5,7 @@ import {
   descKey,
   detailsDue,
   hours,
+  staleDescription,
   plainSteam,
   toAchievements,
   toTimeToBeat,
@@ -93,6 +94,13 @@ describe('game details', () => {
     expect(descKey(f)).toBe(descKey(descFacts({ ...base, igdbSummary: 'x'.repeat(2000) })))
     expect(descKey(f)).not.toBe(descKey(descFacts({ ...base, steamDescription: 'y' })))
     expect(descKey(null)).toBe('')
+    expect(descKey(f)).toMatch(/^v2:/)
+    expect(staleDescription({ description: 'x', descriptionKey: 'abc' })).toBe(true)
+    expect(staleDescription({ description: 'x', descriptionKey: descKey(f) })).toBe(false)
+    expect(
+      staleDescription({ description: 'x', descriptionKey: 'abc', descriptionLocked: true }),
+    ).toBe(false)
+    expect(staleDescription({ descriptionKey: 'abc' })).toBe(false)
     const long = 'A sentence about the game that is long enough to pass. '.repeat(2)
     expect(cleanGameDesc({ en: `${long}— really`, fr: long })?.en).toContain(', really')
     expect(cleanGameDesc({ en: 'short', fr: long })).toBeNull()

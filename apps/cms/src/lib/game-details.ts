@@ -39,7 +39,12 @@ export const DETAILS_PER_RUN = 60
 /** Fewer players than this behind a time to beat: not shown. */
 export const TTB_MIN_COUNT = 3
 export const GAME_DESC_PURPOSE = 'game-desc'
-export const GAME_DESC_VERSION = 'v1'
+/**
+ * Changing it writes every description again at the next run (v2, 12-10:
+ * games without a date in our library were called "upcoming", Portal 2
+ * included; IGDB's first release date now says whether it's out).
+ */
+export const GAME_DESC_VERSION = 'v2'
 
 // ─── When (pure, tested) ─────────────────────────────────────────────────────
 
@@ -164,11 +169,21 @@ export function descFacts(f: DescFacts): DescFacts | null {
 
 export const descKey = (f: DescFacts | null): string =>
   f
-    ? createHash('sha256')
+    ? `${GAME_DESC_VERSION}:${createHash('sha256')
         .update(JSON.stringify([GAME_DESC_VERSION, f]))
         .digest('hex')
-        .slice(0, 24)
+        .slice(0, 24)}`
     : ''
+
+/** A description written by an older prompt: looked at again now. Pure, tested. */
+export const staleDescription = (g: {
+  description?: string | null
+  descriptionKey?: string | null
+  descriptionLocked?: boolean | null
+}) =>
+  !!g.description &&
+  !g.descriptionLocked &&
+  !(g.descriptionKey ?? '').startsWith(`${GAME_DESC_VERSION}:`)
 
 export const GAME_DESC_SYSTEM = `You write the short description at the top of a game's page on Akavish, a video game news site, in English and in French.
 
@@ -382,9 +397,12 @@ export async function refreshGameDetails(
     overrideAccess: true,
   })) as unknown as GameRow
   const year = g.releaseDate ? new Date(g.releaseDate).getUTCFullYear() : null
-  const released = !!g.releaseDate && Date.parse(g.releaseDate) <= now.getTime()
-
   const igdb = await igdbGame(deps, g.name, year, g.igdbId).catch(() => null)
+  // Out: by our library's date, else IGDB's (many old games have none here).
+  const released = g.releaseDate
+    ? Date.parse(g.releaseDate) <= now.getTime()
+    : !!igdb?.first_release_date && igdb.first_release_date * 1000 <= now.getTime()
+
   const steamId = g.steamAppId ?? (await steamAppFor(deps, g.name).catch(() => null))
   const [ttb, steamDesc, achievements] = await Promise.all([
     igdb && released ? igdbTimeToBeat(deps, igdb.id).catch(() => null) : null,
@@ -541,7 +559,13 @@ export async function runGameDetails(
     pagination: false,
     limit: 0,
     depth: 0,
-    select: { detailsCheckedAt: true, releaseDate: true },
+    select: {
+      detailsCheckedAt: true,
+      releaseDate: true,
+      description: true,
+      descriptionKey: true,
+      descriptionLocked: true,
+    },
     overrideAccess: true,
   } as never)
   const due = (
@@ -549,9 +573,12 @@ export async function runGameDetails(
       id: number
       detailsCheckedAt?: string | null
       releaseDate?: string | null
+      description?: string | null
+      descriptionKey?: string | null
+      descriptionLocked?: boolean | null
     }>
   )
-    .filter((g) => detailsDue(g, now))
+    .filter((g) => detailsDue(g, now) || staleDescription(g))
     .sort((a, b) => (a.detailsCheckedAt ?? '').localeCompare(b.detailsCheckedAt ?? ''))
     .slice(0, opts.limit ?? DETAILS_PER_RUN)
   let written = 0
