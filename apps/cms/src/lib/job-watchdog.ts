@@ -38,7 +38,7 @@ export const SCHEDULED_TASKS = [
 /** How long a run may last while this server still holds it. */
 export const MAX_AGE_MS: Record<string, number> = {
   esportCompetitions: 2 * 3600_000,
-  // 25 games, ~6 requests each, IGDB at 4 a second.
+  // 60 games, ~3 s each.
   gameDetails: 30 * 60_000,
 }
 

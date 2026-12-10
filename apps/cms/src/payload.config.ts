@@ -199,7 +199,7 @@ export default buildConfig({
     { path: '/translate/backfill', method: 'post', handler: translateBackfillHandler },
     { path: '/hooks/backfill', method: 'post', handler: hooksBackfillHandler },
     // Game pages: what IGDB and Steam have, nothing saved (lib/game-details.ts).
-    { path: '/games/details-check', method: 'post', handler: gameDetailsCheckHandler },
+    { path: '/game-details/check', method: 'post', handler: gameDetailsCheckHandler },
     // Re-make the sizes of images uploaded before WebP (lib/media-webp.ts).
     { path: '/media-webp', method: 'post', handler: mediaWebpHandler },
     // One raw PandaScore match, to check the mapping (src/esport/sync.ts).

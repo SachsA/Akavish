@@ -34,8 +34,8 @@ import { costUsd } from '../scout/pricing'
 import { spentOnTexts, textBudgetUsd } from './translate'
 
 const DAY = 86_400_000
-/** Games looked at per run (IGDB allows 4 requests a second; a game takes ~6). */
-export const DETAILS_PER_RUN = 25
+/** Games looked at per run (IGDB allows 4 requests a second; a game takes ~3 s): ~3 minutes. */
+export const DETAILS_PER_RUN = 60
 /** Fewer players than this behind a time to beat: not shown. */
 export const TTB_MIN_COUNT = 3
 export const GAME_DESC_PURPOSE = 'game-desc'
@@ -578,7 +578,7 @@ export async function runGameDetails(
   return { looked: due.length, written, failed }
 }
 
-// ─── POST /api/games/details-check (editors) ─────────────────────────────────
+// ─── POST /api/game-details/check (editors) ─────────────────────────────────
 
 /**
  * The coverage check, nothing saved: for `limit` games from `offset` (released

@@ -648,13 +648,13 @@ proof", the times updated with time):
   Xbox (no official API there: their lists aren't read). Hidden ones veiled.
   The page carries the summary; the whole list loads on demand
   (`/api/game-achievements`, a day at the CDN).
-- **When**: the `gameDetails` task (every 10 minutes, queue `games`, 25 games a
+- **When**: the `gameDetails` task (every 10 minutes, queue `games`, 60 games a
   run, `detailsDue`): never looked at (a new page, the backfill), out since
   the last look, then weekly the first year after release, monthly after, every
   two weeks before release. IGDB and Steam ids are found by name and kept
   (`igdbId`, `steamAppId`, editable when it picked the wrong game). A look that
   changes nothing shown only moves `detailsCheckedAt` (no site refresh).
-- **Coverage check**: `POST /api/games/details-check { limit, offset }`
+- **Coverage check**: `POST /api/game-details/check { limit, offset }`
   (editors) says what IGDB and Steam have for the released games, saving
   nothing.
 - Credit on the page: "Sources: IGDB.com, Steam" (IGDB asks for a visible
