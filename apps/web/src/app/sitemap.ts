@@ -14,8 +14,10 @@ import {
 import { ESPORT_GAME_SLUGS, ESPORT_GAMES } from '@/lib/esport'
 import { CATEGORIES } from '@/lib/categories'
 import { LOCALES, localizePath } from '@/lib/i18n/config'
+import { CACHE, TAGS } from '@/lib/revalidate'
 
-export const revalidate = 300
+// An hour, its reads too (TAGS.sitemap): new articles go through the news sitemap.
+export const revalidate = 3600
 
 type Entry = MetadataRoute.Sitemap[number]
 
@@ -43,7 +45,9 @@ function bothLanguages(
 async function hasArticles(category: Article['category'], esportGame?: (typeof ESPORT_GAMES)[number]) {
   try {
     const gameIds = esportGame ? await fetchGameIdsBySlugs(ESPORT_GAME_SLUGS[esportGame]) : undefined
-    return (await fetchArticles({ category, limit: 1, gameIds })).total > 0
+    return (
+      await fetchArticles({ category, limit: 1, gameIds, cacheTags: [TAGS.sitemap], revalidate: CACHE.sitemap })
+    ).total > 0
   } catch {
     return true
   }

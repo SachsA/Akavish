@@ -35,7 +35,19 @@ const UNSEEN = new Set([
   // A stage's bracket: its own page has its own tag (sync.ts, esport-stage:<slug>).
   'structure',
   'structureAt',
+  // PandaScore's own "last changed": what changed is pinged by its own field.
+  'modifiedAt',
 ])
+
+/**
+ * A live match's score moving: its teams' and players' pages wait for the end
+ * (2026-12-10, Vercel ISR writes). They still change when it starts (live)
+ * and ends (the result, a later fix), or when it's moved or cancelled; the
+ * score while it runs is on the results and calendar pages. Pure, tested.
+ */
+export function liveTick(doc: Doc, previousDoc: Doc): boolean {
+  return !!previousDoc && previousDoc.status === 'running' && doc?.status === 'running'
+}
 
 const norm = (v: unknown): string => {
   if (Array.isArray(v))
@@ -242,6 +254,7 @@ export const esportRevalidate: CollectionAfterChangeHook = ({
     // A stage only matters to its edition's page when it appears or moves.
     if (prev && prev.slug === doc.slug && prev.serieId === doc.serieId) return doc
   } else if (prev && !visibleChange(doc as Doc, prev)) return doc
+  else if (collection.slug === 'esport-matches' && liveTick(doc as Doc, prev)) return doc
   void esportTagsFor(req.payload, collection.slug, doc as Doc, prev)
     .then((tags) => queueEsportTags(req.payload, tags))
     .catch((err) =>

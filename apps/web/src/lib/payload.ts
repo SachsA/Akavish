@@ -947,7 +947,7 @@ export async function fetchAllArticleSlugs(): Promise<SlugEntry[]> {
     sort: '-publishedAt',
   })
   const res = await cmsFetch(`${CMS_URL}/api/articles?${qs.toString()}`, {
-    next: { revalidate: CACHE.lists, tags: [TAGS.articles] },
+    next: { revalidate: CACHE.sitemap, tags: [TAGS.sitemap] },
   })
   if (!res.ok) throw new Error(`CMS responded ${res.status}`)
   const json = (await res.json()) as PayloadListResponse<{
@@ -996,8 +996,8 @@ export async function fetchAllEntitySlugs(
 ): Promise<(SlugEntry & { id: string })[]> {
   const qs = new URLSearchParams({ depth: '0', pagination: 'false', 'select[slug]': 'true', 'select[updatedAt]': 'true' })
   const res = await cmsFetch(`${CMS_URL}/api/${collection}?${qs.toString()}`, {
-    // The sitemap's list: new games come with the scout's articles.
-    next: { revalidate: CACHE.lists, tags: [TAGS.articles, TAGS.games] },
+    // The sitemap's list: an hour, never pinged (TAGS.sitemap).
+    next: { revalidate: CACHE.sitemap, tags: [TAGS.sitemap] },
   })
   if (!res.ok) throw new Error(`CMS responded ${res.status}`)
   const json = (await res.json()) as PayloadListResponse<{
@@ -1028,7 +1028,7 @@ export async function fetchUsedTaxonomyIds(): Promise<{
     'select[tags]': 'true',
   })
   const res = await cmsFetch(`${CMS_URL}/api/articles?${qs.toString()}`, {
-    next: { revalidate: CACHE.lists, tags: [TAGS.articles] },
+    next: { revalidate: CACHE.sitemap, tags: [TAGS.sitemap] },
   })
   if (!res.ok) throw new Error(`CMS responded ${res.status}`)
   const json = (await res.json()) as PayloadListResponse<{

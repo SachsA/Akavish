@@ -1,6 +1,12 @@
 import type { Payload } from 'payload'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { esportRevalidate, esportTagsFor, queueEsportTags, visibleChange } from './revalidate'
+import {
+  esportRevalidate,
+  esportTagsFor,
+  liveTick,
+  queueEsportTags,
+  visibleChange,
+} from './revalidate'
 
 type Row = Record<string, unknown>
 
@@ -182,6 +188,37 @@ describe('the pings', () => {
     await vi.advanceTimersByTimeAsync(10_000)
     expect(fetch).not.toHaveBeenCalled()
     esportRevalidate(args({ doc: { slug: 'zywoo', role: 'AWPer' } }))
+    await vi.advanceTimersByTimeAsync(10_000)
+    expect(fetch).toHaveBeenCalledTimes(1)
+  })
+
+  it("a live match: its teams' pages change when it starts and ends, not with each point", async () => {
+    const m = (status: string, score1: number) => ({ status, score1, score2: 0 })
+    expect(liveTick(m('running', 1), m('running', 0))).toBe(true)
+    expect(liveTick(m('running', 0), m('not_started', 0))).toBe(false)
+    expect(liveTick(m('finished', 2), m('running', 1))).toBe(false)
+    expect(liveTick(m('finished', 2), m('finished', 1))).toBe(false)
+    expect(liveTick(m('running', 0), undefined)).toBe(false)
+    expect(visibleChange({ modifiedAt: '2' }, { modifiedAt: '1' })).toBe(false)
+
+    vi.useFakeTimers()
+    vi.stubEnv('REVALIDATE_SECRET', 'x')
+    const fetch = vi.fn(async () => new Response('{}'))
+    vi.stubGlobal('fetch', fetch)
+    const team1 = { pandaId: 7 }
+    const save = (doc: Record<string, unknown>, previousDoc: Record<string, unknown>) =>
+      esportRevalidate({
+        doc: { team1, ...doc },
+        previousDoc: { team1, ...previousDoc },
+        operation: 'update',
+        context: {},
+        req: { payload },
+        collection: { slug: 'esport-matches' },
+      } as never)
+    save(m('running', 1), m('running', 0))
+    await vi.advanceTimersByTimeAsync(10_000)
+    expect(fetch).not.toHaveBeenCalled()
+    save(m('finished', 2), m('running', 1))
     await vi.advanceTimersByTimeAsync(10_000)
     expect(fetch).toHaveBeenCalledTimes(1)
   })

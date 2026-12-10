@@ -1003,7 +1003,9 @@ skips `updatedAt`, `lastAt`, `descriptionAt` / `Key`, `linkNames`,
 brackets): its own page; an edition also its competition and, on a new
 winner, both teams; a lineup its team, players and edition; a match
 `esport-team-matches:<PandaScore id>` of its two teams (their pages and
-their players'); a new stage its edition and competition. Tags gather for
+their players'), but not while it's live (`liveTick`: running to running, the
+score moving, 2026-12-10; it pings when it starts, ends, is fixed, moved or
+cancelled, and PandaScore's `modifiedAt` alone pings nothing); a new stage its edition and competition. Tags gather for
 10 s and go 100 a ping. An article adds the esport pages it names
 (`esportPageTags`). Writes with `context.skipRevalidate` (descriptions
 job, esport retag) don't ping: the page catches up within the day. Before,

@@ -139,6 +139,8 @@ updated **root** `pnpm-lock.yaml` (CI uses `--frozen-lockfile` and will fail oth
 - **SEO:** `/sitemap.xml` (every page, both languages) and `/news-sitemap.xml`
   (Google News: articles of the last 48 hours, `lib/news-sitemap.ts`), both in
   `robots.txt`; `NewsArticle` JSON-LD on articles, large image previews.
+  The sitemap (2.4 MB) holds an hour and its reads are never pinged
+  (`TAGS.sitemap`, 2026-12-10): never put it back on the `articles` tag.
   Search Console / Publisher Center setup: `DEPLOYMENT.md` §6.8.
 - **Games library:** `/games` filters every game by console, year, month,
   studio / publisher, genre, out / upcoming, letter (in the browser,

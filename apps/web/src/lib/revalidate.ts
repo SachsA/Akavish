@@ -28,6 +28,12 @@ export const TAGS = {
   author: (slug: string) => `author:${slug}`,
   company: (slug: string) => `company:${slug}`,
   platform: (slug: string) => `platform:${slug}`,
+  /**
+   * The sitemap's reads: never pinged, an hour (2026-12-10). It's 2.4 MB, and
+   * on the articles tag every publication rewrote it at the next robot's visit;
+   * new articles reach Google first through the news sitemap (5 min).
+   */
+  sitemap: 'sitemap',
   /** An article's "Read next" and previous / next cards: only an image change drops them. */
   extras: 'article-extras',
   /** Esport matches (PandaScore sync every 10 min, no ping: the 5 min timer). */
@@ -63,6 +69,8 @@ export const CACHE = {
    * change to them is pinged (`TAGS.esportPlayer`…). The timer only catches a lost ping.
    */
   entity: 86_400,
+  /** The sitemap (TAGS.sitemap). */
+  sitemap: 3600,
 } as const
 
 /** More tags than this in one ping: the CMS asks for a full refresh instead. */
