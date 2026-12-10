@@ -949,7 +949,11 @@ round-up). In English. Setup and variables: DEPLOYMENT.md §13.
 below on the site's dark background, Inter Black (`fonts/`, OFL). The cover is
 cut to its box around what matters, or shown whole over a blurred copy of
 itself when the site does the same (`wholeCover`: a logo PNG, a small, square,
-tall or wider than 2:1 picture; 2026-12-10). 1080×1350 for
+tall or wider than 2:1 picture; 2026-12-10), and across the box's width over a
+blurred copy when its shape is far from the box's (`coverFit`: a 16:9 photo in
+Instagram's 1080×860 or TikTok's 1080×1150 box lost a third of its width,
+on-image text included; Alex, 12-10). The share image (1200×630) still cuts a
+16:9 photo, barely. 1080×1350 for
 Instagram with the wordmark and "Link in bio"; 1080×1920 for TikTok **without**
 them (TikTok forbids adding brand names, logos or links to what is posted
 through its API). Served as a JPEG by `GET /api/social/card/:id/:variant/:sig.jpg`

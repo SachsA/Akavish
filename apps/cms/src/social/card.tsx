@@ -124,10 +124,30 @@ export function wholeCover(m: { width?: number; height?: number; format?: string
   return m.format === 'png' && Math.abs(ratio - 16 / 9) > 0.04
 }
 
-/** The cover in its box, as a JPEG: cut around what matters, or whole. */
+/**
+ * How a cover goes in its box: cut around what matters ("crop", when its shape
+ * is close to the box's), whole and padded over a blurred copy ("whole": a
+ * logo, a small or odd picture, the site's rule), or whole across the box's
+ * width over a blurred copy ("fit": a 16:9 photo in Instagram's 1080×860 or
+ * TikTok's 1080×1150 box lost a third of its width, names and on-image text
+ * with it; Alex, 12-10). Pure, tested.
+ */
+export function coverFit(
+  m: { width?: number; height?: number; format?: string },
+  width: number,
+  height: number,
+): 'crop' | 'whole' | 'fit' {
+  if (wholeCover(m)) return 'whole'
+  if (!m.width || !m.height) return 'crop'
+  const r = m.width / m.height / (width / height)
+  return r > 1.15 || r < 0.87 ? 'fit' : 'crop'
+}
+
+/** The cover in its box, as a JPEG (coverFit). */
 async function coverBox(buf: Buffer, width: number, height: number): Promise<Buffer> {
   const meta = await sharp(buf).metadata()
-  if (!wholeCover(meta))
+  const fit = coverFit(meta, width, height)
+  if (fit === 'crop')
     return sharp(buf)
       .resize(width, height, { fit: 'cover', position: 'attention' })
       .jpeg({ quality: 88 })
@@ -139,9 +159,12 @@ async function coverBox(buf: Buffer, width: number, height: number): Promise<Buf
     .modulate({ brightness: 0.5 })
     .resize(width, height)
     .toBuffer()
-  const pad = Math.round(Math.min(width, height) * 0.04)
+  const pad = fit === 'whole' ? Math.round(Math.min(width, height) * 0.04) : 0
   const front = await sharp(buf)
-    .resize(width - 2 * pad, height - 2 * pad, { fit: 'inside', withoutEnlargement: true })
+    .resize(width - 2 * pad, height - 2 * pad, {
+      fit: 'inside',
+      withoutEnlargement: fit === 'whole',
+    })
     .png()
     .toBuffer()
   return sharp(back)

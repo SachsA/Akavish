@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { eyebrow, titleSize, wholeCover } from './card'
+import { coverFit, eyebrow, titleSize, wholeCover } from './card'
 import { socialConfig } from './config'
 import { oauthHeader, pageAccess, resetPageCache } from './networks'
 import {
@@ -394,5 +394,17 @@ describe('Facebook Page from the system user token', () => {
     expect(wholeCover({ width: 1200, height: 1200, format: 'jpeg' })).toBe(true)
     expect(wholeCover({ width: 1600, height: 831, format: 'png' })).toBe(true)
     expect(wholeCover({})).toBe(false)
+  })
+  it('a cover in its box: cut only when its shape is close to the box', () => {
+    const photo = { width: 1920, height: 1080, format: 'jpeg' }
+    // Instagram (1080×860) and TikTok (1080×1150): a 16:9 photo is shown whole.
+    expect(coverFit(photo, 1080, 860)).toBe('fit')
+    expect(coverFit(photo, 1080, 1150)).toBe('fit')
+    expect(coverFit({ width: 2160, height: 1440, format: 'jpeg' }, 1080, 860)).toBe('fit')
+    // The share image (1200×630): close enough, cut.
+    expect(coverFit(photo, 1200, 630)).toBe('crop')
+    expect(coverFit({ width: 1350, height: 1080, format: 'jpeg' }, 1080, 860)).toBe('crop')
+    // A logo: whole and padded, whatever the box.
+    expect(coverFit({ width: 1600, height: 831, format: 'png' }, 1200, 630)).toBe('whole')
   })
 })
