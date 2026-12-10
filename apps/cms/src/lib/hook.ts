@@ -43,6 +43,12 @@ export const HOOK_MAX = 90
  * lines, for the narrower ones (~30 characters a line at 1024 px).
  */
 export const HOOK_FIT = 64
+/**
+ * Kept when two answers in a row run longer than HOOK_FIT: three lines on
+ * any card from 1024 px (Haiku often lands at 65-75; refusing those left a
+ * third of the articles without a hook on 12-10). Longer than this, redone.
+ */
+export const HOOK_FIT_MAX = 80
 
 /**
  * The rule, the same for the scout's drafts and the job. English: the French
@@ -225,6 +231,10 @@ export async function writeHook(
 
   const base = hookPrompt(redo ? { ...doc, hook: null } : doc)
   const fits = (s: string | null): s is string => !!s && s.length <= HOOK_FIT
+  const shorter = (a: string | null, b: string | null) =>
+    !b || b.length > HOOK_FIT_MAX ? a : !a || b.length < a.length ? b : a
+  let enLong: string | null = null
+  let frLong: string | null = null
   let en: string | null = null
   let fr: string | null = null
   let tooLong: string | undefined
@@ -257,9 +267,14 @@ export async function writeHook(
     const f = cleanHook(result.input?.hook_fr)
     en = need === 'french' || fits(e) ? e : en
     fr = fits(f) ? f : fr
+    enLong = shorter(enLong, e)
+    frLong = shorter(frLong, f)
     if (en && fr) break
     tooLong = `Too long for the card: English ${e?.length ?? '?'} characters, French ${f?.length ?? '?'}. Write both again, English under 58 characters, French under 62.`
   }
+  // Still long after asking again: the shorter answer, if it fits three lines.
+  en = en ?? enLong
+  fr = fr ?? frLong
   if (!en || (need === 'french' && !fr)) {
     payload.logger.warn({ msg: '[hook] refused', article: articleId, en, fr })
     return 'refused'
@@ -288,7 +303,9 @@ export async function writeHook(
 export function needsRedo(a: Pick<HookArticle, 'status' | 'spoiler' | 'hook' | 'fr'>): boolean {
   if (a.status !== 'published' || !a.hook?.trim()) return false
   return (
-    !!a.spoiler || a.hook.trim().length > HOOK_FIT || (a.fr?.hook?.trim().length ?? 0) > HOOK_FIT
+    !!a.spoiler ||
+    a.hook.trim().length > HOOK_FIT_MAX ||
+    (a.fr?.hook?.trim().length ?? 0) > HOOK_FIT_MAX
   )
 }
 

@@ -264,6 +264,14 @@ describe('hook lines', () => {
     ])
   })
 
+  it('still long when asked again: the shorter one, if it fits three lines', async () => {
+    const id = await publish({ title: `${RUN} Studio S layoffs` })
+    hookQueue.push({ hook_en: 'a'.repeat(75), hook_fr: 'b'.repeat(95) })
+    hookQueue.push({ hook_en: 'c'.repeat(70), hook_fr: 'd'.repeat(78) })
+    expect(await writeHook(payload, id, { fetchImpl: fakeClaude, apiKey: 'test' })).toBe('written')
+    expect((await get(id)).hook).toBe('c'.repeat(70))
+  })
+
   it('bait is refused: no hook', async () => {
     const id = await publish({ title: `${RUN} Studio W layoffs` })
     hookAnswer = { hook_en: "You won't believe which game got cancelled!", hook_fr: 'Incroyable !' }

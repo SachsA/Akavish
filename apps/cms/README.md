@@ -633,8 +633,9 @@ cliquer"): it points at what the article holds (the detail, the number, the
 reason, the open question), adds to the headline, 35 to 60 characters asked,
 64 at most kept (`HOOK_FIT`: two lines of a desktop card, 266 px, ~39
 characters a line; the first ones, 100 to 115, then 72, were cut with "…"; a
-longer answer is asked again once, shorter; the cards give a hook three lines
-for the narrower ones, ~30 characters a line at 1024 px), no
+longer answer is asked again once, shorter, and if both run long the shorter
+one is kept up to 80, `HOOK_FIT_MAX`; the cards give a hook three lines for
+the narrower ones, ~30 characters a line at 1024 px), no
 exclamation mark, no hype words, no "you won't believe", no teaser that hides
 the subject; a rumour stays hedged. An esport result (spoiler) never gets
 one: its card keeps the excerpt, a hook would hint at the score (the first
@@ -660,7 +661,7 @@ and the job.
   limit too), with "!", an emoji or bait words: no hook then (the card shows
   the excerpt).
 - `POST /api/hooks/backfill { redo: true }` writes again the hooks over
-  `HOOK_FIT` (English or French) and takes away any on an esport result
+  `HOOK_FIT_MAX` (English or French) and takes away any on an esport result
   (`needsRedo`): the first ones of 12-10.
 - Cost: `scout-usage` purpose `hook`, under the translations' monthly cap
   (`TRANSLATE_MONTHLY_BUDGET_USD`). ~0.002 $ an article with Haiku.

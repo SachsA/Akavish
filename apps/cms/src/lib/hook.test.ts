@@ -50,6 +50,7 @@ describe('hook lines', () => {
   it('redone: too long for the cards, or on an esport result', () => {
     const pub = { status: 'published' }
     expect(needsRedo({ ...pub, hook: 'x'.repeat(81) })).toBe(true)
+    expect(needsRedo({ ...pub, hook: 'x'.repeat(75) })).toBe(false)
     expect(needsRedo({ ...pub, hook: 'Short.', fr: { title: 'T', hook: 'x'.repeat(91) } })).toBe(
       true,
     )
