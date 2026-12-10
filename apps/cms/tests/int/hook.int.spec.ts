@@ -215,6 +215,37 @@ describe('hook lines', () => {
     expect(await writeHook(payload, id, { fetchImpl: fakeClaude, apiKey: 'test' })).toBe('spoiler')
   })
 
+  it('redo: a hook too long is written again, French included; one on a result is taken away', async () => {
+    const id = await publish({ title: `${RUN} Studio U layoffs`, hook: 'x'.repeat(85) })
+    await translateArticle(payload, id, { fetchImpl: fakeClaude, apiKey: 'test' })
+    hookAnswer = { hook_en: 'Two games survive the cuts.', hook_fr: 'Deux jeux survivent.' }
+    expect(
+      await writeHook(payload, id, { fetchImpl: fakeClaude, apiKey: 'test', redo: true }),
+    ).toBe('written')
+    let doc = await get(id)
+    expect([doc.hook, doc.fr?.hook]).toEqual([
+      'Two games survive the cuts.',
+      'Deux jeux survivent.',
+    ])
+    expect(doc.fr?.sourceHash).toBe(sourceHash(doc))
+    // The redo prompt doesn't carry the old hook (it would be kept word for word).
+    expect(JSON.parse(prompts.at(-1)!).hook).toBeUndefined()
+
+    const res = await publish({
+      title: `${RUN} Results 2`,
+      category: 'esport',
+      spoiler: true,
+      hook: 'A 3-0 night.',
+    })
+    await translateArticle(payload, res, { fetchImpl: fakeClaude, apiKey: 'test' })
+    expect(
+      await writeHook(payload, res, { fetchImpl: fakeClaude, apiKey: 'test', redo: true }),
+    ).toBe('cleared')
+    doc = await get(res)
+    expect([doc.hook ?? null, doc.fr?.hook ?? null]).toEqual([null, null])
+    expect(doc.fr?.sourceHash).toBe(sourceHash(doc))
+  })
+
   it('bait is refused: no hook', async () => {
     const id = await publish({ title: `${RUN} Studio W layoffs` })
     hookAnswer = { hook_en: "You won't believe which game got cancelled!", hook_fr: 'Incroyable !' }

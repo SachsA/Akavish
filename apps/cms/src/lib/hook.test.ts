@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { articleText, cleanHook, hookNeed, hookPrompt } from './hook'
+import { articleText, cleanHook, hookNeed, hookPrompt, needsRedo } from './hook'
 import { sourceHash } from './translate'
 
 const doc = (t: string) => ({
@@ -28,7 +28,8 @@ describe('hook lines', () => {
     expect(cleanHook('Huge news !')).toBeNull()
     expect(cleanHook('A new map 🔥')).toBeNull()
     expect(cleanHook('Here’s why it matters')).toBeNull()
-    expect(cleanHook('x'.repeat(121))).toBeNull()
+    expect(cleanHook('x'.repeat(91))).toBeNull()
+    expect(cleanHook('x'.repeat(90))).toBe('x'.repeat(90))
     expect(cleanHook('')).toBeNull()
     expect(cleanHook(undefined)).toBeNull()
     // Acronyms are fine.
@@ -45,6 +46,17 @@ describe('hook lines', () => {
     expect(hookNeed({ ...pub, hook: 'H', fr: { title: 'T' } })).toBe('french')
     expect(hookNeed({ ...pub, hook: 'H', fr: { title: 'T', status: 'pending' } })).toBe('has-one')
     expect(hookNeed({ ...pub, hook: 'H', fr: { title: 'T', hook: 'HF' } })).toBe('has-one')
+  })
+  it('redone: too long for the cards, or on an esport result', () => {
+    const pub = { status: 'published' }
+    expect(needsRedo({ ...pub, hook: 'x'.repeat(81) })).toBe(true)
+    expect(needsRedo({ ...pub, hook: 'Short.', fr: { title: 'T', hook: 'x'.repeat(91) } })).toBe(
+      true,
+    )
+    expect(needsRedo({ ...pub, hook: 'Short.', spoiler: true })).toBe(true)
+    expect(needsRedo({ ...pub, hook: 'Short.', fr: { title: 'T', hook: 'Court.' } })).toBe(false)
+    expect(needsRedo({ ...pub })).toBe(false)
+    expect(needsRedo({ status: 'draft', hook: 'x'.repeat(100) })).toBe(false)
   })
   it('the prompt: the article as text, its hook when it has one', () => {
     expect(articleText(doc('Studio X lays off 40 people.'))).toBe(

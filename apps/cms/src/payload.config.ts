@@ -291,10 +291,13 @@ export default buildConfig({
         // queued when it's published without one and by the backfill.
         slug: 'hookArticle',
         retries: 1,
-        inputSchema: [{ name: 'articleId', type: 'number', required: true }],
+        inputSchema: [
+          { name: 'articleId', type: 'number', required: true },
+          { name: 'redo', type: 'checkbox' },
+        ],
         handler: async ({ input, req }) => {
-          const id = (input as { articleId: number }).articleId
-          const result = await writeHook(req.payload, id)
+          const { articleId: id, redo } = input as { articleId: number; redo?: boolean }
+          const result = await writeHook(req.payload, id, { redo: redo === true })
           return { output: { result } }
         },
       },

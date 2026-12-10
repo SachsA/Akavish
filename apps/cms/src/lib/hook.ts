@@ -30,14 +30,19 @@ import {
   toMarkup,
 } from './translate'
 
-/** The longest hook kept (the cards show two lines). */
-export const HOOK_MAX = 120
+/**
+ * The longest hook kept. The cards show two lines, ~75 characters on a narrow
+ * one: the first hooks (100 to 115) were cut with "…" (Alex, 12-10).
+ */
+export const HOOK_MAX = 90
+/** Longer than this, a hook written before 12-10's limit is redone (backfill `redo`). */
+export const HOOK_FIT = 80
 
 /**
  * The rule, the same for the scout's drafts and the job. English: the French
  * one is a translation of it.
  */
-export const HOOK_RULE = `Hook: one short line shown under the headline on the site's cards, in place of the summary. It makes a reader want to open the article by pointing at what they will find in it: the key detail, the number, the reason, the open question, what it changes for players. It adds to the headline, never repeats it, and leads with what the article tells, not with what is still unknown. One sentence, 60 to 100 characters (a plain statement, or a real question the article answers). Only facts from the article; never promise what it doesn't deliver. Honest, never clickbait: no exclamation mark, no all caps, no emoji, no hype words ("shocking", "huge", "insane", "this changes everything"), no "you won't believe", no "here's why" teasers that hide the subject, no talking to the reader ("you need to see this"). A leak or a rumour stays hedged ("reportedly", "if true"). For an esport result, a final or a qualification, never give away a winner, a score or who goes through.`
+export const HOOK_RULE = `Hook: one short line shown under the headline on the site's cards, in place of the summary. It makes a reader want to open the article by pointing at what they will find in it: the key detail, the number, the reason, the open question, what it changes for players. It adds to the headline, never repeats it, and leads with what the article tells, not with what is still unknown. One short sentence, 35 to 70 characters: it must fit on two lines of a narrow card (a plain statement, or a real question the article answers). Only facts from the article; never promise what it doesn't deliver. Honest, never clickbait: no exclamation mark, no all caps, no emoji, no hype words ("shocking", "huge", "insane", "this changes everything"), no "you won't believe", no "here's why" teasers that hide the subject, no talking to the reader ("you need to see this"). A leak or a rumour stays hedged ("reportedly", "if true"). For an esport result, a final or a qualification, never give away a winner, a score or who goes through.`
 
 export const HOOK_SYSTEM = `You write the hook lines of Akavish, a video game and esports news site, in English and in French.
 
@@ -49,7 +54,7 @@ Examples of the tone (not facts to reuse):
 
 When the input already has a hook, return it word for word as hook_en and write its French version as hook_fr.
 
-The French hook says the same thing in natural French, as a French games journalist would (French typography: « guillemets », a space before : ; ? and %), not word for word, same rules, under 110 characters. Answer with the tool.`
+The French hook says the same thing in natural French, as a French games journalist would (French typography: « guillemets », a space before : ; ? and %), not word for word, same rules, under 80 characters. Answer with the tool.`
 
 export const HOOK_TOOL = {
   name: 'hook_lines',
@@ -154,8 +159,18 @@ export function hookNeed(a: Pick<HookArticle, 'status' | 'spoiler' | 'hook' | 'f
 export async function writeHook(
   payload: Payload,
   articleId: number | string,
-  { fetchImpl, apiKey }: { fetchImpl?: FetchLike; apiKey?: string } = {},
+  {
+    fetchImpl,
+    apiKey,
+    redo = false,
+  }: {
+    fetchImpl?: FetchLike
+    apiKey?: string
+    /** Write it again, French included (a hook from before the length limit); none on an esport result. */
+    redo?: boolean
+  } = {},
 ): Promise<
+  | 'cleared'
   | 'written'
   | 'french-added'
   | 'has-one'
@@ -173,7 +188,31 @@ export async function writeHook(
     depth: 0,
     overrideAccess: true,
   })) as unknown as HookArticle
-  const need = hookNeed(doc)
+  const before = doc.fr ?? null
+  if (redo && doc.status === 'published' && doc.spoiler) {
+    // An esport result given one before 12-10's rule: taken away.
+    const upToDate = before?.sourceHash === sourceHash(doc) && before?.status !== 'pending'
+    await payload.update({
+      collection: 'articles',
+      id: articleId,
+      data: {
+        hook: null,
+        ...(before?.title
+          ? {
+              fr: {
+                ...before,
+                hook: null,
+                ...(upToDate ? { sourceHash: sourceHash({ ...doc, hook: null }) } : {}),
+              },
+            }
+          : {}),
+      } as never,
+      overrideAccess: true,
+      context: { translating: true },
+    })
+    return 'cleared'
+  }
+  const need = redo && doc.status === 'published' ? 'both' : hookNeed(doc)
   if (need !== 'both' && need !== 'french') return need
   if (!key) return 'no-key'
   if ((await spentOnTexts(payload)) >= textBudgetUsd()) return 'over-budget'
@@ -182,7 +221,7 @@ export async function writeHook(
     apiKey: key,
     model: config.triageModel,
     system: HOOK_SYSTEM,
-    prompt: hookPrompt(doc),
+    prompt: hookPrompt(redo ? { ...doc, hook: null } : doc),
     tool: HOOK_TOOL as unknown as Parameters<typeof callTool>[0]['tool'],
     maxTokens: 400,
     // The backfill comes in a run.
@@ -207,9 +246,8 @@ export async function writeHook(
     payload.logger.warn({ msg: '[hook] refused', article: articleId, got: result.input })
     return 'refused'
   }
-  const before = doc.fr ?? null
   const data: Record<string, unknown> = need === 'both' ? { hook: en } : {}
-  if (before?.title && fr && !before.hook?.trim()) {
+  if (before?.title && fr && (redo || !before.hook?.trim())) {
     const upToDate = before.sourceHash === sourceHash(doc) && before.status !== 'pending'
     data.fr = {
       ...before,
@@ -228,15 +266,29 @@ export async function writeHook(
   return need === 'both' ? 'written' : 'french-added'
 }
 
+/** Whether a hook written before 12-10's length limit needs redoing (or taking away). Pure, tested. */
+export function needsRedo(a: Pick<HookArticle, 'status' | 'spoiler' | 'hook' | 'fr'>): boolean {
+  if (a.status !== 'published' || !a.hook?.trim()) return false
+  return (
+    !!a.spoiler ||
+    a.hook.trim().length > HOOK_FIT ||
+    (a.fr?.hook?.trim().length ?? 0) > HOOK_FIT + 10
+  )
+}
+
 /** Queue the hook job of one article (the "hooks" queue, ten a minute). */
 export async function queueHook(
   payload: Payload,
   articleId: number,
-  opts: { req?: Parameters<Payload['jobs']['queue']>[0]['req']; delayMs?: number } = {},
+  opts: {
+    req?: Parameters<Payload['jobs']['queue']>[0]['req']
+    delayMs?: number
+    redo?: boolean
+  } = {},
 ) {
   await payload.jobs.queue({
     task: 'hookArticle' as never,
-    input: { articleId } as never,
+    input: { articleId, ...(opts.redo ? { redo: true } : {}) } as never,
     queue: 'hooks',
     ...(opts.delayMs ? { waitUntil: new Date(Date.now() + opts.delayMs) } : {}),
     ...(opts.req ? { req: opts.req } : {}),
@@ -244,15 +296,18 @@ export async function queueHook(
 }
 
 /**
- * POST /api/hooks/backfill { limit? } (editors): a hook job for every
+ * POST /api/hooks/backfill { limit?, redo? } (editors): a hook job for every
  * published article that needs one (hookNeed), the newest first (`limit`: a
- * first look at a few). Returns how many were queued.
+ * first look at a few). `redo`: instead, the hooks written before 12-10's
+ * length limit (too long for the cards) and any on an esport result. Returns
+ * how many were queued.
  */
 export const hooksBackfillHandler: PayloadHandler = async (req) => {
   if (!isEditorUser(req.user)) return Response.json({ error: 'editors only' }, { status: 403 })
-  const body = ((await req.json?.().catch(() => ({}))) ?? {}) as { limit?: unknown }
+  const body = ((await req.json?.().catch(() => ({}))) ?? {}) as { limit?: unknown; redo?: unknown }
   const limit =
     Number.isInteger(body.limit) && (body.limit as number) > 0 ? (body.limit as number) : Infinity
+  const redo = body.redo === true
   const { docs } = await req.payload.find({
     collection: 'articles',
     where: { status: { equals: 'published' } },
@@ -269,9 +324,9 @@ export const hooksBackfillHandler: PayloadHandler = async (req) => {
     overrideAccess: true,
   } as never)
   const ids = (docs as unknown as Array<HookArticle>)
-    .filter((d) => ['both', 'french'].includes(hookNeed(d)))
+    .filter((d) => (redo ? needsRedo(d) : ['both', 'french'].includes(hookNeed(d))))
     .slice(0, limit)
     .map((d) => Number(d.id))
-  for (const id of ids) await queueHook(req.payload, id)
-  return Response.json({ queued: ids.length })
+  for (const id of ids) await queueHook(req.payload, id, { redo })
+  return Response.json({ queued: ids.length, redo })
 }

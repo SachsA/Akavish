@@ -630,7 +630,8 @@ Under a card's title (home, sections, game, tag and company pages), a short
 line that makes you want to open the article, in place of the excerpt cut
 with "…". **Honest, never clickbait** (Alex: "pas de putaclic, mais inviter à
 cliquer"): it points at what the article holds (the detail, the number, the
-reason, the open question), adds to the headline, under 100 characters, no
+reason, the open question), adds to the headline, 35 to 70 characters (two
+lines of a narrow card: the first ones, 100 to 115, were cut with "…"), no
 exclamation mark, no hype words, no "you won't believe", no teaser that hides
 the subject; a rumour stays hedged. An esport result (spoiler) never gets
 one: its card keeps the excerpt, a hook would hint at the score (the first
@@ -652,8 +653,12 @@ and the job.
 - The fingerprint of the English (`sourceHash`) counts the hook only when
   there is one, so the old articles aren't all translated again, and the job
   moves `fr.sourceHash` along when it writes the French hook itself.
-- `cleanHook` refuses a line over 120 characters, with "!", an emoji or bait
-  words: no hook then (the card shows the excerpt).
+- `cleanHook` refuses a line over 90 characters (`HOOK_MAX`, the admin field's
+  limit too), with "!", an emoji or bait words: no hook then (the card shows
+  the excerpt).
+- `POST /api/hooks/backfill { redo: true }` writes again the hooks over 80
+  characters (`HOOK_FIT`, French over 90) and takes away any on an esport
+  result (`needsRedo`): the first ones of 12-10.
 - Cost: `scout-usage` purpose `hook`, under the translations' monthly cap
   (`TRANSLATE_MONTHLY_BUDGET_USD`). ~0.002 $ an article with Haiku.
 - Tests: `src/lib/hook.test.ts`, `tests/int/hook.int.spec.ts`.
