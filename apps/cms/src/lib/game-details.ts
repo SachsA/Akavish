@@ -148,6 +148,35 @@ export function toAchievements(
     })
 }
 
+/**
+ * The release date from IGDB for a game out with no date in our library (old
+ * games: "Date de sortie pas encore annoncée" on Portal 2, 12-10): its
+ * undated rows get IGDB's first release day, or one row (no consoles) when it
+ * has none. Null when we have a date already, or IGDB's isn't past. Pure, tested.
+ */
+export function releasesFromIgdb(
+  rows: Array<Record<string, unknown>> | null | undefined,
+  firstRelease: number | undefined,
+  now: Date,
+): Array<Record<string, unknown>> | null {
+  if (!firstRelease || firstRelease * 1000 > now.getTime()) return null
+  const list = rows ?? []
+  if (list.some((r) => r.date && r.precision !== 'tba')) return null
+  const date = new Date(firstRelease * 1000)
+  date.setUTCHours(0, 0, 0, 0)
+  const day = { precision: 'day', date: date.toISOString() }
+  if (!list.length) return [{ platforms: [], ...day }]
+  const id = (v: unknown) => (v && typeof v === 'object' ? (v as { id?: unknown }).id : v)
+  return list.map((r) => ({
+    ...(r.id ? { id: r.id } : {}),
+    platforms: Array.isArray(r.platforms) ? r.platforms.map(id) : [],
+    ...day,
+  }))
+}
+
+/** Games looked at before this, without a date: looked at again once for IGDB's date. */
+export const DATE_FILL_FROM = '2026-12-10T18:00:00.000Z'
+
 // ─── The description (Haiku) ─────────────────────────────────────────────────
 
 export interface DescFacts {
@@ -357,6 +386,7 @@ interface GameRow {
   publishers?: Array<{ name?: string } | number> | null
   igdbId?: number | null
   steamAppId?: number | null
+  releases?: Array<Record<string, unknown>> | null
   description?: string | null
   descriptionFr?: string | null
   descriptionLocked?: boolean | null
@@ -449,6 +479,9 @@ export async function refreshGameDetails(
     }
   }
   if (igdb && igdb.id !== g.igdbId) data.igdbId = igdb.id
+  // No date here: IGDB's first release, when it's past.
+  const dated = g.releaseDate ? null : releasesFromIgdb(g.releases, igdb?.first_release_date, now)
+  if (dated) data.releases = dated
   if (steamId && steamId !== g.steamAppId) data.steamAppId = steamId
   // Time to beat: kept when IGDB has none now (a hiccup), replaced when it has.
   if (ttb) {
@@ -462,7 +495,7 @@ export async function refreshGameDetails(
       data.timeToBeat = ttb
   }
   const shown = Object.keys(data).some((k) =>
-    ['description', 'descriptionFr', 'timeToBeat'].includes(k),
+    ['description', 'descriptionFr', 'timeToBeat', 'releases'].includes(k),
   )
   await payload.update({
     collection: 'games',
@@ -578,7 +611,12 @@ export async function runGameDetails(
       descriptionLocked?: boolean | null
     }>
   )
-    .filter((g) => detailsDue(g, now) || staleDescription(g))
+    .filter(
+      (g) =>
+        detailsDue(g, now) ||
+        staleDescription(g) ||
+        (!g.releaseDate && !!g.detailsCheckedAt && g.detailsCheckedAt < DATE_FILL_FROM),
+    )
     .sort((a, b) => (a.detailsCheckedAt ?? '').localeCompare(b.detailsCheckedAt ?? ''))
     .slice(0, opts.limit ?? DETAILS_PER_RUN)
   let written = 0

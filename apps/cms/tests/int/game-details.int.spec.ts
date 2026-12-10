@@ -189,6 +189,19 @@ describe('game details', () => {
     expect((await game(id)).description).toBe('My own text.')
   })
 
+  it("a game out with no date here gets IGDB's", async () => {
+    const g = await payload.create({
+      collection: 'games',
+      data: { name: NAME } as never,
+      overrideAccess: true,
+    })
+    created.push({ collection: 'games', id: Number(g.id) })
+    await refreshGameDetails(payload, Number(g.id), { fetch: fake, apiKey: 'test' })
+    const doc = await game(Number(g.id))
+    expect(String(doc.releaseDate)).toMatch(/^2023-11-14/)
+    expect((doc.releases as Array<{ precision: string }>)[0].precision).toBe('day')
+  })
+
   it('the task: due games only', async () => {
     const now = new Date()
     const first = await runGameDetails(payload, { fetch: fake, now, limit: 1000 })

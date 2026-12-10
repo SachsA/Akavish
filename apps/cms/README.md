@@ -656,6 +656,12 @@ proof", the times updated with time):
   two weeks before release. IGDB and Steam ids are found by name and kept
   (`igdbId`, `steamAppId`, editable when it picked the wrong game). A look that
   changes nothing shown only moves `detailsCheckedAt` (no site refresh).
+- **Release date of an old game**: out with no date in our library ("Date de
+  sortie pas encore annoncée" on Portal 2), its undated rows get IGDB's first
+  release day, or one row without consoles (`releasesFromIgdb`); never when
+  we have a date, never a date to come. The games looked at before that
+  (`DATE_FILL_FROM`) were looked at again once. A wrong IGDB match (a remake
+  named like the original) gives a wrong date: fix `igdbId` and the releases.
 - **Coverage check**: `POST /api/game-details/check { limit, offset }`
   (editors) says what IGDB and Steam have for the released games, saving
   nothing.

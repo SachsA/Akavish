@@ -7,6 +7,7 @@ import {
   hours,
   staleDescription,
   plainSteam,
+  releasesFromIgdb,
   toAchievements,
   toTimeToBeat,
 } from './game-details'
@@ -105,5 +106,20 @@ describe('game details', () => {
     expect(cleanGameDesc({ en: `${long}— really`, fr: long })?.en).toContain(', really')
     expect(cleanGameDesc({ en: 'short', fr: long })).toBeNull()
     expect(cleanGameDesc(null)).toBeNull()
+  })
+  it("an old game's date from IGDB, only when we have none", () => {
+    const first = Date.parse('2011-04-19T00:00:00Z') / 1000
+    expect(releasesFromIgdb([], first, now)).toEqual([
+      { platforms: [], precision: 'day', date: '2011-04-19T00:00:00.000Z' },
+    ])
+    expect(releasesFromIgdb(null, first, now)).toHaveLength(1)
+    // Undated rows (consoles known) get the day, their consoles kept.
+    expect(
+      releasesFromIgdb([{ id: 'r1', precision: 'tba', platforms: [{ id: 3 }, 5] }], first, now),
+    ).toEqual([{ id: 'r1', platforms: [3, 5], precision: 'day', date: '2011-04-19T00:00:00.000Z' }])
+    // A date here already, none from IGDB, or IGDB's still to come: nothing.
+    expect(releasesFromIgdb([{ precision: 'year', date: '2011-01-01' }], first, now)).toBeNull()
+    expect(releasesFromIgdb([], undefined, now)).toBeNull()
+    expect(releasesFromIgdb([], Date.parse('2027-03-01') / 1000, now)).toBeNull()
   })
 })
