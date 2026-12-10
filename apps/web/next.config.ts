@@ -44,6 +44,9 @@ const nextConfig: NextConfig = {
       { source: '/fr/mentions-legales', destination: '/fr/legal', permanent: true },
       // The "Roster Moves" tag was merged into Transfers (Mercato) on 2026-11-24.
       { source: '/tag/roster-moves', destination: '/tag/transfers', permanent: true },
+      // A game page renamed (2026-12-10): it was about the remake but matched the 2003 game.
+      { source: '/game/star-wars-knights-of-the-old-republic', destination: '/game/star-wars-knights-of-the-old-republic-remake', permanent: true },
+      { source: '/fr/game/star-wars-knights-of-the-old-republic', destination: '/fr/game/star-wars-knights-of-the-old-republic-remake', permanent: true },
       { source: '/fr/tag/roster-moves', destination: '/fr/tag/transfers', permanent: true },
       // The Tournaments tab became part of Competitions on 2026-11-27; the
       // stage pages (/esport/tournaments/<slug>, brackets) stay where they were.
