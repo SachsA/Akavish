@@ -310,7 +310,12 @@ updated **root** `pnpm-lock.yaml` (CI uses `--frozen-lockfile` and will fail oth
   game's official trailer, found on YouTube only on the show's, the platform
   holders' and the game's companies' channels (CMS `src/scout/youtube.ts`,
   `trailers.ts`, `YOUTUBE_API_KEY`; a Company's and an Event's
-  `youtubeChannelId`). Never take a video from any other channel.
+  `youtubeChannelId`). Never take a video from any other channel. Each
+  trailer sits at the end of its game's line (" ▶ Trailer"), the game in bold
+  linking its page (`highlightGames`); a live recap opens with "The biggest
+  announcements" shown as cards with the games' images
+  (`recap-highlights.ts`, web `lib/recap.ts` + `LexicalContent`), the rest by
+  importance. Rewrite a live's recap: `POST /api/scout/live-recap { event }`.
 - **Social networks** (2026-12-08): every article is posted once on
   Discord, Facebook, Instagram (and TikTok, X), 2 to 3 minutes after its
   first publication (CMS `src/social/`, job `socialPost`, `social-posts`,

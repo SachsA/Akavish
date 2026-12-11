@@ -7,6 +7,7 @@ import type { Article, PaginatedResponse } from '@akavish/types'
 import type { RawAchievement } from './achievements'
 import {
   mapArticle as mapPayloadArticle,
+  mediaFit,
   mediaUrl as sharedMediaUrl,
   type MediaSize,
   type PayloadArticle,
@@ -874,6 +875,38 @@ export async function fetchAuthorBySlug(slug: string): Promise<AuthorEntity | nu
     avatar: mediaUrl(doc.avatar, 'square'),
     bio: doc.bio ? pick(getLocale(), doc.bio, doc.bioFr) : doc.bio,
     twitter: doc.twitter,
+  }
+}
+
+/** An image of a recap's biggest announcements (lib/recap.ts), as its card shows it. */
+export interface HighlightImage {
+  url: string
+  alt: string
+  fit?: 'contain'
+}
+
+/** The images of a recap's biggest announcements, by media id. Never throws: no image, no picture. */
+export async function fetchHighlightImages(ids: number[]): Promise<Record<number, HighlightImage>> {
+  if (!ids.length) return {}
+  try {
+    const qs = new URLSearchParams({
+      'where[id][in]': ids.join(','),
+      depth: '0',
+      limit: String(ids.length),
+    })
+    const res = await cmsFetch(`${CMS_URL}/api/media?${qs.toString()}`, {
+      next: { revalidate: CACHE.details, tags: [TAGS.games] },
+    })
+    if (!res.ok) return {}
+    const json = (await res.json()) as PayloadListResponse<Exclude<PayloadMedia, string | null | undefined> & { id: number }>
+    const out: Record<number, HighlightImage> = {}
+    for (const m of json.docs) {
+      const url = mediaUrl(m, 'card')
+      if (url) out[Number(m.id)] = { url, alt: pick(getLocale(), m.alt ?? '', m.altFr), fit: mediaFit(m) }
+    }
+    return out
+  } catch {
+    return {}
   }
 }
 

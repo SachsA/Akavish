@@ -540,8 +540,8 @@ draft article and one Discord card edited in place; after **Publier le live**
 every change is published with an **Annuler cette MAJ** button
 (`scout:evundo:<event>:<rev>`). `/live stop` → status `ending` → next run:
 final update, "the show is over", recap drafted (`RECAP_SYSTEM`, the draft
-tool, each announcement's trailer at the end of its own line, no *Watch* list,
-see **Trailers** below) with **Publier le résumé** / **Rejeter**, and the
+tool, the biggest announcements on top as cards, each announcement's trailer
+at the end of its own line, no *Watch* list, see **Trailers** below) with **Publier le résumé** / **Rejeter**, and the
 card's 🎮 Fiches jeux (`previewGameFacts`). Auto-stop after 8 h. Usage
 purposes `live` and `recap`; both call `checkBudget(…, { monthOnly: true })`
 (the daily cap doesn't stop a show). A failed update throws (logged, retried
@@ -977,7 +977,23 @@ trailer is a discreet " ▶ Trailer" (`TRAILER_LABEL`). Live recap: the games of
 its entries (`entryGames`); draft recaps: the games listed in bold, with their
 pages from Games (`recapGames`). The same endpoint redoes it on an article
 already written: `{ "article": …, "search": false }` skips YouTube and only
-formats (the past recaps were redone this way on 2026-12-11). The live page's
+formats (the past recaps were redone this way on 2026-12-11).
+
+A live recap opens with **The biggest announcements** (2026-12-11, the same
+QA friend: "en un coup d'oeil tu as direct les giga annonces", the whole list
+kept below): `RECAP_SYSTEM` asks for that heading and the 4 to 6 announcements
+players care most about, then every other one under its heading, the biggest
+first in each list, nothing left out. `src/scout/recap-highlights.ts` marks
+that list `highlights: true` and gives each item `media`, its game's image
+(its cover, else one of its other images; a game with none gets its official
+images looked up first, `stockGameImages`, except in a rehearsal). Node
+properties: the translation keeps them, an editor saving the article in
+/admin drops them and the cards become a plain list again. The site shows
+that list as cards (web `lib/recap.ts`, `LexicalContent`), and every
+Conference article's lists get more air between lines. A live's recap can be
+written again from its entries, title, excerpt, hook and cover kept:
+`POST /api/scout/live-recap { "event": id }` (editors; `live-recap-tool.ts`,
+done for the TGA 2026 recap the same day). The live page's
 excerpt and hook are fixed (`liveExcerpt`, `LIVE_HOOK`): its excerpt used to
 be the intro cut at 300 characters, mid-sentence, rewritten every 5 minutes,
 and its hook, written once, described the first announcement only. `src/scout/youtube.ts`

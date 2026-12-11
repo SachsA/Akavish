@@ -59,6 +59,8 @@ import {
   type LiveNote,
 } from './live-prompt'
 import { uploadImage } from './media'
+import { highlightSlugs, markHighlights } from './recap-highlights'
+import { poolOf, stockGameImages, type GameDoc } from './game-images'
 
 const MAX_ITEMS = 40
 const MAX_HOURS = 8
@@ -793,19 +795,56 @@ async function recapWithTrailers(ctx: ScoutContext, ev: EventDoc, content: unkno
   return highlightGames(linked, entryGames(entries))
 }
 
-/** The recap article, drafted when the live ends, validated like any draft. */
-async function writeRecap(ctx: ScoutContext, settings: SettingsDoc, ev: EventDoc): Promise<void> {
-  const entries = ev.entries ?? []
-  if (!entries.length || ctx.config.dryRun || relId(ev.recapArticle)) return
+/**
+ * The images of the biggest announcements' games: each one's cover, else one
+ * of its other images; a game with none gets its official images looked up
+ * first (game-images.ts), except in a rehearsal, which changes no game.
+ */
+async function highlightMedia(
+  ctx: ScoutContext,
+  settings: SettingsDoc,
+  ev: EventDoc,
+  slugs: string[],
+): Promise<Record<string, number>> {
+  const out: Record<string, number> = {}
+  const load = async (slug: string) =>
+    (
+      await ctx.payload.find({
+        collection: 'games',
+        where: { slug: { equals: slug } },
+        limit: 1,
+        depth: 1,
+        overrideAccess: true,
+      })
+    ).docs[0] as unknown as GameDoc | undefined
+  for (const slug of slugs) {
+    let game = await load(slug)
+    if (!game) continue
+    if (!poolOf(game).length && !ev.rehearsal) {
+      await stockGameImages(ctx, settings, game, { force: true, max: 4 })
+      game = await load(slug)
+    }
+    const img = game ? poolOf(game)[0] : undefined
+    if (img) out[slug] = img.id
+  }
+  return out
+}
+
+/**
+ * The recap's title, texts and body: the model's article from the entries,
+ * each line's trailer and game, the biggest announcements marked for the
+ * site's cards with their games' images.
+ */
+export async function draftRecap(ctx: ScoutContext, settings: SettingsDoc, ev: EventDoc) {
   const budget = await checkBudget(ctx, settings, { monthOnly: true })
   if (!budget.ok) throw new Error(`budget: ${budget.reason}`)
   const result = await callTool<DraftAnswer>({
     apiKey: ctx.config.anthropicKey!,
     model: ctx.config.draftModel,
     system: RECAP_SYSTEM,
-    prompt: recapPrompt(ev.name, entries),
+    prompt: recapPrompt(ev.name, ev.entries ?? []),
     tool: DRAFT_TOOL as unknown as Parameters<typeof callTool>[0]['tool'],
-    maxTokens: 4000,
+    maxTokens: 6000,
     // The recap, right after the last update.
     cache: '5m',
     fetchImpl: ctx.fetch,
@@ -818,13 +857,26 @@ async function writeRecap(ctx: ScoutContext, settings: SettingsDoc, ev: EventDoc
     cache: result.cache,
   })
   const clean = cleanDraft(result.input, 'conference')
+  const body = await recapWithTrailers(ctx, ev, toLexical(clean.blocks, []))
+  const content = markHighlights(
+    body,
+    await highlightMedia(ctx, settings, ev, highlightSlugs(body)),
+  )
+  return { clean, content }
+}
+
+/** The recap article, drafted when the live ends, validated like any draft. */
+async function writeRecap(ctx: ScoutContext, settings: SettingsDoc, ev: EventDoc): Promise<void> {
+  const entries = ev.entries ?? []
+  if (!entries.length || ctx.config.dryRun || relId(ev.recapArticle)) return
+  const { clean, content } = await draftRecap(ctx, settings, ev)
   const cover = relId(ev.cover)
   const created = await ctx.payload.create({
     collection: 'articles',
     data: {
       title: clean.title,
       excerpt: clean.excerpt,
-      content: await recapWithTrailers(ctx, ev, toLexical(clean.blocks, [])),
+      content,
       category: clean.category,
       seo: { title: clean.title, description: clean.seo_description },
       aiAssisted: true,

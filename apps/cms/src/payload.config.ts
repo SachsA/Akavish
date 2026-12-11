@@ -42,6 +42,7 @@ import { ScoutEvents } from './collections/scout/ScoutEvents'
 import { ScoutUsage } from './collections/scout/ScoutUsage'
 import { gameImagesHandler } from './scout/game-images-tool'
 import { articleTrailersHandler } from './scout/trailers'
+import { liveRecapHandler } from './scout/live-recap-tool'
 import { EsportMatches } from './collections/esport/EsportMatches'
 import { EsportTournaments } from './collections/esport/EsportTournaments'
 import { EsportLeagues } from './collections/esport/EsportLeagues'
@@ -218,6 +219,7 @@ export default buildConfig({
     { path: '/scout/game-images', method: 'post', handler: gameImagesHandler },
     // Editors: add the trailers to a showcase recap already written (src/scout/trailers.ts).
     { path: '/scout/trailers', method: 'post', handler: articleTrailersHandler },
+    { path: '/scout/live-recap', method: 'post', handler: liveRecapHandler },
     // Social networks (src/social/): the card image Instagram and TikTok
     // download (public, signed), TikTok's connection, and "post again" (editors).
     { path: '/social/card/:id/:variant/:sig', method: 'get', handler: socialCardHandler },

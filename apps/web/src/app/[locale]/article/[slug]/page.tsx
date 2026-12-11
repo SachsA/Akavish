@@ -13,12 +13,14 @@ import {
   fetchArticleBySlug,
   fetchLiveArticleIds,
   fetchCurrentSlugFor,
+  fetchHighlightImages,
   articleShareImage,
   fetchRelatedArticles,
   fetchTagPages,
   type EntityLink,
 } from '@/lib/payload'
 import { LexicalContent } from '@/components/LexicalContent'
+import { highlightMediaIds } from '@/lib/recap'
 import type { AutoLink } from '@/lib/autolink'
 import { teamNames } from '@/lib/esport-teams'
 import { ArticleCard } from '@/components/ArticleCard'
@@ -151,7 +153,7 @@ export default async function ArticlePage({ params }: Params) {
   // Secondary content: never let it break the page. The article itself is what
   // matters — if the CMS is slow or these queries fail, we drop the extras
   // rather than 500 on a page that already has everything a reader came for.
-  const [related, adjacent, liveIds, tagPages] = await Promise.all([
+  const [related, adjacent, liveIds, tagPages, highlightImages] = await Promise.all([
     fetchRelatedArticles(article).catch(() => []),
     fetchAdjacentArticles(article).catch(() => ({ next: null, previous: null })),
     // Only untranslated French pages need to know (a live page stays English
@@ -159,6 +161,8 @@ export default async function ArticlePage({ params }: Params) {
     locale === 'en' || isInLanguage(article, locale) ? Promise.resolve([] as string[]) : fetchLiveArticleIds(),
     // A tag that stands for a console or a studio links to its page.
     fetchTagPages().catch(() => new Map<string, EntityLink>()),
+    // A live recap's biggest announcements: their games' images (lib/recap.ts).
+    fetchHighlightImages(highlightMediaIds(article.content)),
   ])
   const liveInEnglish = !isInLanguage(article, locale) && liveIds.includes(article.id)
 
@@ -318,7 +322,13 @@ export default async function ArticlePage({ params }: Params) {
         )}
 
         <div className="prose-invert">
-          <LexicalContent content={article.content} locale={locale} links={esportLinks(article)} />
+          <LexicalContent
+            content={article.content}
+            locale={locale}
+            links={esportLinks(article)}
+            images={highlightImages}
+            roomy={article.category === 'conference'}
+          />
         </div>
 
         {article.aiAssisted && (
