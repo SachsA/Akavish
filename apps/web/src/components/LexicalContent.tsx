@@ -3,6 +3,9 @@ import { CoverImage } from '@/components/CoverImage'
 import { localizePath, type Locale } from '@/lib/i18n/config'
 import { linkify, type AutoLink } from '@/lib/autolink'
 import type { HighlightImage } from '@/lib/payload'
+import { VideoLink } from '@/components/VideoLink'
+import { YouTubePlayer } from '@/components/YouTubePlayer'
+import { firstVideo, isVideoList, youtubeId } from '@/lib/youtube'
 
 // Minimal renderer for Payload's Lexical rich-text JSON.
 // Handles the common node types; unknown nodes fall back to rendering children.
@@ -69,6 +72,39 @@ function renderText(node: LexicalNode, key: React.Key, ctx: Ctx): React.ReactNod
   return <React.Fragment key={key}>{el}</React.Fragment>
 }
 
+/** A node's text, links included. */
+function plainText(node: LexicalNode): string {
+  return node.type === 'text' ? (node.text ?? '') : (node.children ?? []).map(plainText).join('')
+}
+
+/** A "Watch" list (lib/youtube.ts): each video as a player, its channel and title under it. */
+function VideoList({ node }: { node: LexicalNode }) {
+  const items = node.children ?? []
+  return (
+    <div className={`my-6 grid gap-4 ${items.length > 1 ? 'sm:grid-cols-2' : ''}`}>
+      {items.map((item, i) => {
+        const kids = item.children ?? []
+        const link = kids[kids.length - 1]
+        const id = youtubeId(link?.fields?.url ?? link?.url)
+        if (!id) return null
+        const title = plainText(link)
+        const channel = plainText({ type: 'root', children: kids.slice(0, -1) }).replace(/:\s*$/, '').trim()
+        return (
+          <figure key={i}>
+            <div className="overflow-hidden rounded-lg">
+              <YouTubePlayer id={id} title={title} sizes={items.length > 1 ? '(max-width: 640px) 100vw, 384px' : undefined} />
+            </div>
+            <figcaption className="mt-2 text-sm text-zinc-400">
+              {channel && <span className="text-zinc-300">{channel} · </span>}
+              {title}
+            </figcaption>
+          </figure>
+        )
+      })}
+    </div>
+  )
+}
+
 /** The game page a card's item opens with ("/game/<slug>"), if any. */
 function gameHref(item: LexicalNode): string | null {
   const first = item.children?.[0]
@@ -86,18 +122,25 @@ function HighlightCards({ node, ctx }: { node: LexicalNode; ctx: Ctx }) {
     <ul className="my-6 grid gap-4 sm:grid-cols-2">
       {(node.children ?? []).map((item, i) => {
         const href = gameHref(item)
-        const img = item.media ? ctx.images[item.media] : undefined
-        const kids = item.children ?? []
+        // Its trailer, played in the card; else its game's image.
+        const video = firstVideo(item)
+        const img = !video && item.media ? ctx.images[item.media] : undefined
+        const all = item.children ?? []
+        const at = video ? all.indexOf(video.node as LexicalNode) : -1
+        // The trailer's link (and the space before it) leaves the line: the card plays it.
+        const kids = at < 0 ? all : all.filter((_, j) => j !== at && !(j === at - 1 && all[j].text?.trim() === ''))
         const title = href ? kids[0] : null
         const rest = href ? kids.slice(1) : kids
-        // "<Game>: the line" → the title, then "the line".
+        // "<Game>: the line" → the title, then "The line".
         const first = rest[0]
+        const line = first?.text?.replace(/^:\s*/, '') ?? ''
         const body =
           first?.type === 'text' && first.text?.startsWith(':')
-            ? [{ ...first, text: first.text.replace(/^:\s*/, '') }, ...rest.slice(1)]
+            ? [{ ...first, text: line.charAt(0).toUpperCase() + line.slice(1) }, ...rest.slice(1)]
             : rest
         return (
           <li key={i} className="list-none overflow-hidden rounded-lg border border-zinc-800 bg-zinc-900">
+            {video && <YouTubePlayer id={video.id} title={plainText(item)} sizes="(max-width: 640px) 100vw, 384px" />}
             {img && (
               <a
                 href={href ? localizePath(ctx.locale, href) : undefined}
@@ -154,6 +197,7 @@ function renderNode(node: LexicalNode, key: React.Key, ctx: Ctx): React.ReactNod
 
     case 'list': {
       if (node.highlights) return <HighlightCards key={key} node={node} ctx={ctx} />
+      if (isVideoList(node)) return <VideoList key={key} node={node} />
       const Tag = node.listType === 'number' ? 'ol' : 'ul'
       return (
         <Tag
@@ -181,8 +225,23 @@ function renderNode(node: LexicalNode, key: React.Key, ctx: Ctx): React.ReactNod
       )
 
     case 'link': {
+      // A YouTube link plays over the page (lib/youtube.ts).
+      const raw = node.fields?.url ?? node.url ?? '#'
+      const video = youtubeId(raw)
+      if (video)
+        return (
+          <VideoLink
+            key={key}
+            id={video}
+            href={raw}
+            title={plainText(node).replace(/^▶\s*/, '')}
+            className="text-emerald-400 underline hover:text-emerald-300"
+          >
+            {renderChildren(node.children, { ...ctx, inLink: true })}
+          </VideoLink>
+        )
       // Site links ("/game/…") stay in the page's language; others are untouched.
-      const url = localizePath(locale, node.fields?.url ?? node.url ?? '#')
+      const url = localizePath(locale, raw)
       // Stays a plain <a> on purpose — do NOT "upgrade" this to next/link.
       // These URLs are typed by editors in the CMS and can be anything:
       // external sites, mailto:, or an in-page anchor. <Link> assumes an

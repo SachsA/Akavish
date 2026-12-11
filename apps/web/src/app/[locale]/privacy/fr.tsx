@@ -115,6 +115,17 @@ export function ConfidentialitePage() {
         plus possible.
       </p>
       <p>
+        <strong>Vidéos.</strong> Les trailers et autres vidéos des articles sont
+        ceux de YouTube. Tant que vous ne lancez pas la lecture, rien n&apos;est
+        chargé depuis YouTube : vous voyez une miniature servie par nos propres
+        serveurs. Quand vous lancez une vidéo, elle se charge en mode
+        confidentialité renforcée de YouTube (<code>youtube-nocookie.com</code>)
+        et, à partir de ce moment, YouTube (Google) reçoit votre adresse IP et
+        peut enregistrer des données dans votre navigateur, selon sa propre
+        politique de confidentialité. Il suffit de ne pas lancer la vidéo pour
+        l&apos;éviter.
+      </p>
+      <p>
         Deux autres retiennent comment vous lisez le site : <code>NEXT_LOCALE</code>{' '}
         (votre langue, anglais ou français) et <code>akavish-region</code>{' '}
         (l’écriture des dates en anglais, à l’anglaise ou à l’américaine). Ils ne

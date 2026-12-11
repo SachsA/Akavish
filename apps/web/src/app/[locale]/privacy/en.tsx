@@ -100,6 +100,15 @@ export function PrivacyPage() {
         browser; the site will still work, but you will not be able to log in.
       </p>
       <p>
+        <strong>Videos.</strong> Trailers and other videos in articles are
+        YouTube&apos;s. Until you press play, nothing is loaded from YouTube: you
+        see a thumbnail served by our own servers. When you press play, the
+        video loads in YouTube&apos;s privacy-enhanced mode
+        (<code>youtube-nocookie.com</code>), and from then on YouTube (Google)
+        receives your IP address and may store data in your browser, under its
+        own privacy policy. Not pressing play is all it takes to avoid it.
+      </p>
+      <p>
         Two more remember how you read the site: <code>NEXT_LOCALE</code> (your
         language, English or French) and <code>akavish-region</code> (whether
         English dates are written the UK or the US way). They hold nothing else,

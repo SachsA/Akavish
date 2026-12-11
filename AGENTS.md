@@ -249,6 +249,14 @@ updated **root** `pnpm-lock.yaml` (CI uses `--frozen-lockfile` and will fail oth
   pass the Payload size that fits (`coverImageCard` for cards, `coverImage`
   = hero for an article's top, `mediaUrl(m, 'square')` for avatars), never the
   original. PROGRESS gotchas.
+- **YouTube videos** (2026-12-11): every YouTube link in an article plays on
+  the site (`lib/youtube.ts`, `YouTubePlayer`, `VideoLink`, `LexicalContent`):
+  a "Watch" list becomes players, a recap card plays its trailer, any other
+  link opens the player over the page. Nothing from Google before the click:
+  thumbnails come from our own `/api/yt-thumb/<id>` (images are unoptimized,
+  so never point an `<img>` at `i.ytimg.com`), the player is
+  `youtube-nocookie.com`, loaded on click. `/privacy` and `PROCESSORS` say so;
+  never embed a YouTube iframe directly.
 - **Esport data** comes from PandaScore (`apps/cms/src/esport/`, free plan,
   `PANDASCORE_TOKEN`), never from Liquipedia pages (its terms forbid
   automated reads). `pandascore.ts` maps the API (pure, unit-tested),

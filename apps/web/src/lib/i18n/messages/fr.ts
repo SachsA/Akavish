@@ -97,6 +97,9 @@ export const fr: Messages = {
     next: 'Suivant →',
     readNext: 'À lire aussi',
     photoCredit: (credit: string) => `Photo : ${credit}`,
+    playVideo: (title: string) => `Lire la vidéo : ${title}`,
+    closeVideo: 'Fermer la vidéo',
+    onYouTube: 'Voir sur YouTube',
   },
   share: {
     label: 'Partager',

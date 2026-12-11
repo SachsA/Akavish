@@ -99,6 +99,9 @@ export const en = {
     next: 'Next →',
     readNext: 'Read next',
     photoCredit: (credit: string) => `Photo: ${credit}`,
+    playVideo: (title: string) => `Play the video: ${title}`,
+    closeVideo: 'Close the video',
+    onYouTube: 'Watch on YouTube',
   },
   share: {
     label: 'Share',

@@ -46,6 +46,7 @@ export type Processor = {
 /**
  * Every third party that can see visitor data, verified against the code:
  * `apps/web/src/app/layout.tsx` (Clerk, Analytics), `lib/sentry-shared.ts`,
+ * `lib/youtube.ts` (videos, loaded only on a click),
  * `apps/cms/src/payload.config.ts` (R2, Resend), `apps/cms/src/lib/newsletter.ts`
  * (newsletter sign-ups, stored in Neon, emailed through Resend), and the
  * deployment setup.
@@ -127,6 +128,19 @@ export const PROCESSORS: Processor[] = [
     purpose: {
       en: 'Sends the back-office emails and the newsletter.',
       fr: "Envoie les e-mails du back-office et la newsletter.",
+    },
+  },
+  {
+    name: 'YouTube (Google)',
+    url: 'https://policies.google.com/privacy',
+    region: 'US',
+    data: {
+      en: 'Only once you press play on a video: your IP address, browser details, and what YouTube stores in your browser in its privacy-enhanced mode. Nothing before that click (the thumbnails come from our own servers).',
+      fr: "Seulement une fois que vous lancez une vidéo : votre adresse IP, les caractéristiques de votre navigateur et ce que YouTube enregistre dans votre navigateur en mode confidentialité renforcée. Rien avant ce clic (les miniatures viennent de nos propres serveurs).",
+    },
+    purpose: {
+      en: 'Plays the trailers and videos shown in articles, when you start them.',
+      fr: 'Lit les trailers et vidéos des articles, quand vous les lancez.',
     },
   },
   {
