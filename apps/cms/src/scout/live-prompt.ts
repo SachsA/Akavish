@@ -425,6 +425,16 @@ export function headlineName(headline: string): string {
   return colon > 0 ? headline.slice(0, colon).trim() : ''
 }
 
+/** The games the entries are about, with their pages: what the recap's lines are matched on. Pure. */
+export function entryGames(entries: LiveEntry[]): Array<{ names: string[]; slug: string | null }> {
+  return entries
+    .map((e) => ({
+      names: [...new Set([e.game?.name ?? '', headlineName(e.headline)].filter(Boolean))],
+      slug: e.game?.slug ?? null,
+    }))
+    .filter((g) => g.names.length)
+}
+
 /**
  * The entries' YouTube links, each with the names it can be matched on in the
  * recap (its game, its headline's subject): announcements first, awards last,

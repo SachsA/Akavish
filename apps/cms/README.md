@@ -957,8 +957,8 @@ after publish). A day without a match in those tiers: no recap. Off: untick
 ## Trailers (YouTube, 2026-12-07)
 
 A showcase recap (a draft of category `conference`, the live recap) and the
-live page link each game's official trailer: " · Trailer" at the end of its
-list item ("**Metro 2039** · Feb 4. … · Trailer"), *Watch* keeping only the
+live page link each game's official trailer: " ▶ Trailer" at the end of its
+list item ("**Metro 2039** · Feb 4. … ▶ Trailer"), *Watch* keeping only the
 videos no item carries (`src/scout/trailers.ts`, `addTrailers`; since
 2026-12-11, Alex: "faire correspondre chaque annonce avec son trailer, pas
 faire des listes séparées"). The live recap's lines aren't in bold ("BioShock:
@@ -967,7 +967,17 @@ a remake …"): `linkItemTrailers` matches each one to the live entries' trailer
 before awards) by the name it starts with, the longest winning, else the one
 after its first colon ("Best RPG: The Blood of Dawnwalker."), one trailer per
 line; games none of the entries had a trailer for get a last YouTube look (10
-searches at most), and nothing goes to a separate list. The live page's
+searches at most), and nothing goes to a separate list. Every recap's lines
+then get their game standing out (`highlightGames`, 2026-12-11, a QA friend of
+Alex: "le seul truc qui ressort c'est Trailer"): the game in bold, linking its
+page (`/game/<slug>`, kept in the reader's language) when it has one, whether
+it opens the line or follows its first colon ("Best RPG: **The Blood of
+Dawnwalker**."), a line about no known game with its subject in bold; the
+trailer is a discreet " ▶ Trailer" (`TRAILER_LABEL`). Live recap: the games of
+its entries (`entryGames`); draft recaps: the games listed in bold, with their
+pages from Games (`recapGames`). The same endpoint redoes it on an article
+already written: `{ "article": …, "search": false }` skips YouTube and only
+formats (the past recaps were redone this way on 2026-12-11). The live page's
 excerpt and hook are fixed (`liveExcerpt`, `LIVE_HOOK`): its excerpt used to
 be the intro cut at 300 characters, mid-sentence, rewritten every 5 minutes,
 and its hook, written once, described the first announcement only. `src/scout/youtube.ts`

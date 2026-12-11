@@ -9,6 +9,7 @@
 import type { Payload, PayloadRequest } from 'payload'
 import { isEditorUser } from '../access/roles'
 import type { FetchLike } from './anthropic'
+import { entryGames, type LiveEntry } from './live-prompt'
 import {
   channelFromHeadline,
   findTrailers,
@@ -71,7 +72,12 @@ const link = (label: string, url: string): Node =>
     fields: { linkType: 'custom', url, newTab: true },
   })
 
-const hasLink = (n: Node): boolean => n.type === 'link' || (n.children ?? []).some(hasLink)
+const isVideo = (url = ''): boolean => /youtube\.com|youtu\.be/.test(url)
+/** Whether an item already links a video (a game page link doesn't count). */
+const hasVideo = (n: Node): boolean =>
+  (n.type === 'link' && isVideo(n.fields?.url)) || (n.children ?? []).some(hasVideo)
+/** The trailer link's label (Alex, 2026-12-11: discreet, the game's name stands out). */
+export const TRAILER_LABEL = '▶ Trailer'
 const urlsIn = (n: Node, out: Set<string> = new Set()): Set<string> => {
   if (n.type === 'link' && n.fields?.url) out.add(n.fields.url)
   for (const c of n.children ?? []) urlsIn(c, out)
@@ -98,8 +104,8 @@ export function addTrailers(
     if (n.type === 'listitem') {
       const first = n.children?.[0]
       const v = isBold(first) ? byName.get(flat(first!.text ?? '')) : undefined
-      if (v && !hasLink(n)) {
-        n.children = [...(n.children ?? []), textNode(' · '), link('Trailer', v.url)]
+      if (v && !hasVideo(n)) {
+        n.children = [...(n.children ?? []), textNode(' '), link(TRAILER_LABEL, v.url)]
         linked.add(v.url)
       }
       // Linked in its item: not listed again under "Watch" (Alex, 2026-12-11:
@@ -182,7 +188,7 @@ export function linkItemTrailers(
   const items: Node[] = []
   const walk = (n: Node) => {
     if (n.type === 'listitem') {
-      if (!hasLink(n)) items.push(n)
+      if (!hasVideo(n)) items.push(n)
       return
     }
     for (const ch of n.children ?? []) walk(ch)
@@ -208,17 +214,118 @@ export function linkItemTrailers(
       const colon = text.indexOf(':')
       const best = at === 'start' ? pick(text) : colon > 0 ? pick(text.slice(colon + 1)) : undefined
       if (!best) continue
-      const sentence = /[.!?…]\s*$/.test(text)
-      item.children = [
-        ...(item.children ?? []),
-        textNode(sentence ? ' ' : ' · '),
-        link('Trailer', best.url),
-      ]
+      item.children = [...(item.children ?? []), textNode(' '), link(TRAILER_LABEL, best.url)]
       used.add(best.url)
       done.add(item)
       linked.push(best.url)
     }
   return { content: { ...c, root }, linked }
+}
+
+export type RecapGame = { names: string[]; slug?: string | null }
+
+/**
+ * A recap's lines with their game standing out (Alex's QA friend, 2026-12-11:
+ * "le seul truc qui ressort c'est Trailer"): the game a line is about in bold,
+ * linking its Akavish page when it has one ("/game/<slug>", kept in the
+ * reader's language), whether it opens the line ("BioShock Memento Mori: …")
+ * or follows its first colon ("Best RPG: The Blood of Dawnwalker."); a line
+ * about no known game gets its subject (before its first colon) in bold. Old
+ * " · Trailer" links become " ▶ Trailer". Running it again changes nothing. Pure.
+ */
+export function highlightGames(content: unknown, games: RecapGame[]): unknown {
+  const c = content as Content | null
+  if (!c?.root) return content
+  const root: Node = JSON.parse(JSON.stringify(c.root))
+  const known = games.flatMap((g) =>
+    g.names.map((n) => ({ name: words(n), slug: g.slug ?? null })).filter((x) => x.name),
+  )
+  const slugOf = (name: string) => known.find((x) => x.name === words(name) && x.slug)?.slug ?? null
+  // The shortest start of `text` that reads as the longest known name.
+  const nameAt = (text: string): { end: number; slug: string | null } | null => {
+    const t = words(text)
+    let best: { name: string; slug: string | null } | undefined
+    for (const x of known)
+      if (
+        (t === x.name || t.startsWith(`${x.name} `)) &&
+        (!best || x.name.length > best.name.length)
+      )
+        best = x
+    if (!best) return null
+    for (let k = 1; k <= text.length; k++)
+      if (words(text.slice(0, k)) === best.name && !/[a-z0-9]/i.test(text[k] ?? ''))
+        return { end: k, slug: best.slug ?? slugOf(best.name) }
+    return null
+  }
+  const bold = (t: string, slug: string | null): Node => {
+    const b = textNode(t, 1)
+    return slug
+      ? element('link', [b], { version: 3, fields: { linkType: 'custom', url: `/game/${slug}` } })
+      : b
+  }
+  const walk = (n: Node, parent?: Node) => {
+    // " · Trailer" → " ▶ Trailer".
+    if (n.type === 'link' && isVideo(n.fields?.url) && n.children?.[0]?.text === 'Trailer') {
+      n.children[0].text = TRAILER_LABEL
+      const kids = parent?.children ?? []
+      const prev = kids[kids.indexOf(n) - 1]
+      if (prev?.type === 'text' && prev.text?.endsWith(' · '))
+        prev.text = `${prev.text.slice(0, -3)} `
+    }
+    if (n.type === 'listitem') {
+      const first = n.children?.[0]
+      if (first?.type === 'text' && first.text) {
+        const text = first.text
+        const rest = (at: number) =>
+          at < text.length ? [textNode(text.slice(at), Number(first.format) || 0)] : []
+        if (isBold(first)) {
+          // A draft's recap: its game already in bold, now with its page.
+          const slug = slugOf(text)
+          if (slug) n.children = [bold(text, slug), ...n.children!.slice(1)]
+        } else {
+          const colon = text.indexOf(': ')
+          const lead = nameAt(text)
+          const after = !lead && colon > 0 ? nameAt(text.slice(colon + 2)) : null
+          let head: Node[] | null = null
+          if (lead) head = [bold(text.slice(0, lead.end), lead.slug), ...rest(lead.end)]
+          else if (after) {
+            const at = colon + 2
+            head = [
+              textNode(text.slice(0, at)),
+              bold(text.slice(at, at + after.end), after.slug),
+              ...rest(at + after.end),
+            ]
+          } else if (colon > 0 && colon <= 60 && text.length > colon + 2)
+            head = [bold(text.slice(0, colon), null), ...rest(colon)]
+          if (head) n.children = [...head, ...n.children!.slice(1)]
+        }
+      }
+    }
+    for (const ch of n.children ?? []) walk(ch, n)
+  }
+  walk(root)
+  return { ...c, root }
+}
+
+/** The pages of these games, by name: what highlightGames links them to. */
+export async function recapGames(payload: Payload, names: string[]): Promise<RecapGame[]> {
+  const wanted = [...new Set(names.filter(Boolean))]
+  if (!wanted.length) return []
+  const { docs } = await payload.find({
+    collection: 'games',
+    where: { name: { in: wanted } },
+    limit: wanted.length * 2,
+    depth: 0,
+    overrideAccess: true,
+    select: { name: true, slug: true },
+  } as never)
+  const bySlug = new Map(
+    (docs as unknown as Array<{ name: string; slug?: string | null }>).map((d) => [
+      words(d.name),
+      d.slug ?? null,
+    ]),
+  )
+  return wanted.map((n) => ({ names: [n], slug: bySlug.get(words(n)) ?? null }))
 }
 
 /**
@@ -288,12 +395,21 @@ export async function trailersFor(
   }
 }
 
-/** POST /api/scout/trailers { article: id | slug }: add the trailers to an article already written. */
+/**
+ * POST /api/scout/trailers { article: id | slug, search?: false }: an article
+ * already written gets its games' trailers (unless search is false) and its
+ * games standing out (highlightGames): a live recap by its event's entries,
+ * any other by the games it lists in bold.
+ */
 export const articleTrailersHandler = async (req: PayloadRequest): Promise<Response> => {
   if (!isEditorUser(req.user)) return Response.json({ error: 'editors only' }, { status: 403 })
-  if (!process.env.YOUTUBE_API_KEY)
+  const body = ((await req.json?.().catch(() => ({}))) ?? {}) as {
+    article?: unknown
+    search?: unknown
+  }
+  const search = body.search !== false
+  if (search && !process.env.YOUTUBE_API_KEY)
     return Response.json({ error: 'YOUTUBE_API_KEY unset' }, { status: 503 })
-  const body = ((await req.json?.().catch(() => ({}))) ?? {}) as { article?: unknown }
   const ref = String(body.article ?? '').trim()
   if (!ref) return Response.json({ error: 'article: an id or a slug' }, { status: 400 })
   const { docs } = await req.payload.find({
@@ -316,18 +432,34 @@ export const articleTrailersHandler = async (req: PayloadRequest): Promise<Respo
   if (!a) return Response.json({ error: 'no such article' }, { status: 404 })
   const games = listedGames(a.content)
   const at = Date.parse(a.publishedAt ?? a.createdAt)
-  const trailers = await trailersFor(req.payload, fetch, games, new Date(at - 3 * 86_400_000), [], {
-    showTitle: (a as { title?: string }).title,
+  const trailers = search
+    ? await trailersFor(req.payload, fetch, games, new Date(at - 3 * 86_400_000), [], {
+        showTitle: (a as { title?: string }).title,
+      })
+    : new Map()
+  const { docs: events } = await req.payload.find({
+    collection: 'scout-events' as never,
+    where: { recapArticle: { equals: a.id } },
+    limit: 1,
+    depth: 0,
+    overrideAccess: true,
   })
-  if (trailers.size)
+  const ev = events[0] as unknown as { entries?: LiveEntry[] } | undefined
+  const content = highlightGames(
+    addTrailers(a.content, trailers),
+    ev ? entryGames(ev.entries ?? []) : await recapGames(req.payload, games),
+  )
+  const changed = JSON.stringify(content) !== JSON.stringify(a.content)
+  if (changed)
     await req.payload.update({
       collection: 'articles',
       id: a.id,
-      data: { content: addTrailers(a.content, trailers) } as never,
+      data: { content } as never,
       overrideAccess: true,
       ...(a._status === 'draft' ? { draft: true } : {}),
     })
   return Response.json({
+    changed,
     games: games.length,
     found: [...trailers].map(([g, v]) => ({
       game: g,
@@ -335,7 +467,7 @@ export const articleTrailersHandler = async (req: PayloadRequest): Promise<Respo
       channel: v.channelTitle,
       url: v.url,
     })),
-    missing: games.filter((g) => !trailers.has(g)),
+    missing: search ? games.filter((g) => !trailers.has(g)) : [],
   })
 }
 

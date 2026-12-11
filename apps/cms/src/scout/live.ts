@@ -38,7 +38,7 @@ import {
   type DraftAnswer,
 } from './draft-prompt'
 import { extractYouTubeIds, fetchPage, USER_AGENT } from './extract'
-import { addLiveTrailers, linkItemTrailers, trailersFor } from './trailers'
+import { addLiveTrailers, highlightGames, linkItemTrailers, trailersFor } from './trailers'
 import {
   applyLive,
   cleanLive,
@@ -48,6 +48,7 @@ import {
   livePrompt,
   RECAP_SYSTEM,
   recapPrompt,
+  entryGames,
   entryTrailers,
   LIVE_HOOK,
   liveExcerpt,
@@ -765,7 +766,8 @@ async function updateEvent(
 /**
  * Each announcement of the recap with its trailer, in its own line: the live
  * entries' YouTube links, then a last look on YouTube (trailers.ts) for the
- * games none of them had. No separate "Watch" list (Alex, 2026-12-11).
+ * games none of them had. No separate "Watch" list (Alex, 2026-12-11). The
+ * game of each line in bold, linking its page (highlightGames).
  */
 async function recapWithTrailers(ctx: ScoutContext, ev: EventDoc, content: unknown) {
   const entries = ev.entries ?? []
@@ -784,10 +786,11 @@ async function recapWithTrailers(ctx: ScoutContext, ev: EventDoc, content: unkno
         { maxSearches: 10 },
       )
     : new Map()
-  return linkItemTrailers(content, [
+  const linked = linkItemTrailers(content, [
     ...own,
     ...[...found].map(([g, v]) => ({ names: [g], url: v.url })),
   ]).content
+  return highlightGames(linked, entryGames(entries))
 }
 
 /** The recap article, drafted when the live ends, validated like any draft. */

@@ -1,6 +1,6 @@
 import type { Payload } from 'payload'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { addTrailers, linkItemTrailers, listedGames } from './trailers'
+import { addTrailers, highlightGames, linkItemTrailers, listedGames } from './trailers'
 import { toLexical } from './draft-prompt'
 import {
   channelMatches,
@@ -207,7 +207,7 @@ describe('a recap with its trailers', () => {
       root: { children: Array<Record<string, unknown>> }
     }
     const json = JSON.stringify(out)
-    expect(json).toContain('"text":"Trailer"')
+    expect(json).toContain('"text":"▶ Trailer"')
     const kids = out.root.children
     const watch = kids.findIndex((n) => JSON.stringify(n).includes('"text":"Watch"'))
     expect(JSON.stringify(kids[watch + 1])).not.toContain('Metro 2039 Reveal Trailer')
@@ -258,8 +258,7 @@ describe('linkItemTrailers', () => {
     expect(mm).toContain('youtu.be/mm')
     expect(re).toContain('youtu.be/re')
     expect(re).not.toContain('youtu.be/mm')
-    // A line without a full stop gets " · ".
-    expect(me).toContain('" · "')
+    expect(me).toContain('▶ Trailer')
     // An award: the game after the colon.
     expect(bd).toContain('youtu.be/bd')
     // Another Star Wars game: not the KOTOR trailer.
@@ -268,6 +267,71 @@ describe('linkItemTrailers', () => {
     expect(JSON.stringify(out)).not.toContain('Watch')
     // Again: nothing doubled.
     expect(linkItemTrailers(out, trailers).linked).toEqual([])
+  })
+})
+
+describe('highlightGames', () => {
+  const t = (s: string, format = 0) => ({ type: 'text', text: s, format })
+  const yt = (url: string, label = 'Trailer') => ({
+    type: 'link',
+    children: [t(label)],
+    fields: { linkType: 'custom', url },
+  })
+  const li = (...children: unknown[]) => ({ type: 'listitem', children })
+  const content = {
+    root: {
+      type: 'root',
+      children: [
+        {
+          type: 'list',
+          children: [
+            li(
+              t('BioShock Memento Mori: the next BioShock, no date.'),
+              t(' · '),
+              yt('https://youtu.be/mm'),
+            ),
+            li(t('Best RPG: The Blood of Dawnwalker.')),
+            li(t('Secret Level: season 2 teased.')),
+            li(t('Metro 2039', 1), t(' · Feb 4.')),
+            li(t('PC Gamer: '), yt('https://pcgamer.com/x', 'Everything announced')),
+          ],
+        },
+      ],
+    },
+  }
+  const games = [
+    { names: ['BioShock Memento Mori'], slug: 'bioshock-memento-mori' },
+    { names: ['The Blood of Dawnwalker'], slug: 'the-blood-of-dawnwalker' },
+    { names: ['Metro 2039'], slug: 'metro-2039' },
+  ]
+  const items = (c: unknown) =>
+    (
+      c as { root: { children: Array<{ children: Array<{ children: unknown[] }> }> } }
+    ).root.children[0].children.map((i) => i.children)
+
+  it('puts the game in bold, linking its page, and the trailer discreet', () => {
+    const out = highlightGames(content, games)
+    const [bio, rpg, secret, metro, source] = items(out)
+    expect(bio[0]).toMatchObject({
+      type: 'link',
+      fields: { url: '/game/bioshock-memento-mori' },
+      children: [{ text: 'BioShock Memento Mori', format: 1 }],
+    })
+    expect(bio[1]).toMatchObject({ text: ': the next BioShock, no date.' })
+    expect(JSON.stringify(bio)).toContain('"text":" "')
+    expect(JSON.stringify(bio)).toContain('▶ Trailer')
+    expect(JSON.stringify(bio)).not.toContain(' · ')
+    // An award: the game after the colon.
+    expect(rpg[0]).toMatchObject({ text: 'Best RPG: ' })
+    expect(rpg[1]).toMatchObject({ fields: { url: '/game/the-blood-of-dawnwalker' } })
+    // No known game: its subject in bold, no link.
+    expect(secret[0]).toMatchObject({ text: 'Secret Level', format: 1 })
+    // Already in bold (a draft's recap): now with its page.
+    expect(metro[0]).toMatchObject({ type: 'link', fields: { url: '/game/metro-2039' } })
+    // A source line: untouched.
+    expect(source[0]).toMatchObject({ text: 'PC Gamer: ', format: 0 })
+    // Again: nothing changes.
+    expect(JSON.stringify(highlightGames(out, games))).toBe(JSON.stringify(out))
   })
 })
 

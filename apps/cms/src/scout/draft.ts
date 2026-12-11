@@ -40,7 +40,7 @@ import {
   previewGameFacts,
 } from './game-facts'
 import { periodStarts } from './schedule'
-import { addTrailers, listedGames, trailersFor } from './trailers'
+import { addTrailers, highlightGames, listedGames, recapGames, trailersFor } from './trailers'
 import { applyEventFacts, describeEvent } from './event-facts'
 
 const MAX_SOURCES = 6
@@ -381,6 +381,8 @@ export async function draftStory(
       { showTitle: clean.title },
     )
     content = addTrailers(content, trailers)
+    // Each game's name links its page (Alex, 2026-12-11).
+    content = highlightGames(content, await recapGames(ctx.payload, listedGames(content)))
     for (const v of trailers.values())
       if (!watch.some((w) => w.url === v.url))
         watch.push({ id: v.id, title: v.title, channel: v.channelTitle, url: v.url })
