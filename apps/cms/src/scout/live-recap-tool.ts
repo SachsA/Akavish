@@ -4,7 +4,9 @@
 // live's entries as the recap is now (the biggest announcements on top as
 // cards, the rest by importance, each game in bold with its page and trailer):
 // title, excerpt, hook, cover and status stay as they are, the French version
-// follows by itself. Made for the TGA 2026 recap (2026-12-11). Editors only.
+// follows by itself. Answers at once (202) and writes in the background: the
+// article's updatedAt and the "[scout] live recap" log line tell when it's
+// done. Made for the TGA 2026 recap (2026-12-11). Editors only.
 
 import type { PayloadRequest } from 'payload'
 import { isEditorUser } from '../access/roles'
@@ -40,13 +42,30 @@ export const liveRecapHandler = async (req: PayloadRequest): Promise<Response> =
     draft: true,
     overrideAccess: true,
   })) as unknown as { _status?: string }
-  const { content } = await draftRecap(ctx, settings, ev)
-  await req.payload.update({
-    collection: 'articles',
-    id: recapId,
-    data: { content } as never,
-    overrideAccess: true,
-    ...(article._status === 'draft' ? { draft: true } : {}),
-  })
-  return Response.json({ article: recapId, highlights: highlightSlugs(content) })
+  // A few minutes for a big show: answered at once, written in the background
+  // (the "[scout] live recap" log line says when it's done or why it failed).
+  void (async () => {
+    try {
+      const { content } = await draftRecap(ctx, settings, ev)
+      await req.payload.update({
+        collection: 'articles',
+        id: recapId,
+        data: { content } as never,
+        overrideAccess: true,
+        ...(article._status === 'draft' ? { draft: true } : {}),
+      })
+      req.payload.logger.info({
+        msg: '[scout] live recap written again',
+        article: recapId,
+        highlights: highlightSlugs(content),
+      })
+    } catch (err) {
+      req.payload.logger.error({
+        msg: '[scout] live recap failed',
+        article: recapId,
+        error: err instanceof Error ? err.message : String(err),
+      })
+    }
+  })()
+  return Response.json({ article: recapId, started: true }, { status: 202 })
 }

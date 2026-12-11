@@ -993,7 +993,9 @@ that list as cards (web `lib/recap.ts`, `LexicalContent`), and every
 Conference article's lists get more air between lines. A live's recap can be
 written again from its entries, title, excerpt, hook and cover kept:
 `POST /api/scout/live-recap { "event": id }` (editors; `live-recap-tool.ts`,
-done for the TGA 2026 recap the same day). The live page's
+answers 202 at once and writes in the background, a few minutes for a big
+show; done for the TGA 2026 recap the same day). The recap may take up to
+16,000 tokens and 5 minutes: the TGA's ~115 announcements ran out of 6,000. The live page's
 excerpt and hook are fixed (`liveExcerpt`, `LIVE_HOOK`): its excerpt used to
 be the intro cut at 300 characters, mid-sentence, rewritten every 5 minutes,
 and its hook, written once, described the first announcement only. `src/scout/youtube.ts`

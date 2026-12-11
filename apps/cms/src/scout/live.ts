@@ -844,7 +844,9 @@ export async function draftRecap(ctx: ScoutContext, settings: SettingsDoc, ev: E
     system: RECAP_SYSTEM,
     prompt: recapPrompt(ev.name, ev.entries ?? []),
     tool: DRAFT_TOOL as unknown as Parameters<typeof callTool>[0]['tool'],
-    maxTokens: 6000,
+    // A big show: ~115 announcements, every one in the article (6,000 ran out, 2026-12-11).
+    maxTokens: 16000,
+    timeoutMs: 300_000,
     // The recap, right after the last update.
     cache: '5m',
     fetchImpl: ctx.fetch,
