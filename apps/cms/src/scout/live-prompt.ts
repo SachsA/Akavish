@@ -406,14 +406,39 @@ export function recapPrompt(event: string, entries: LiveEntry[]): string {
     .join('\n')}\n\nWrite the recap article.`
 }
 
-/** The YouTube links of the entries, for the recap's "Watch" list. Pure. */
-export function recapVideos(
-  entries: LiveEntry[],
-): Array<{ title: string; channel: string; url: string }> {
-  const out: Array<{ title: string; channel: string; url: string }> = []
-  for (const e of entries)
-    for (const l of e.links)
-      if (/youtube\.com|youtu\.be/.test(l.url) && !out.some((o) => o.url === l.url))
-        out.push({ title: `${e.headline.split(':')[0]}: ${l.label}`, channel: '', url: l.url })
+/**
+ * The live page's excerpt and hook: fixed, true while the show airs and after
+ * it (Alex, 2026-12-11: the excerpt used to be the intro cut at 300 characters,
+ * mid-sentence, and changed every 5 minutes; the hook described the first
+ * announcement only). Pure.
+ */
+export function liveExcerpt(event: string): string {
+  return `Every announcement of ${event} in one page: reveals, trailers, release dates and more, updated throughout the show.`
+}
+export const LIVE_HOOK = 'Reveals, trailers and dates, updated throughout the show.'
+
+/** The name an entry's headline gives its subject: before " wins ", else before its last colon. Pure. */
+export function headlineName(headline: string): string {
+  const wins = headline.indexOf(' wins ')
+  if (wins > 0) return headline.slice(0, wins).trim()
+  const colon = headline.lastIndexOf(': ')
+  return colon > 0 ? headline.slice(0, colon).trim() : ''
+}
+
+/**
+ * The entries' YouTube links, each with the names it can be matched on in the
+ * recap (its game, its headline's subject): announcements first, awards last,
+ * so a game's list item gets its reveal rather than its award clip. Pure.
+ */
+export function entryTrailers(entries: LiveEntry[]): Array<{ names: string[]; url: string }> {
+  const award = (e: LiveEntry) => / wins /.test(e.headline)
+  const ordered = [...entries.filter((e) => !award(e)), ...entries.filter(award)]
+  const out: Array<{ names: string[]; url: string }> = []
+  for (const e of ordered) {
+    const yt = e.links.find((l) => /youtube\.com|youtu\.be/.test(l.url))
+    if (!yt || out.some((o) => o.url === yt.url)) continue
+    const names = [e.game?.name ?? '', headlineName(e.headline)].filter(Boolean)
+    if (names.length) out.push({ names: [...new Set(names)], url: yt.url })
+  }
   return out
 }

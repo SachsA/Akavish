@@ -1,6 +1,6 @@
 import type { Payload } from 'payload'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { addTrailers, listedGames } from './trailers'
+import { addTrailers, linkItemTrailers, listedGames } from './trailers'
 import { toLexical } from './draft-prompt'
 import {
   channelMatches,
@@ -192,7 +192,7 @@ describe('a recap with its trailers', () => {
     expect(listedGames(content)).toEqual(['Metro 2039', 'Grave Seasons'])
   })
 
-  it('links each trailer at the end of its item and adds it to Watch, once', () => {
+  it('links each trailer at the end of its item, not again in Watch, once', () => {
     const trailers = new Map([
       [
         'Metro 2039',
@@ -210,13 +210,64 @@ describe('a recap with its trailers', () => {
     expect(json).toContain('"text":"Trailer"')
     const kids = out.root.children
     const watch = kids.findIndex((n) => JSON.stringify(n).includes('"text":"Watch"'))
-    expect(JSON.stringify(kids[watch + 1])).toContain('Metro 2039 Reveal Trailer')
+    expect(JSON.stringify(kids[watch + 1])).not.toContain('Metro 2039 Reveal Trailer')
     expect(JSON.stringify(kids[watch + 1])).toContain('PC Gaming Show 2026')
     // Again: nothing doubled.
     const twice = JSON.stringify(addTrailers(out, trailers))
     expect(twice.split('watch?v=m').length).toBe(json.split('watch?v=m').length)
     // None found: unchanged.
     expect(addTrailers(content, new Map())).toBe(content)
+  })
+})
+
+describe('linkItemTrailers', () => {
+  const t = (s: string, format = 0) => ({ type: 'text', text: s, format })
+  const li = (...children: unknown[]) => ({ type: 'listitem', children })
+  const content = {
+    root: {
+      type: 'root',
+      children: [
+        {
+          type: 'list',
+          children: [
+            li(t('BioShock Memento Mori: the next BioShock, no date.')),
+            li(t('BioShock: a remake of the first game, early 2028.')),
+            li(t('Metro 2039 · 4 February 2027')),
+            li(t('Best RPG: The Blood of Dawnwalker.')),
+            li(t('Star Wars: Zero Company gets a date.')),
+          ],
+        },
+      ],
+    },
+  }
+  const trailers = [
+    { names: ['BioShock Memento Mori'], url: 'https://youtu.be/mm' },
+    { names: ['BioShock Remake', 'BioShock'], url: 'https://youtu.be/re' },
+    { names: ['Metro 2039'], url: 'https://youtu.be/me' },
+    { names: ['The Blood of Dawnwalker'], url: 'https://youtu.be/bd' },
+    { names: ['Star Wars: KOTOR Remake'], url: 'https://youtu.be/kr' },
+  ]
+  const items = (c: unknown) =>
+    (
+      c as { root: { children: Array<{ children: Array<{ children: unknown[] }> }> } }
+    ).root.children[0].children.map((i) => JSON.stringify(i.children))
+
+  it('puts each trailer in the line of its announcement, no list of its own', () => {
+    const { content: out, linked } = linkItemTrailers(content, trailers)
+    const [mm, re, me, bd, sw] = items(out)
+    expect(mm).toContain('youtu.be/mm')
+    expect(re).toContain('youtu.be/re')
+    expect(re).not.toContain('youtu.be/mm')
+    // A line without a full stop gets " · ".
+    expect(me).toContain('" · "')
+    // An award: the game after the colon.
+    expect(bd).toContain('youtu.be/bd')
+    // Another Star Wars game: not the KOTOR trailer.
+    expect(sw).not.toContain('youtu.be')
+    expect(linked).toHaveLength(4)
+    expect(JSON.stringify(out)).not.toContain('Watch')
+    // Again: nothing doubled.
+    expect(linkItemTrailers(out, trailers).linked).toEqual([])
   })
 })
 

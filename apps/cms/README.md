@@ -540,7 +540,8 @@ draft article and one Discord card edited in place; after **Publier le live**
 every change is published with an **Annuler cette MAJ** button
 (`scout:evundo:<event>:<rev>`). `/live stop` → status `ending` → next run:
 final update, "the show is over", recap drafted (`RECAP_SYSTEM`, the draft
-tool, trailers in *Watch* and after each game, see **Trailers** below) with **Publier le résumé** / **Rejeter**, and the
+tool, each announcement's trailer at the end of its own line, no *Watch* list,
+see **Trailers** below) with **Publier le résumé** / **Rejeter**, and the
 card's 🎮 Fiches jeux (`previewGameFacts`). Auto-stop after 8 h. Usage
 purposes `live` and `recap`; both call `checkBudget(…, { monthOnly: true })`
 (the daily cap doesn't stop a show). A failed update throws (logged, retried
@@ -957,8 +958,19 @@ after publish). A day without a match in those tiers: no recap. Off: untick
 
 A showcase recap (a draft of category `conference`, the live recap) and the
 live page link each game's official trailer: " · Trailer" at the end of its
-list item ("**Metro 2039** · Feb 4. … · Trailer") and the whole list in
-*Watch* (`src/scout/trailers.ts`, `addTrailers`). `src/scout/youtube.ts`
+list item ("**Metro 2039** · Feb 4. … · Trailer"), *Watch* keeping only the
+videos no item carries (`src/scout/trailers.ts`, `addTrailers`; since
+2026-12-11, Alex: "faire correspondre chaque annonce avec son trailer, pas
+faire des listes séparées"). The live recap's lines aren't in bold ("BioShock:
+a remake …"): `linkItemTrailers` matches each one to the live entries' trailers
+(`entryTrailers`: the entry's game and its headline's subject, announcements
+before awards) by the name it starts with, the longest winning, else the one
+after its first colon ("Best RPG: The Blood of Dawnwalker."), one trailer per
+line; games none of the entries had a trailer for get a last YouTube look (10
+searches at most), and nothing goes to a separate list. The live page's
+excerpt and hook are fixed (`liveExcerpt`, `LIVE_HOOK`): its excerpt used to
+be the intro cut at 300 characters, mid-sentence, rewritten every 5 minutes,
+and its hook, written once, described the first announcement only. `src/scout/youtube.ts`
 looks on the channels that can publish it, never anywhere else: the show's
 (an **Events** entry's *YouTube channel*, the Events held around those
 dates; empty, it's found by a channel search on the show's name without its

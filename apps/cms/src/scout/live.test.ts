@@ -5,7 +5,10 @@ import {
   cleanLive,
   liveLexical,
   livePrompt,
-  recapVideos,
+  entryTrailers,
+  headlineName,
+  LIVE_HOOK,
+  liveExcerpt,
   urlsIn,
   type LiveEntry,
 } from './live-prompt'
@@ -163,8 +166,31 @@ describe('live page', () => {
     expect(ended).toContain('The show is over. Full recap: ')
   })
 
-  it('collects the trailers for the recap', () => {
-    expect(recapVideos([entry])).toEqual([{ title: 'Saga: Trailer', channel: '', url: yt }])
+  it('gives the live page a fixed excerpt and hook, true during and after the show', () => {
+    const e = liveExcerpt('The Game Awards 2026')
+    expect(e).toContain('The Game Awards 2026')
+    expect(e.length).toBeLessThanOrEqual(155)
+    expect(e).toMatch(/\.$/)
+    expect(LIVE_HOOK.length).toBeLessThanOrEqual(64)
+  })
+
+  it('collects the trailers for the recap, with the names to match them on', () => {
+    expect(entryTrailers([entry])).toEqual([{ names: ['Saga'], url: yt }])
+    const award = {
+      ...entry,
+      id: 'e2',
+      headline: 'Saga wins Best RPG',
+      links: [{ label: 'Trailer', url: `${yt}2` }],
+    }
+    // Announcements first, awards last.
+    expect(entryTrailers([award, entry]).map((t) => t.url)).toEqual([yt, `${yt}2`])
+    expect(headlineName('Star Wars: KOTOR Remake: in-engine trailer')).toBe(
+      'Star Wars: KOTOR Remake',
+    )
+    expect(headlineName('The Legend of Zelda: Ocarina of Time wins Best Art Direction')).toBe(
+      'The Legend of Zelda: Ocarina of Time',
+    )
+    expect(headlineName('Casey Hudson backs Save Mass Effect')).toBe('')
   })
 })
 

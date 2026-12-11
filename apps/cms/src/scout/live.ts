@@ -38,7 +38,7 @@ import {
   type DraftAnswer,
 } from './draft-prompt'
 import { extractYouTubeIds, fetchPage, USER_AGENT } from './extract'
-import { addLiveTrailers, addTrailers, listedGames, trailersFor } from './trailers'
+import { addLiveTrailers, linkItemTrailers, trailersFor } from './trailers'
 import {
   applyLive,
   cleanLive,
@@ -48,7 +48,9 @@ import {
   livePrompt,
   RECAP_SYSTEM,
   recapPrompt,
-  recapVideos,
+  entryTrailers,
+  LIVE_HOOK,
+  liveExcerpt,
   urlsIn,
   type LiveAnswer,
   type LiveEntry,
@@ -432,7 +434,8 @@ async function writeArticle(
         recap,
         webUrl: ctx.config.webUrl,
       }),
-      ...(intro ? { excerpt: intro.slice(0, 300) } : {}),
+      excerpt: liveExcerpt(ev.name),
+      hook: LIVE_HOOK,
       ...(isPublic(ev) ? { _status: 'published', status: 'published' } : {}),
     } as never,
     draft: !isPublic(ev),
@@ -663,7 +666,8 @@ async function updateEvent(
       collection: 'articles',
       data: {
         title,
-        excerpt: intro.slice(0, 300) || title,
+        excerpt: liveExcerpt(ev.name),
+        hook: LIVE_HOOK,
         content: liveLexical({
           intro,
           entries: applied.entries,
@@ -671,7 +675,7 @@ async function updateEvent(
           webUrl: ctx.config.webUrl,
         }),
         category: answer.category ?? 'conference',
-        seo: { title, description: intro.slice(0, 155) },
+        seo: { title, description: liveExcerpt(ev.name).slice(0, 155) },
         aiAssisted: true,
         status: 'draft',
         _status: 'draft',
@@ -759,31 +763,31 @@ async function updateEvent(
 }
 
 /**
- * The recap's games with their trailers: the live entries' own ("Trailer"
- * links), then a last look on YouTube for the others (trailers.ts).
+ * Each announcement of the recap with its trailer, in its own line: the live
+ * entries' YouTube links, then a last look on YouTube (trailers.ts) for the
+ * games none of them had. No separate "Watch" list (Alex, 2026-12-11).
  */
-async function recapTrailers(
-  ctx: ScoutContext,
-  ev: EventDoc,
-  blocks: Parameters<typeof toLexical>[0],
-): Promise<Map<string, { url: string; title: string; channelTitle: string; id: string }>> {
-  const games = listedGames(toLexical(blocks, []))
-  const out = new Map<string, { url: string; title: string; channelTitle: string; id: string }>()
-  for (const e of ev.entries ?? []) {
-    const t = e.game?.name && e.links.find((l) => /youtu\.?be/.test(l.url))
-    if (t && games.includes(e.game!.name))
-      out.set(e.game!.name, { url: t.url, title: e.headline, channelTitle: '', id: '' })
-  }
-  const rest = games.filter((g) => !out.has(g))
-  if (rest.length)
-    for (const [g, v] of await trailersFor(
-      ctx.payload,
-      ctx.fetch,
-      rest,
-      new Date(Date.parse(ev.startedAt) - 3_600_000),
-    ))
-      out.set(g, v)
-  return out
+async function recapWithTrailers(ctx: ScoutContext, ev: EventDoc, content: unknown) {
+  const entries = ev.entries ?? []
+  const own = entryTrailers(entries)
+  const covered = new Set(own.flatMap((t) => t.names))
+  const rest = [
+    ...new Set(entries.map((e) => e.game?.name ?? '').filter((g) => g && !covered.has(g))),
+  ]
+  const found = rest.length
+    ? await trailersFor(
+        ctx.payload,
+        ctx.fetch,
+        rest,
+        new Date(Date.parse(ev.startedAt) - 3_600_000),
+        [],
+        { maxSearches: 10 },
+      )
+    : new Map()
+  return linkItemTrailers(content, [
+    ...own,
+    ...[...found].map(([g, v]) => ({ names: [g], url: v.url })),
+  ]).content
 }
 
 /** The recap article, drafted when the live ends, validated like any draft. */
@@ -817,10 +821,7 @@ async function writeRecap(ctx: ScoutContext, settings: SettingsDoc, ev: EventDoc
     data: {
       title: clean.title,
       excerpt: clean.excerpt,
-      content: addTrailers(
-        toLexical(clean.blocks, [], recapVideos(entries)),
-        await recapTrailers(ctx, ev, clean.blocks),
-      ),
+      content: await recapWithTrailers(ctx, ev, toLexical(clean.blocks, [])),
       category: clean.category,
       seo: { title: clean.title, description: clean.seo_description },
       aiAssisted: true,

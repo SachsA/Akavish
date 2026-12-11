@@ -19,6 +19,7 @@ import { pickCover } from '@/scout/media'
 import { gameImagesHandler } from '@/scout/game-images-tool'
 import { handleInteraction, scoutReportHandler } from '@/scout/interactions'
 import { runLive } from '@/scout/live'
+import { LIVE_HOOK, liveExcerpt } from '@/scout/live-prompt'
 import { gatherReport } from '@/scout/report'
 import type { DiscordMessage } from '@/scout/discord'
 import { checkBudget } from '@/scout/budget'
@@ -1132,6 +1133,14 @@ describe('scout step 2 (drafts)', () => {
     ev = await event()
     expect(ev.status).toBe('ended')
     expect(await articleText(articleId, false)).toContain('The show is over')
+    // Its excerpt and hook: fixed, never the intro cut mid-sentence.
+    const page = (await payload.findByID({
+      collection: 'articles',
+      id: articleId,
+      overrideAccess: true,
+    })) as unknown as { excerpt: string; hook: string }
+    expect(page.excerpt).toBe(liveExcerpt('Scouttest Show'))
+    expect(page.hook).toBe(LIVE_HOOK)
     // English only while live: one French translation queued at the end.
     const translations = await payload.find({
       collection: 'payload-jobs',

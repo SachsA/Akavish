@@ -1,8 +1,9 @@
 // ─── Trailers in a showcase recap (2026-12-07) ───────────────────────────────
 // A recap lists the games shown ("**Metro 2039** · Feb 4. …"). Each one gets
-// " · Trailer" linking its official video when youtube.ts finds it, and
-// "Watch" lists them all. Used by the drafts of conference recaps (draft.ts),
-// the live recap (live.ts), and by hand on an article already written:
+// " · Trailer" linking its official video when youtube.ts finds it; "Watch"
+// keeps only the videos no item carries (since 2026-12-11). Used by the
+// drafts of conference recaps (draft.ts), the live recap (live.ts, with
+// linkItemTrailers), and by hand on an article already written:
 //   POST /api/scout/trailers { article: id | slug }   (editors)
 
 import type { Payload, PayloadRequest } from 'payload'
@@ -79,8 +80,9 @@ const urlsIn = (n: Node, out: Set<string> = new Set()): Set<string> => {
 
 /**
  * The body with each listed game's trailer: " · Trailer" at the end of its
- * item (unless the item already has a link), and every trailer in "Watch"
- * (made before "Sources" when missing). Unchanged when none is found. Pure.
+ * item (unless the item already has a link), and in "Watch" (made before
+ * "Sources" when missing) only those no item carries. Unchanged when none
+ * is found. Pure.
  */
 export function addTrailers(
   content: unknown,
@@ -100,7 +102,9 @@ export function addTrailers(
         n.children = [...(n.children ?? []), textNode(' · '), link('Trailer', v.url)]
         linked.add(v.url)
       }
-      if (v && !shown.includes(v)) shown.push(v)
+      // Linked in its item: not listed again under "Watch" (Alex, 2026-12-11:
+      // each announcement with its trailer, not two lists).
+      if (v && !linked.has(v.url) && !shown.includes(v)) shown.push(v)
       return
     }
     for (const ch of n.children ?? []) walk(ch)
@@ -143,6 +147,78 @@ export function addTrailers(
       : n,
   )
   return { ...c, root }
+}
+
+/** Lower case, accents dropped, anything else than letters and digits a single space. Pure. */
+const words = (s: string): string =>
+  s
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim()
+
+const plain = (n: Node): string =>
+  n.type === 'text' ? (n.text ?? '') : (n.children ?? []).map(plain).join('')
+
+export type ItemTrailer = { names: string[]; url: string }
+
+/**
+ * Each list item gets the trailer of the game it is about, at its end: the
+ * game it starts with ("BioShock Memento Mori: …", the longest name wins),
+ * else the one right after its first colon ("Best RPG: The Blood of
+ * Dawnwalker."). A trailer goes to one item only, an item with a link already
+ * gets none. No separate list: the live recap's announcements each carry
+ * their own trailer (Alex, 2026-12-11). Pure.
+ */
+export function linkItemTrailers(
+  content: unknown,
+  trailers: ItemTrailer[],
+): { content: unknown; linked: string[] } {
+  const c = content as Content | null
+  if (!c?.root || !trailers.length) return { content, linked: [] }
+  const root: Node = JSON.parse(JSON.stringify(c.root))
+  const used = urlsIn(root)
+  const items: Node[] = []
+  const walk = (n: Node) => {
+    if (n.type === 'listitem') {
+      if (!hasLink(n)) items.push(n)
+      return
+    }
+    for (const ch of n.children ?? []) walk(ch)
+  }
+  walk(root)
+  const candidates = trailers.flatMap((t) =>
+    t.names.map((name) => ({ name: words(name), url: t.url })).filter((x) => x.name),
+  )
+  const pick = (text: string) => {
+    const t = words(text)
+    let best: { name: string; url: string } | undefined
+    for (const x of candidates)
+      if (!used.has(x.url) && (t === x.name || t.startsWith(`${x.name} `)))
+        if (!best || x.name.length > best.name.length) best = x
+    return best
+  }
+  const done = new Set<Node>()
+  const linked: string[] = []
+  for (const at of ['start', 'after colon'] as const)
+    for (const item of items) {
+      if (done.has(item)) continue
+      const text = plain(item)
+      const colon = text.indexOf(':')
+      const best = at === 'start' ? pick(text) : colon > 0 ? pick(text.slice(colon + 1)) : undefined
+      if (!best) continue
+      const sentence = /[.!?…]\s*$/.test(text)
+      item.children = [
+        ...(item.children ?? []),
+        textNode(sentence ? ' ' : ' · '),
+        link('Trailer', best.url),
+      ]
+      used.add(best.url)
+      done.add(item)
+      linked.push(best.url)
+    }
+  return { content: { ...c, root }, linked }
 }
 
 /**
