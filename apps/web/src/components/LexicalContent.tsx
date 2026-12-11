@@ -131,11 +131,11 @@ function HighlightCards({ node, ctx }: { node: LexicalNode; ctx: Ctx }) {
         const kids = at < 0 ? all : all.filter((_, j) => j !== at && !(j === at - 1 && all[j].text?.trim() === ''))
         const title = href ? kids[0] : null
         const rest = href ? kids.slice(1) : kids
-        // "<Game>: the line" → the title, then "The line".
+        // "<Game>: the line" (French: "<Game> : …") → the title, then "The line".
         const first = rest[0]
-        const line = first?.text?.replace(/^:\s*/, '') ?? ''
+        const line = first?.text?.replace(/^\s*:\s*/, '') ?? ''
         const body =
-          first?.type === 'text' && first.text?.startsWith(':')
+          first?.type === 'text' && /^\s*:/.test(first.text ?? '')
             ? [{ ...first, text: line.charAt(0).toUpperCase() + line.slice(1) }, ...rest.slice(1)]
             : rest
         return (
