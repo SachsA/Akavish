@@ -17,7 +17,7 @@
     "@akavish/ui": "workspace:*",
     "@clerk/localizations": "4.29.3",
     "@clerk/nextjs": "^6.39.12",
-    "@sentry/nextjs": "^11.23.0",
+    "@sentry/nextjs": "^11.26.0",
     "@vercel/analytics": "^2.0.1",
     "clsx": "^2.1.1",
     "meilisearch": "^0.64.0",
