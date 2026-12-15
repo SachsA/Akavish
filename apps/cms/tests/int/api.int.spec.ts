@@ -88,6 +88,13 @@ afterAll(async () => {
   }
 })
 
+describe('database pool', () => {
+  it('listens to its own errors (a dropped idle connection never crashes the CMS)', () => {
+    const pool = (payload.db as unknown as { pool: { listenerCount: (e: string) => number } }).pool
+    expect(pool.listenerCount('error')).toBeGreaterThan(0)
+  })
+})
+
 describe('slugify', () => {
   it('lowercases, strips accents and collapses punctuation into dashes', () => {
     expect(slugify('  Élden Ring: Shadow of the Erdtree! ')).toBe(

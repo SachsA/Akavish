@@ -13,6 +13,12 @@ const standalone =
 
 const nextConfig: NextConfig = {
   ...standalone,
+  // Saving an article in /admin is a Server Action: the whole document goes up
+  // in one body. The TGA live page (115 announcements, English and French,
+  // ~450 KB of JSON) went over Next's 1 MB default (AKAVISH-CMS-2, 2026-12-11).
+  experimental: {
+    serverActions: { bodySizeLimit: '10mb' },
+  },
   images: {
     localPatterns: [
       {

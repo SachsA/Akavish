@@ -76,4 +76,10 @@ export const IGNORED_ERRORS = [
   // extension, flaky network, a chunk asked for mid-deploy). No stack, nothing
   // of ours to fix.
   /Event `[^`]*` \(type=[^)]*\) captured as promise rejection/,
+  // Clerk (sign-in) in a reader's browser it can't run in: its script blocked
+  // or unreachable (a firewall, an ad blocker; AKAVISH-WEB-7), or a browser too
+  // old for it (no isSecureContext; AKAVISH-WEB-5). The article still reads,
+  // only signing in is unavailable there.
+  /Failed to load Clerk/,
+  /isSecureContext is not defined/,
 ]

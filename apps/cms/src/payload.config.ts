@@ -42,6 +42,7 @@ import { ScoutEvents } from './collections/scout/ScoutEvents'
 import { ScoutUsage } from './collections/scout/ScoutUsage'
 import { gameImagesHandler } from './scout/game-images-tool'
 import { articleTrailersHandler } from './scout/trailers'
+import { watchPool } from './lib/db-pool'
 import { liveRecapHandler } from './scout/live-recap-tool'
 import { EsportMatches } from './collections/esport/EsportMatches'
 import { EsportTournaments } from './collections/esport/EsportTournaments'
@@ -118,6 +119,11 @@ export default buildConfig({
   // The scout's Discord slash commands (/live, event mode) are (re)registered
   // at start-up when the scout and its bot are configured. Never blocks boot.
   onInit: async (payload) => {
+    // An idle database connection dropped by the server or the network
+    // (AKAVISH-CMS-3, 2026-12-15) is an 'error' on the pool: with no listener
+    // Node throws it as an uncaught exception, which can take the CMS down. The
+    // pool replaces the connection by itself; it only needs saying.
+    watchPool(payload)
     const config = scoutConfig()
     if (!config.enabled || !config.bot || config.dryRun) return
     registerCommands(config.bot).then(
