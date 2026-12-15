@@ -115,7 +115,28 @@ async function articleState(payload: Payload, articleId: Id) {
   return doc ? { slug: doc.slug ?? '', closed: doc.commentsClosed === true } : null
 }
 
-async function findComment(payload: Payload, id: Id): Promise<CommentDoc | null> {
+/**
+ * A comment, or null. Inside a transaction (`req`), read through it and never
+ * with findByID: a findByID that misses throws, and Payload then rolls the
+ * whole transaction back, even when the caller catches the error. That is how
+ * a reader's deletion lost its own cascade (their votes deleted, then restored
+ * by the rollback) and failed on them: a comment hard-deleted earlier in the
+ * same transaction was still seen from outside it, so its recount hit a 404
+ * inside (CI, 2026-12-15).
+ */
+async function findComment(payload: Payload, id: Id, req?: PayloadRequest): Promise<CommentDoc | null> {
+  if (req) {
+    const { docs } = await payload.find({
+      collection: 'comments',
+      where: { id: { equals: id } },
+      limit: 1,
+      depth: 0,
+      pagination: false,
+      overrideAccess: true,
+      req,
+    })
+    return (docs[0] as unknown as CommentDoc | undefined) ?? null
+  }
   try {
     return (await payload.findByID({ collection: 'comments', id, depth: 0, overrideAccess: true })) as unknown as CommentDoc
   } catch {
@@ -511,7 +532,7 @@ async function removeComment(payload: Payload, comment: CommentDoc, req?: Payloa
     return
   }
   await hardDelete(payload, comment.id, req)
-  const parent = await findComment(payload, parentId)
+  const parent = await findComment(payload, parentId, req)
   if (parent?.status === 'deleted') {
     const { totalDocs } = await payload.count({
       collection: 'comments',
@@ -786,7 +807,7 @@ export async function removeReaderCommunityData(payload: Payload, readerId: Id, 
 
   // Placeholders of others left without any reply.
   for (const parentId of new Set(replies.map((r) => String(idOf(r.parent))))) {
-    const parent = await findComment(payload, parentId)
+    const parent = await findComment(payload, parentId, req)
     if (parent?.status !== 'deleted') continue
     const { totalDocs } = await payload.count({ collection: 'comments', where: { parent: { equals: parentId } }, overrideAccess: true, req })
     if (totalDocs === 0) await hardDelete(payload, parentId, req)
@@ -794,7 +815,7 @@ export async function removeReaderCommunityData(payload: Payload, readerId: Id, 
 
   const touched = new Set([...votes, ...reports].map((d) => String(idOf(d.comment))))
   for (const id of touched) {
-    const still = await findComment(payload, id)
+    const still = await findComment(payload, id, req)
     if (!still) continue
     try {
       await recountVotes(payload, id, req)

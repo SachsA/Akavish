@@ -267,6 +267,38 @@ describe('listing, votes and moderation', () => {
     expect(list.comments.find((c) => c.id === theirs.id)?.likes).toBe(0)
   })
 
+  // CI, 2026-12-15: the last reply under a "Comment deleted" left with its
+  // author's account, the placeholder went in the same transaction, then its
+  // recount hit a 404 inside it; Payload rolled the transaction back (votes
+  // restored) and the account couldn't be deleted. Before, it depended on the
+  // order the readers were deleted in.
+  it('the last replier of a "Comment deleted" can delete their account, votes and all', async () => {
+    const on = await newArticle('last-reply')
+    const [p, q] = [await reader('p'), await reader('q')]
+    const top = await post(p, 'Opening', undefined, on)
+    await voteComment(payload, q, top.id, 1)
+    await post(q, 'Only reply', top.id, on)
+    // The reply's notification is made without waiting: let it land first.
+    for (let i = 0; i < 50; i++) {
+      const { totalDocs } = await payload.count({
+        collection: 'reader-notifications' as never,
+        where: { reader: { equals: p.id } },
+        overrideAccess: true,
+      })
+      if (totalDocs > 0) break
+      await new Promise((r) => setTimeout(r, 100))
+    }
+
+    await deleteReader(payload, clerkId('p'))
+    expect((await listComments(payload, on)).comments[0]).toMatchObject({ status: 'deleted' })
+
+    expect(await deleteReader(payload, clerkId('q'))).toBe(true)
+    expect(await findReader(payload, clerkId('q'))).toBeNull()
+    expect((await listComments(payload, on)).comments).toHaveLength(0)
+    const votes = await payload.count({ collection: 'comment-votes', where: { comment: { equals: top.id } }, overrideAccess: true })
+    expect(votes.totalDocs).toBe(0)
+  })
+
   it('deleting an article deletes its comments', async () => {
     const on = await newArticle('gone')
     const l = await reader('l')

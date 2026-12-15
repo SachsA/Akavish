@@ -739,6 +739,17 @@ logs, Vercel Analytics. Search, keywords vs AI: §4.
 ## Known notes / gotchas
 
 - Run the CMS and web as **two separate processes** (ports 3001 and 3000).
+- **Inside a transaction (`req`), never let a Payload operation fail, even in a
+  try/catch** (2026-12-15): a `findByID` that misses or an `update` of a
+  document gone throws, and Payload rolls the whole transaction back before
+  the catch runs; everything after runs outside it. That is how a reader's
+  account deletion restored their own votes and then failed on them (the
+  last reply under a "Comment deleted" was theirs: the placeholder went in the
+  transaction, was still seen from outside it, and its recount hit a 404
+  inside). Read with `find` + `req` (`findComment(payload, id, req)` in
+  `src/lib/comments.ts`), which returns nothing instead of throwing. Seen in
+  CI as a flaky comments teardown (it depended on the order the readers were
+  deleted in); regression test "the last replier of a Comment deleted…".
 - **JSON-LD: one script per object** (`components/JsonLd.tsx`, 2026-11-27).
   A top-level array is valid for Google, but scripts that read
   `data["@context"]` (a browser extension, Safari) threw on it and Sentry
