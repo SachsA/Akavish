@@ -4,6 +4,7 @@
  * once per network and never twice; TikTok only with a visibility picked on
  * the card; esport results stay off; the card image is served signed.
  */
+import { sql } from '@payloadcms/db-postgres'
 import { getPayload, type Payload } from 'payload'
 import config from '@/payload.config'
 import type { FetchLike } from '@/scout/anthropic'
@@ -221,6 +222,79 @@ describe('social networks', () => {
     const delay = Date.parse(String(job!.waitUntil)) - Date.now()
     expect(delay).toBeGreaterThan(100_000)
     expect(delay).toBeLessThan(200_000)
+  })
+
+  // 2026-12-15: the same job ran twice in the same second; both runs read
+  // "not posted yet" and the article went out twice everywhere.
+  it('two runs at once still post once on each network', async () => {
+    const id = await newArticle('Twice')
+    await publish(id)
+    calls.length = 0
+    const [one, two] = await Promise.all([
+      runSocialPost(
+        payload,
+        { articleId: id, networks: ['discord', 'facebook', 'instagram'] },
+        deps,
+      ),
+      runSocialPost(
+        payload,
+        { articleId: id, networks: ['discord', 'facebook', 'instagram'] },
+        deps,
+      ),
+    ])
+    const posted = [...one, ...two].filter((r) => r.status === 'posted').map((r) => r.network)
+    expect(posted.sort()).toEqual(['discord', 'facebook', 'instagram'])
+    expect(calls.filter((c) => c.url.startsWith('https://discord.test/'))).toHaveLength(1)
+    expect(calls.filter((c) => c.url.endsWith('/PAGE/feed'))).toHaveLength(1)
+    expect(calls.filter((c) => c.url.endsWith('/IG/media'))).toHaveLength(1)
+    const r = await rows(id)
+    expect([r.discord.status, r.facebook.status, r.instagram.status]).toEqual([
+      'posted',
+      'posted',
+      'posted',
+    ])
+    // Out of the way of the next tests' Instagram spacing.
+    await payload.update({
+      collection: 'social-posts' as never,
+      where: { and: [{ article: { equals: id } }, { network: { equals: 'instagram' } }] },
+      data: { postedAt: new Date(Date.now() - 86_400_000).toISOString() } as never,
+      overrideAccess: true,
+    })
+  })
+
+  it('a post cut mid-way stays taken, but a manual retry takes it back after 15 minutes', async () => {
+    const id = await newArticle('Cut')
+    await publish(id)
+    await payload.create({
+      collection: 'social-posts' as never,
+      data: { article: id, network: 'facebook', status: 'processing' } as never,
+      overrideAccess: true,
+    })
+    calls.length = 0
+    expect(await runSocialPost(payload, { articleId: id, networks: ['facebook'] }, deps)).toEqual(
+      [],
+    )
+    expect(
+      await runSocialPost(
+        payload,
+        { articleId: id, networks: ['facebook'], retryFailed: true },
+        deps,
+      ),
+    ).toEqual([])
+    const db = payload.db as unknown as { drizzle: { execute: (q: unknown) => Promise<unknown> } }
+    await db.drizzle.execute(
+      sql`UPDATE "social_posts" SET "updated_at" = now() - interval '20 minutes' WHERE "article_id" = ${id}`,
+    )
+    expect(await runSocialPost(payload, { articleId: id, networks: ['facebook'] }, deps)).toEqual(
+      [],
+    )
+    const retried = await runSocialPost(
+      payload,
+      { articleId: id, networks: ['facebook'], retryFailed: true },
+      deps,
+    )
+    expect(retried.map((r) => `${r.network}:${r.status}`)).toEqual(['facebook:posted'])
+    expect(calls.filter((c) => c.url.endsWith('/PAGE/feed'))).toHaveLength(1)
   })
 
   it('posts once on Discord, Facebook and Instagram; TikTok gets its own card', async () => {

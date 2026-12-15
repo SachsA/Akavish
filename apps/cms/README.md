@@ -1082,6 +1082,17 @@ its own: `POST /api/social/post {"article": <id or slug>, "networks"?: [...]}`
 (editors) tries again. The job reports one line per article in the scout's
 Discord channel ("📣 Réseaux · …").
 
+**Never twice** (2026-12-15, the Luminosity article went out twice on Discord,
+Facebook and Instagram: the same job ran twice in the same second and both
+runs read "not posted yet"). Before sending anything, a run takes the article
+for that network in one statement (`claimRow`): it creates the row as
+"processing" (the unique index lets only one run do it) or switches an
+existing one to "processing" only if it still has a status it may post from.
+The other run skips that network. A row left "processing" (a redeploy
+mid-post) is never posted again on its own; after 15 minutes the retry
+endpoint above takes it back (check the network first, it may have gone out).
+TikTok keeps its own steps.
+
 **TikTok** follows its content sharing guidelines for Direct Post. Discord is
 the "post to TikTok" page:
 

@@ -12,6 +12,7 @@
 //     of its own after the others are posted.
 //   X: off by default; scout stories at or above a score, under a monthly cap.
 
+import { sql } from '@payloadcms/db-postgres'
 import { createHmac, timingSafeEqual } from 'node:crypto'
 import type { Payload, PayloadHandler, PayloadRequest } from 'payload'
 import { isEditorUser } from '../access/roles'
@@ -144,6 +145,58 @@ export async function saveRow(
     data: { article: articleId, network, ...data } as never,
     overrideAccess: true,
   })) as unknown as SocialRow
+}
+
+/** Whether this server can post on a network at all (its keys are set). */
+export function configured(cfg: SocialConfig, network: Network): boolean {
+  if (network === 'discord') return !!cfg.discordWebhook
+  if (network === 'facebook' || network === 'instagram') return !!cfg.meta
+  if (network === 'x') return !!cfg.x
+  return !!cfg.tiktok
+}
+
+/** A claim left "processing" longer than this was cut (a redeploy mid-post): a manual retry may take it. */
+export const STALE_CLAIM_MS = 15 * 60_000
+
+/**
+ * Take an article's post on one network for this run, in one statement, before
+ * posting: a new row (the unique article + network index lets only one run
+ * make it) or a row whose status may be posted from, switched to "processing"
+ * only if it still has it. False: another run has it, or it's done.
+ * (2026-12-15: the same job ran twice in the same second and the Luminosity
+ * article went out twice on Discord, Facebook and Instagram; both runs had
+ * read "not posted yet" before either had posted.)
+ */
+export async function claimRow(
+  payload: Payload,
+  articleId: number,
+  network: Network,
+  from: RowStatus[],
+  opts: { staleProcessing?: boolean; now?: Date } = {},
+): Promise<boolean> {
+  const row = await getRow(payload, articleId, network)
+  if (!row) {
+    try {
+      await payload.create({
+        collection: 'social-posts' as never,
+        data: { article: articleId, network, status: 'processing' } as never,
+        overrideAccess: true,
+      })
+      return true
+    } catch {
+      return false // made by the other run a moment ago
+    }
+  }
+  const staleBefore = new Date((opts.now ?? new Date()).getTime() - STALE_CLAIM_MS).toISOString()
+  const db = payload.db as unknown as { drizzle: { execute: (q: unknown) => Promise<unknown> } }
+  const res = (await db.drizzle.execute(sql`
+    UPDATE "social_posts" SET "status" = 'processing', "updated_at" = now()
+    WHERE "id" = ${Number(row.id)}
+      AND ("status"::text IN ${from}
+        OR (${opts.staleProcessing === true} AND "status" = 'processing' AND "updated_at" < ${staleBefore}))
+    RETURNING "id"`)) as { rows?: unknown[] } | unknown[]
+  const rows = Array.isArray(res) ? res : (res.rows ?? [])
+  return rows.length > 0
 }
 
 async function settingsOf(payload: Payload): Promise<SettingsDoc> {
@@ -465,9 +518,24 @@ export async function runSocialPost(
   for (const network of input.networks ?? NETWORKS) {
     if (!networkOn(settings, network)) continue
     const row = await getRow(payload, doc.id, network)
-    const redo = input.retryFailed && row?.status === 'failed'
+    // A manual retry: a failed post, or one cut mid-way (claimRow checks it's stale).
+    const redo = input.retryFailed && (row?.status === 'failed' || row?.status === 'processing')
     // "queued": an Instagram post put off to its slot (instagramSlot).
     if (row && row.status !== 'offered' && row.status !== 'queued' && !redo) continue
+    // TikTok has its own steps (its card, its button); every other network is
+    // taken by this run before anything is sent, or left to the run that has it.
+    if (
+      network !== 'tiktok' &&
+      configured(cfg, network) &&
+      !(await claimRow(
+        payload,
+        doc.id,
+        network,
+        ['offered', 'queued', ...(input.retryFailed ? (['failed'] as const) : [])],
+        { staleProcessing: input.retryFailed, now },
+      ))
+    )
+      continue
     try {
       let posted: Posted | null = null
       if (network === 'discord') {
