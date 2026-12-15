@@ -313,7 +313,11 @@ updated **root** `pnpm-lock.yaml` (CI uses `--frozen-lockfile` and will fail oth
   automatically too (a plain lower-case nickname only with one of its teams
   named: `detectPlayers`); names on team pages link to players
   (`fetchPlayerPages`). The hourly `esportCompetitions` job skips itself
-  while another run of it is on (payload.config.ts).
+  while another run of it is on (payload.config.ts). Not cached since
+  2026-12-15 (built on each visit, `connection()`, `CACHE.none`): robots read
+  each one about once, storing them was 56 % of the ISR writes. No
+  `revalidate` and no generateStaticParams on that route, or a player's page
+  fails (DYNAMIC_SERVER_USAGE).
 - **Trailers** (2026-12-07): showcase recaps and the live page link each
   game's official trailer, found on YouTube only on the show's, the platform
   holders' and the game's companies' channels (CMS `src/scout/youtube.ts`,

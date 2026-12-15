@@ -1159,9 +1159,11 @@ those tags (no tags → everything); more than 100 are sent as several pings
 (since 2026-12-07; before, over 100 dropped everything).
 
 **Esport pages** (2026-12-07, `src/esport/revalidate.ts`): the site keeps
-each competition and edition page a day, each team and player page two days
+each competition and edition page a day, each team page two days
 (`CACHE.roster`, 2026-12-10: robots crawl ~30,000 of them a day, ~90 % of the
-ISR writes). `esportRevalidate`
+ISR writes); player pages aren't cached at all since 2026-12-15 (built on
+each visit: robots read each one about once, storing them was 56 % of the ISR
+writes), so the pings to their tags only matter to the team pages. `esportRevalidate`
 (afterChange on esport players, teams, leagues, series, lineups, matches and
 tournaments) pings only the pages a visible change touches (`visibleChange`
 skips `updatedAt`, `lastAt`, `descriptionAt` / `Key`, `linkNames`,

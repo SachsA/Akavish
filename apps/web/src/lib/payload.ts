@@ -1348,14 +1348,14 @@ export async function fetchEsportPlayer(slug: string): Promise<{
 } | null> {
   const one = new URLSearchParams({ 'where[slug][equals]': slug, limit: '1', depth: '1' })
   for (const f of TEAM_FIELDS) one.set(`populate[esport-teams][${f}]`, 'true')
-  // Two days, pinged when the player or their lineups change (TAGS.esportPlayer, CACHE.roster).
+  // Not cached (CACHE.none, 2026-12-15): the page is built on each visit.
   const tags = [TAGS.esportPlayer(slug)]
-  const doc = (await cmsDocs('esport-players', one, tags, CACHE.roster))[0]
+  const doc = (await cmsDocs('esport-players', one, tags, CACHE.none))[0]
   const player = doc ? playerOf(doc) : null
   if (!player) return null
   const team = teamNow(player)?.team ?? null
   const [lineups, matches] = await Promise.all([
-    cmsDocs('esport-lineups', lineupQuery(['where[members][in]', player.id]), tags, CACHE.roster).then((d) =>
+    cmsDocs('esport-lineups', lineupQuery(['where[members][in]', player.id]), tags, CACHE.none).then((d) =>
       d.map(lineupOf).filter((l): l is Lineup => l !== null)
     ),
     team?.pandaId != null ? teamMatches(team.pandaId).catch(() => []) : Promise.resolve([] as EsportRow[]),

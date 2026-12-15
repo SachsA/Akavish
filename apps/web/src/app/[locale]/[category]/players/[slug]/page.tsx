@@ -1,27 +1,23 @@
 // /esport/players/<slug> ("zywoo"): one player (views.tsx), or
 // /esport/players/cs2: the Players tab for one game (../index-view.tsx; no
-// player has a game's name as slug). Under /esport only. Rendered on its first
-// visit, then cached; the sync runs hourly.
+// player has a game's name as slug). Under /esport only. A player's page is
+// built on each visit (not cached, 2026-12-15); the game lists are cached.
 import type { Metadata } from 'next'
 import { notFound, permanentRedirect } from 'next/navigation'
-import { LOCALES, isLocale, localizePath } from '@/lib/i18n/config'
-import { ESPORT_GAMES, isEsportGame } from '@/lib/esport'
+import { connection } from 'next/server'
+import { isLocale, localizePath } from '@/lib/i18n/config'
+import { isEsportGame } from '@/lib/esport'
 import { fetchMovedSlug, fetchEsportPlayer } from '@/lib/payload'
 import { PlayerView, playerMetadata } from './views'
 import { PlayersIndex, playersIndexMetadata } from '../index-view'
 
-// A day since 2026-12-07 (Vercel bill: robots rebuilt ~70,000 player pages a day),
-// two days since 2026-12-10 (CACHE.roster).
-// The CMS pings the page when the player, their lineups, their team's matches or
-// an article naming them change (TAGS.esportPlayer, esportTeamMatches). The
-// game lists (/esport/players/cs2) keep their 5 minutes (their reads).
-// CACHE.roster (a literal: Next reads it at build time).
-export const revalidate = 172800
-
-// The five game lists are built ahead; a player is rendered on their first visit.
-export function generateStaticParams() {
-  return LOCALES.flatMap((locale) => ESPORT_GAMES.map((slug) => ({ locale, category: 'esport', slug })))
-}
+// Built on each visit (2026-12-15, Vercel bill): robots read ~23,000 player
+// pages a day, each about once, so storing them cost 56 % of the ISR writes for
+// pages nobody read again. A player's page and its own reads aren't cached at
+// all (`connection()` below, CACHE.none); a game list's reads keep their cache
+// (5 minutes, pinged). It was a day from 2026-12-07, two days from 2026-12-10.
+// No `revalidate` and no generateStaticParams here: either makes Next try to
+// store the page, and a player's page then fails (DYNAMIC_SERVER_USAGE).
 
 type Params = { params: Promise<{ locale: string; category: string; slug: string }> }
 
@@ -38,6 +34,8 @@ export default async function Page({ params }: Params) {
   const { locale, category, slug } = await params
   if (category !== 'esport' || !valid(slug)) notFound()
   if (isEsportGame(slug)) return <PlayersIndex rawLocale={locale} game={slug} />
+  // Built on this visit, never stored (see above).
+  await connection()
   const found = await fetchEsportPlayer(slug).catch(() => null)
   if (!found) {
     // An old address (its PandaScore id appended): the page moved.

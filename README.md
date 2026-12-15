@@ -52,7 +52,8 @@ The **CMS** (Payload, port 3001) owns the content and the database. It exposes a
 REST API at `http://localhost:3001/api`. The **web** app (port 3000) is a thin
 frontend: its server components fetch published articles from the CMS via
 `CMS_URL` and render them, cached (5 min for lists, 1 h for the rest; esport
-team and player pages 15 min, competitions, editions and the esport lists 1 h;
+team pages two days and pinged, player pages not cached at all (built on each
+visit, 2026-12-15), competitions, editions and the esport lists 1 h;
 links don't prefetch, to keep the Vercel bill down); the CMS
 pings the web's `/api/revalidate` after each public change with the cache tags
 of what changed, so only those pages rebuild and new articles show at once. The **mobile** app hits the same CMS API. Newsletter

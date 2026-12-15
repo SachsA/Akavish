@@ -77,6 +77,13 @@ export const CACHE = {
    * after a year) can lag up to two days. Dates are drawn in the browser.
    */
   roster: 172_800,
+  /**
+   * Not cached at all: a player's page (2026-12-15). Robots read ~23,000 of
+   * them a day, each about once, so each read rebuilt and stored a page that
+   * nobody read again (56 % of the ISR writes). Built on each visit instead,
+   * from the CMS: a fraction of a second more on the first view, always fresh.
+   */
+  none: 0,
   /** The sitemap (TAGS.sitemap). */
   sitemap: 3600,
 } as const
