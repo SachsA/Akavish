@@ -128,7 +128,7 @@ export async function ListPage({
           fetchGameDlcs(game.id, slug).catch(() => []),
           // Our own review of it, if we wrote one (2026-12-16, Alex: "the only way to
           // find it was the news list"): its main game first.
-          fetchArticles({ gameId: game.id, category: 'reviews', limit: 5, cacheTags: [TAGS.game(slug)] })
+          fetchArticles({ gameId: game.id, category: 'review', limit: 5, cacheTags: [TAGS.game(slug)] })
             .then((r) => r.data)
             .catch(() => [] as Article[]),
         ])
