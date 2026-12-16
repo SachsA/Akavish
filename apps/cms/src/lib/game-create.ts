@@ -32,10 +32,16 @@ interface IgdbHit {
   artworks?: Array<{ image_id?: string }>
   screenshots?: Array<{ image_id?: string }>
   platforms?: Array<{ name?: string; abbreviation?: string }>
+  /** IGDB theme ids (not expanded). */
+  themes?: number[]
 }
 
 const FIELDS =
-  'fields name,first_release_date,cover.image_id,artworks.image_id,screenshots.image_id,platforms.name,platforms.abbreviation;'
+  'fields name,first_release_date,cover.image_id,artworks.image_id,screenshots.image_id,platforms.name,platforms.abbreviation,themes;'
+
+/** IGDB's "Erotic" theme: never offered, never made into a page (2026-12-16, Alex's search for "cyberpunk"). */
+export const ADULT_THEME = 42
+export const isAdult = (r: { themes?: number[] | null }) => (r.themes ?? []).includes(ADULT_THEME)
 
 async function igdb<T>(body: string, deps: Deps): Promise<T[] | null> {
   const fetchImpl = deps.fetch ?? fetch
@@ -116,7 +122,15 @@ export async function searchGames(
   }))
   let rows: IgdbHit[] = []
   try {
-    rows = (await igdb<IgdbHit>(`search "${q}"; ${FIELDS} limit 12;`, deps)) ?? []
+    // The game itself, not its editions (a GOTY, a Deluxe: `version_parent`).
+    rows = (
+      (await igdb<IgdbHit>(
+        `search "${q}"; ${FIELDS} where version_parent = null; limit 20;`,
+        deps,
+      )) ?? []
+    )
+      .filter((r) => !isAdult(r))
+      .slice(0, 12)
   } catch (err) {
     payload.logger.warn({ msg: '[games] IGDB search failed', error: String(err) })
   }
@@ -261,7 +275,7 @@ export async function createFromIgdb(
     payload.logger.warn({ msg: '[games] IGDB lookup failed', igdbId, error: String(err) })
     return { ok: false, error: 'unavailable' }
   }
-  if (!row?.name) return { ok: false, error: 'not-found' }
+  if (!row?.name || isAdult(row)) return { ok: false, error: 'not-found' }
 
   const { docs: platforms } = await payload.find({
     collection: 'platforms',

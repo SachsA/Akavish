@@ -24,7 +24,7 @@ import {
   type RunInput,
 } from '@/lib/my-games'
 import { RunForm } from './RunForm'
-import { field, FormatSelect, label, linkButton, Modal, PlatformSelect, primary, secondary, useListApi } from './shared'
+import { field, FormatSelect, label, linkButton, Modal, PlatformSelect, primary, useListApi } from './shared'
 
 const base =
   'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border text-sm font-medium transition-colors disabled:opacity-60'
@@ -249,11 +249,16 @@ export function ListDialog({
               {t.gameList.remove}
             </button>
           )}
-          <button type="button" className={secondary} onClick={() => setRunForm('new')} disabled={busy}>
-            {t.gameList.logRun}
-          </button>
           <button type="button" className={primary} onClick={save} disabled={busy || !status}>
             {busy ? t.gameList.saving : t.gameList.save}
+          </button>
+        </div>
+
+        {/* Finished or dropped: its own box, the main thing to do once played (2026-12-16, Alex didn't see it). */}
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-emerald-800 bg-emerald-950/30 px-4 py-3">
+          <span className="text-sm font-semibold text-zinc-100">{t.gameList.runPrompt}</span>
+          <button type="button" className={primary} onClick={() => setRunForm('new')} disabled={busy}>
+            {t.gameList.logRun}
           </button>
         </div>
 

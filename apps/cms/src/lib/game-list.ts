@@ -79,7 +79,7 @@ export type RunCheck = { ok: true; run: RunInput } | { ok: false; error: string 
 
 /**
  * A playthrough as the reader sent it, checked field by field. Required:
- * outcome, platform, format, year, hours, rating (1 to 10); the kind of run
+ * outcome, platform, format, year, hours, rating (1 to 10, half points too); the kind of run
  * for a finished one. Optional: the day (in that year, not in the future), a
  * review (5,000 characters at most) and its spoiler flag. Pure.
  */
@@ -110,8 +110,9 @@ export function cleanRun(raw: unknown, now: Date): RunCheck {
   const hours = Math.round(Number(r.hours) * 10) / 10
   if (!Number.isFinite(hours) || hours <= 0 || hours > MAX_HOURS)
     return { ok: false, error: 'bad-hours' }
+  // Half points too (8.5): 1 to 10 by steps of 0.5.
   const rating = Number(r.rating)
-  if (!Number.isInteger(rating) || rating < 1 || rating > 10)
+  if (!Number.isInteger(rating * 2) || rating < 1 || rating > 10)
     return { ok: false, error: 'bad-rating' }
   const text = typeof r.review === 'string' ? r.review.replace(/\r\n?/g, '\n').trim() : ''
   if (text.length > MAX_REVIEW) return { ok: false, error: 'review-too-long' }
@@ -374,7 +375,10 @@ export async function gameInList(payload: Payload, readerId: Id, gameId: Id) {
 
 export type ListOutcome =
   | { ok: true }
-  | { ok: false; error: 'not-found' | 'too-many-games' | 'too-many-next' | 'bad-platform' | 'bad-status' }
+  | {
+      ok: false
+      error: 'not-found' | 'too-many-games' | 'too-many-next' | 'bad-platform' | 'bad-status'
+    }
 
 async function findEntry(payload: Payload, readerId: Id, gameId: Id) {
   const { docs } = await payload.find({
@@ -388,6 +392,7 @@ async function findEntry(payload: Payload, readerId: Id, gameId: Id) {
     (docs[0] as unknown as {
       id: number
       status: EntryStatus
+      listBefore?: ListStatus | null
       platform?: unknown
       format?: Format | null
     }) ?? null
@@ -444,7 +449,8 @@ export async function setEntry(
   const format =
     input.format === undefined ? undefined : isFormat(input.format) ? input.format : null
   const existing = await findEntry(payload, readerId, gameId)
-  const data: Record<string, unknown> = { status: input.status }
+  // Moved by hand: no list to go back to any more.
+  const data: Record<string, unknown> = { status: input.status, listBefore: null }
   if (platform !== undefined) data.platform = platform
   if (format !== undefined) data.format = format
   if (input.status === 'next' && existing?.status !== 'next') {
@@ -528,17 +534,27 @@ async function syncEntryWithRuns(
   const outcome = latestOutcome(docs as unknown as Parameters<typeof latestOutcome>[0])
   const entry = await findEntry(payload, readerId, gameId)
   if (!outcome) {
-    if (entry && (entry.status === 'finished' || entry.status === 'abandoned'))
-      await payload.update({
-        collection: 'game-entries',
-        id: entry.id,
-        data: { status: 'backlog' } as never,
-        overrideAccess: true,
-      })
+    // No playthrough left: back to the list it was in before the first one,
+    // or out of the lists if it came with its run.
+    if (!entry || isListStatus(entry.status)) return
+    if (!entry.listBefore) {
+      await payload.delete({ collection: 'game-entries', id: entry.id, overrideAccess: true })
+      return
+    }
+    let status: ListStatus = entry.listBefore
+    if (status === 'next' && (await nextPosition(payload, readerId)).count >= MAX_NEXT)
+      status = 'backlog'
+    await payload.update({
+      collection: 'game-entries',
+      id: entry.id,
+      data: { status, listBefore: null } as never,
+      overrideAccess: true,
+    })
     return
   }
   if (entry) {
     const data: Record<string, unknown> = { status: outcome }
+    if (isListStatus(entry.status)) data.listBefore = entry.status
     if (!entry.platform && fallback) data.platform = fallback.platform
     if (!entry.format && fallback) data.format = fallback.format
     await payload.update({

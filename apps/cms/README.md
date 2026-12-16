@@ -34,7 +34,7 @@ pnpm devsafe           # clears .next and starts dev on port 3001
 | `users`    | CMS editors — Payload auth (separate from reader auth, which is Clerk), each with a `role` (admin / editor / writer) and an *Author profile*. See "Roles" below. Password resets go out via Resend — see below. |
 | `subscribers` | Newsletter sign-ups (double opt-in). Admins can read them; nobody can add one by hand. See "Newsletter" below. |
 | `readers`, `bookmarks`, `game-follows` | Reader accounts (one per Clerk account) with their role badge, their saved articles and followed games. Admins only; written by the site and Clerk's webhook. See "Reader accounts" below. |
-| `game-entries`, `game-runs` | Readers' game lists (*Ma liste de jeux*): one entry per reader and game (its list, platform, format, Prochains order) and their playthroughs (finished or dropped, platform, format, year, day, hours, rating, kind of run, review, spoilers). Admin group **Readers**, read-only; written by the site only. See "Game lists" below. |
+| `game-entries`, `game-runs` | Readers' game lists (the site's *Mon backlog*): one entry per reader and game (its list, platform, format, Prochains order) and their playthroughs (finished or dropped, platform, format, year, day, hours, rating, kind of run, review, spoilers). Admin group **Readers**, read-only; written by the site only. See "Game lists" below. |
 | `comments`, `comment-votes`, `comment-reports` + global `community-settings` | Comments under articles, likes / dislikes, reports, and the switches (comments on, reports before auto-hide). Admin group **Community**. See "Comments" below. |
 | `scout-sources`, `scout-items`, `scout-stories`, `scout-usage` + global `scout-settings` | The AI scout (admin group **Scout**). See "AI scout" below. |
 
@@ -269,29 +269,33 @@ Setup in production: `DEPLOYMENT.md` §6.5b.
 
 ## Game lists (`src/lib/game-list.ts`, 2026-12-16)
 
-A reader's own games, on the site's *Ma liste de jeux* (`/account/game-list`)
+A reader's own games, on the site's *Mon backlog* (`/account/game-list`)
 and the **Add to my list** button of every game page. Two collections
 (`collections/GameLists.ts`, 🟠 migration `20261215_155657_game_lists`):
 
 - `game-entries`: one per reader and game (unique), its list (`playing`,
   `next`, `backlog`, `wishlist`, or `finished` / `abandoned` for the history),
   platform, format (physical, digital, subscription), `position` in Prochains
-  (10 games at most there), 3,000 games at most per reader;
+  (10 games at most there), `listBefore` (the list it was in when a run moved
+  it to the history), 3,000 games at most per reader;
 - `game-runs`: each playthrough, finished or abandoned. Required: platform,
   format, year (1970 to this year), hours (over 0, 10,000 at most), rating 1
-  to 10, and the kind of run for a finished one (`main`, `extras`,
+  to 10 by half points, and the kind of run for a finished one (`main`, `extras`,
   `complete`); optional: the day (in that year, not ahead) and a review
   (5,000 characters) with its `spoilers` box. 20 per game.
 
 A game reaches the history only through a run: the latest run (year, then
 day, then when it was logged) sets `finished` or `abandoned`; deleting the
-last run sends it back to the backlog. `cleanRun`, `latestOutcome` and the
+last run sends it back to `listBefore` (To play if Prochains is full), or
+deletes the entry when it came with that run (no `listBefore`). Moving a game
+by hand clears `listBefore`. `cleanRun`, `latestOutcome` and the
 visibility helpers are pure (`game-list.test.ts`); the flows, cascades and
 endpoints are in `tests/int/game-list.int.spec.ts`.
 
 **Any game** (`src/lib/game-create.ts`): the search looks in our games by
-name, then on IGDB (`IGDB_CLIENT_ID` / `IGDB_CLIENT_SECRET`, the scout's),
-and marks the IGDB games we already have (by `igdbId`). Picking one we don't
+name, then on IGDB (`IGDB_CLIENT_ID` / `IGDB_CLIENT_SECRET`, the scout's:
+the games themselves, not their editions, `version_parent = null`; never a
+game with IGDB's erotic theme, 42, `isAdult`, nor made into a page), and marks the IGDB games we already have (by `igdbId`). Picking one we don't
 have creates its page from IGDB only: name, first release with the consoles
 we know (`matchPlatforms`, tested against the real 24), `addedBy` (the reader,
 admins only), then in the background an official image (artwork, screenshot

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { cleanRun, cleanVisibility, latestOutcome, visibilityOf } from './game-list'
-import { matchPlatforms, searchText } from './game-create'
+import { isAdult, matchPlatforms, searchText } from './game-create'
 
 const now = new Date('2026-12-15T12:00:00Z')
 const run = (over: Record<string, unknown> = {}) => ({
@@ -61,7 +61,9 @@ describe('cleanRun', () => {
     expect(cleanRun(run({ hours: 10_001 }), now)).toEqual({ ok: false, error: 'bad-hours' })
     expect(cleanRun(run({ rating: 0 }), now)).toEqual({ ok: false, error: 'bad-rating' })
     expect(cleanRun(run({ rating: 11 }), now)).toEqual({ ok: false, error: 'bad-rating' })
-    expect(cleanRun(run({ rating: 7.5 }), now)).toEqual({ ok: false, error: 'bad-rating' })
+    expect(cleanRun(run({ rating: 7.25 }), now)).toEqual({ ok: false, error: 'bad-rating' })
+    expect(cleanRun(run({ rating: 0.5 }), now)).toEqual({ ok: false, error: 'bad-rating' })
+    expect(cleanRun(run({ rating: 7.5 }), now)).toMatchObject({ ok: true, run: { rating: 7.5 } })
     expect(cleanRun(run({ review: 'x'.repeat(5001) }), now)).toEqual({
       ok: false,
       error: 'review-too-long',
@@ -116,6 +118,14 @@ describe('visibility', () => {
       history: 'public',
       reviews: 'public',
     })
+  })
+})
+
+describe('isAdult', () => {
+  it("IGDB's erotic theme", () => {
+    expect(isAdult({ themes: [1, 42] })).toBe(true)
+    expect(isAdult({ themes: [1, 17] })).toBe(false)
+    expect(isAdult({})).toBe(false)
   })
 })
 

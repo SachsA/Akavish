@@ -196,7 +196,27 @@ describe('playthroughs', () => {
     if (!first.ok) throw new Error()
     expect(await deleteRun(payload, reader.id, second.id)).toBe(true)
     expect(await deleteRun(payload, reader.id, first.id)).toBe(true)
-    expect((await gameInList(payload, reader.id, g)).entry?.status).toBe('backlog')
+    // Back to the list it was in before its first run, not the backlog.
+    expect((await gameInList(payload, reader.id, g)).entry?.status).toBe('playing')
+  })
+
+  it('a game that came with its run leaves with it; one moved by hand stays where it was put', async () => {
+    const reader = await ensureReader(payload, clerk('b'))
+    const g = await game('Came with its run')
+    const made = await addRun(payload, reader.id, g, run())
+    if (!made.ok) throw new Error()
+    expect(await deleteRun(payload, reader.id, made.id)).toBe(true)
+    expect((await gameInList(payload, reader.id, g)).entry).toBeNull()
+
+    const h = await game('Moved by hand')
+    await setEntry(payload, reader.id, h, { status: 'wishlist' })
+    const second = await addRun(payload, reader.id, h, run())
+    if (!second.ok) throw new Error()
+    await setEntry(payload, reader.id, h, { status: 'next' }) // played again: back in Prochains by hand
+    await updateRun(payload, reader.id, second.id, run({ year: 2026 })) // the run moves it to the history again
+    expect((await gameInList(payload, reader.id, h)).entry?.status).toBe('finished')
+    await deleteRun(payload, reader.id, second.id)
+    expect((await gameInList(payload, reader.id, h)).entry?.status).toBe('next')
   })
 
   it('a run on a game not in a list puts it in the history, with its platform', async () => {
@@ -304,6 +324,25 @@ describe('new game pages from IGDB', () => {
     const found = await searchGames(payload, `${RUN} Gone`, deps)
     expect(found.ours.map((h) => h.gameId)).toContain(made.gameId)
     expect(found.igdb).toEqual([])
+  })
+
+  it('never offers nor makes an erotic game', async () => {
+    const reader = await ensureReader(payload, clerk('x'))
+    const id = IGDB_BASE + 5
+    const clean = IGDB_BASE + 6
+    const deps = {
+      fetch: fakeFetch({
+        [id]: { id, name: `${RUN} Adult Thing`, themes: [42] },
+        [clean]: { id: clean, name: `${RUN} Adult Free`, themes: [1] },
+      }),
+      background: false,
+    }
+    const found = await searchGames(payload, `${RUN} Adult`, deps)
+    expect(found.igdb.map((h) => h.igdbId)).toEqual([clean])
+    expect(await createFromIgdb(payload, reader.id, id, deps)).toEqual({
+      ok: false,
+      error: 'not-found',
+    })
   })
 
   it(`at most ${MAX_CREATED_PER_DAY} new pages a day per reader`, async () => {

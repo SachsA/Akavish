@@ -25,7 +25,7 @@ export function ConfidentialitePage() {
         de profils de lecteurs et nous n’utilisons aucun cookie publicitaire. Si
         vous créez un compte, nous conservons votre adresse e-mail pour vous
         permettre de vous reconnecter, ainsi que les articles que vous
-        enregistrez, les jeux et les équipes, tournois et matchs esport que vous suivez, les notifications qui les concernent, et votre liste de jeux si vous en tenez une. Si vous vous abonnez à la newsletter, nous
+        enregistrez, les jeux et les équipes, tournois et matchs esport que vous suivez, les notifications qui les concernent, et votre backlog (votre liste de jeux) si vous en tenez un. Si vous vous abonnez à la newsletter, nous
         conservons votre adresse e-mail pour vous l’envoyer, jusqu’à votre
         désinscription. Rien de plus.
       </p>
@@ -69,17 +69,17 @@ export function ConfidentialitePage() {
         achemine. Désactiver le push, ou supprimer votre compte, l’efface.
       </p>
       <p>
-        <strong>Si vous tenez une liste de jeux.</strong> Les jeux de vos listes
-        (en cours, prochains, backlog, envies), avec la plateforme et le format
+        <strong>Si vous tenez un backlog.</strong> Les jeux de vos listes
+        (en cours, prochains, à faire, envies), avec la plateforme et le format
         choisis, et vos parties : terminée ou abandonnée, plateforme, format,
         année (et le jour si vous l’indiquez), heures, note, type de partie, et
         votre avis si vous en écrivez un. Qui peut voir chaque partie est gardé
         aussi ; pour l’instant rien n’en est public, vous seul voyez votre
-        liste. Quand vous cherchez un jeu, les mots tapés partent vers IGDB
+        backlog. Quand vous cherchez un jeu, les mots tapés partent vers IGDB
         depuis notre serveur, sans votre nom ; ajouter un jeu pas encore sur
         Akavish crée sa fiche depuis IGDB, et nous notons quel compte l’a
         ajouté (jamais affiché). Vous pouvez tout retirer à tout moment, tout
-        télécharger en CSV depuis la liste, et supprimer votre compte efface
+        télécharger en CSV depuis la page, et supprimer votre compte efface
         tout.
       </p>
       <p>
@@ -173,7 +173,7 @@ export function ConfidentialitePage() {
         Servir le site, le sécuriser et le maintenir en état de marche relève de
         notre intérêt légitime à faire fonctionner une publication. Votre compte
         existe parce que vous l’avez demandé : il s’agit de l’exécution d’un
-        contrat, tout comme votre liste de jeux, vos commentaires et vos votes. La modération des
+        contrat, tout comme votre backlog, vos commentaires et vos votes. La modération des
         commentaires repose sur notre intérêt légitime à une discussion
         respectueuse et sur notre obligation légale de retirer un contenu
         illicite qui nous est signalé. La newsletter repose sur votre consentement, donné en cochant la

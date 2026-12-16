@@ -1,6 +1,6 @@
 import type { CollectionConfig } from 'payload'
 import { admins } from '../access/roles'
-import { ENTRY_STATUSES, FORMATS, RUN_KINDS, RUN_OUTCOMES } from '../lib/game-list'
+import { ENTRY_STATUSES, FORMATS, LIST_STATUSES, RUN_KINDS, RUN_OUTCOMES } from '../lib/game-list'
 
 // ─── A reader's own games (2026-12-15, "Ma liste de jeux" V1, lib/game-list.ts) ─────
 // One entry per reader and game, in one of their lists (En cours, Prochains,
@@ -38,6 +38,17 @@ export const GameEntries: CollectionConfig = {
     },
     // Their order in Prochains (up next), lowest first.
     { name: 'position', type: 'number' },
+    {
+      // The list it was in when a playthrough moved it to the history: where
+      // it goes back if that playthrough is deleted (2026-12-16, Alex: deleting
+      // a run sent Cyberpunk to the backlog). Empty: it came with its run, and
+      // deleting the last run takes it out.
+      name: 'listBefore',
+      type: 'select',
+      enumName: 'enum_game_entries_list_before',
+      options: LIST_STATUSES.map((s) => ({ label: s, value: s })),
+      admin: { readOnly: true },
+    },
   ],
 }
 

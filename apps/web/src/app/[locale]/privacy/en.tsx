@@ -18,7 +18,7 @@ export function PrivacyPage() {
         Reading Akavish requires no account and no tracking. We do not sell or
         share your data for advertising, we do not build profiles of readers, and
         we do not use advertising cookies. If you create an account, we hold your
-        email address so you can log back in, the articles you save, the games and the esport teams, tournaments and matches you follow, the notifications about them, and your game list if you keep one. If you subscribe to the newsletter,
+        email address so you can log back in, the articles you save, the games and the esport teams, tournaments and matches you follow, the notifications about them, and your backlog (your list of games) if you keep one. If you subscribe to the newsletter,
         we hold your email address to send it, until you unsubscribe. Nothing
         more.
       </p>
@@ -59,16 +59,16 @@ export function PrivacyPage() {
         deletes it.
       </p>
       <p>
-        <strong>If you keep a game list.</strong> The games in your lists (playing,
-        up next, backlog, wishlist), with the platform and format you choose, and
+        <strong>If you keep a backlog.</strong> The games in your lists (playing,
+        up next, to play, wishlist), with the platform and format you choose, and
         your playthroughs: finished or dropped, platform, format, year (and the
         day if you give it), hours, rating, the kind of run, and your review if
         you write one. Who you choose to show each part to is kept too; for now
-        nothing of it is public, only you see your list. When you search for a
+        nothing of it is public, only you see your backlog. When you search for a
         game, the words you type go to IGDB from our server, without your name;
         adding a game that isn&rsquo;t on Akavish yet creates its page from
         IGDB, and we note which account added it (never shown). You can remove
-        any of it at any time, download all of it as a CSV file from the list,
+        any of it at any time, download all of it as a CSV file from the page,
         and deleting your account deletes all of it.
       </p>
       <p>
@@ -153,7 +153,7 @@ export function PrivacyPage() {
         Serving the site and keeping it secure and working rests on our legitimate
         interest in running a functioning publication. Your account exists because
         you asked for it — that is performance of a contract; so are your
-        game list, comments and votes. Moderating comments rests on our legitimate interest
+        backlog, comments and votes. Moderating comments rests on our legitimate interest
         in a civil discussion and on our legal duty to remove illegal content
         once it is reported to us. The newsletter
         rests on your consent, given by ticking the box on the sign-up form; you

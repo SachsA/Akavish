@@ -11,6 +11,7 @@ import type { PlatformInfo } from '@/lib/platforms'
 import {
   dayOf,
   MAX_REVIEW,
+  RATINGS,
   RUN_KINDS,
   type Format,
   type MyRun,
@@ -45,6 +46,8 @@ export function RunForm({
   const [format, setFormat] = useState<Format | ''>(initial?.format ?? defaults?.format ?? '')
   const [year, setYear] = useState(String(initial?.year ?? thisYear))
   const [date, setDate] = useState(dayOf(initial?.date ?? null))
+  const [withDay, setWithDay] = useState(Boolean(initial?.date))
+  const today = new Date().toISOString().slice(0, 10)
   const [hours, setHours] = useState(initial ? String(initial.hours) : '')
   const [rating, setRating] = useState(initial ? String(initial.rating) : '')
   const [review, setReview] = useState(initial?.review ?? '')
@@ -63,8 +66,8 @@ export function RunForm({
         kind: outcome === 'finished' ? kind : null,
         platform,
         format: format as Format,
-        year: Number(year),
-        date: date || null,
+        year: withDay && date ? Number(date.slice(0, 4)) : Number(year),
+        date: withDay && date ? date : null,
         hours: Number(hours.replace(',', '.')),
         rating: Number(rating),
         review: review.trim() || null,
@@ -135,30 +138,42 @@ export function RunForm({
           <FormatSelect id={`${id}-format`} value={format} onChange={setFormat} required />
         </div>
         <div>
-          <label htmlFor={`${id}-year`} className={label}>
-            {t.gameList.year}
-          </label>
-          <select id={`${id}-year`} className={field} value={year} onChange={(e) => setYear(e.target.value)}>
-            {years.map((y) => (
-              <option key={y} value={y}>
-                {y}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div>
-          <label htmlFor={`${id}-date`} className={label}>
-            {t.gameList.date}
-          </label>
-          <input
-            id={`${id}-date`}
-            type="date"
-            className={field}
-            value={date}
-            min={`${year}-01-01`}
-            max={`${year}-12-31`}
-            onChange={(e) => setDate(e.target.value)}
-          />
+          {/* One field: the year, or the day if they add it (its year is the run's). */}
+          <div className="flex items-baseline justify-between gap-2">
+            <label htmlFor={`${id}-when`} className={label}>
+              {t.gameList.when}
+            </label>
+            <button
+              type="button"
+              className="text-xs text-emerald-400 hover:text-emerald-300"
+              onClick={() => {
+                if (withDay && date) setYear(date.slice(0, 4))
+                setWithDay(!withDay)
+              }}
+            >
+              {withDay ? t.gameList.yearOnly : t.gameList.addDay}
+            </button>
+          </div>
+          {withDay ? (
+            <input
+              id={`${id}-when`}
+              type="date"
+              className={field}
+              required
+              value={date}
+              min="1970-01-01"
+              max={today}
+              onChange={(e) => setDate(e.target.value)}
+            />
+          ) : (
+            <select id={`${id}-when`} className={field} value={year} onChange={(e) => setYear(e.target.value)}>
+              {years.map((y) => (
+                <option key={y} value={y}>
+                  {y}
+                </option>
+              ))}
+            </select>
+          )}
         </div>
         <div>
           <label htmlFor={`${id}-hours`} className={label}>
@@ -186,9 +201,9 @@ export function RunForm({
             required
           >
             <option value="">…</option>
-            {Array.from({ length: 10 }, (_, i) => 10 - i).map((n) => (
+            {RATINGS.map((n) => (
               <option key={n} value={n}>
-                {n}
+                {t.gameList.ratingValue(n)}
               </option>
             ))}
           </select>

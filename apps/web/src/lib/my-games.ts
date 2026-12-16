@@ -17,9 +17,13 @@ export type Visibility = (typeof VISIBILITIES)[number]
 export const VISIBILITY_BLOCKS = ['current', 'upcoming', 'history', 'reviews'] as const
 export type VisibilityBlock = (typeof VISIBILITY_BLOCKS)[number]
 
-/** The page's tabs: the present, the future, the past. */
-export const TABS = ['playing', 'next', 'backlog', 'wishlist', 'history'] as const
+/** The page's tabs: the present, the future, the past (finished and dropped apart, 2026-12-16). */
+export const TABS = ['playing', 'next', 'backlog', 'wishlist', 'finished', 'abandoned'] as const
 export type Tab = (typeof TABS)[number]
+export const isListTab = (tab: Tab): tab is ListStatus => (LIST_STATUSES as readonly string[]).includes(tab)
+
+/** Ratings out of 10, half points too, best first. */
+export const RATINGS = Array.from({ length: 19 }, (_, i) => 10 - i / 2)
 
 export const MAX_NEXT = 10
 export const MAX_REVIEW = 5000
@@ -110,7 +114,7 @@ export function isReleased(
 export const defaultStatus = (released: boolean): ListStatus => (released ? 'backlog' : 'wishlist')
 
 /** Entries of one tab, in its order: Prochains by position, the others newest first. Pure. */
-export function entriesOf(entries: MyEntry[], tab: Exclude<Tab, 'history'>): MyEntry[] {
+export function entriesOf(entries: MyEntry[], tab: ListStatus): MyEntry[] {
   const mine = entries.filter((e) => e.status === tab)
   if (tab === 'next') return mine.sort((a, b) => (a.position ?? 0) - (b.position ?? 0))
   return mine.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))

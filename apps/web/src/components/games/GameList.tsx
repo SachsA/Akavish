@@ -15,6 +15,7 @@ import { platformShort, type PlatformInfo } from '@/lib/platforms'
 import {
   entriesOf,
   historyByYear,
+  isListTab,
   LIST_STATUSES,
   moveInList,
   TABS,
@@ -26,6 +27,7 @@ import {
   type MyEntry,
   type MyGames,
   type MyRun,
+  type RunOutcome,
   type SearchHit,
   type Tab,
 } from '@/lib/my-games'
@@ -38,7 +40,7 @@ export function GameList({ initial, platforms }: { initial: MyGames; platforms: 
   const [data, setData] = useState(initial)
   const [tab, setTab] = useState<Tab>(() => {
     const first = TABS.find((x) =>
-      x === 'history' ? initial.runs.length : initial.entries.some((e) => e.status === x)
+      isListTab(x) ? initial.entries.some((e) => e.status === x) : initial.runs.some((r) => r.outcome === x)
     )
     return first ?? 'backlog'
   })
@@ -63,7 +65,9 @@ export function GameList({ initial, platforms }: { initial: MyGames; platforms: 
   }
 
   const count = (x: Tab) =>
-    x === 'history' ? new Set(data.runs.map((r) => r.game)).size : data.entries.filter((e) => e.status === x).length
+    isListTab(x)
+      ? data.entries.filter((e) => e.status === x).length
+      : new Set(data.runs.filter((r) => r.outcome === x).map((r) => r.game)).size
 
   const editingEntry = editing ? (data.entries.find((e) => e.game === editing) ?? null) : null
   const editingGame = editing ? data.games[editing] : undefined
@@ -95,8 +99,17 @@ export function GameList({ initial, platforms }: { initial: MyGames; platforms: 
       )}
 
       <div role="tabpanel" className="mt-6">
-        {tab === 'history' ? (
-          <History data={data} platforms={platforms} onEdit={setEditing} />
+        {!isListTab(tab) ? (
+          <History
+            outcome={tab}
+            data={data}
+            platforms={platforms}
+            busy={busy}
+            onEdit={setEditing}
+            onDelete={(run) =>
+              act(() => ask(`/api/my-games/runs?run=${run.id}&game=${run.game}`, { method: 'DELETE' }))
+            }
+          />
         ) : (
           <EntryList
             tab={tab}
@@ -104,6 +117,7 @@ export function GameList({ initial, platforms }: { initial: MyGames; platforms: 
             platforms={platforms}
             busy={busy}
             onEdit={setEditing}
+            onRemove={(game) => act(() => ask(`/api/my-games?game=${encodeURIComponent(game)}`, { method: 'DELETE' }))}
             onMove={(game, status) =>
               act(() => ask('/api/my-games', { method: 'POST', body: { gameId: game, status } }))
             }
@@ -154,14 +168,16 @@ function EntryList({
   platforms,
   busy,
   onEdit,
+  onRemove,
   onMove,
   onOrder,
 }: {
-  tab: Exclude<Tab, 'history'>
+  tab: ListStatus
   data: MyGames
   platforms: PlatformInfo[]
   busy: boolean
   onEdit: (game: string) => void
+  onRemove: (game: string) => void
   onMove: (game: string, status: ListStatus) => void
   onOrder: (ids: string[]) => void
 }) {
@@ -184,6 +200,7 @@ function EntryList({
             platforms={platforms}
             busy={busy}
             onEdit={onEdit}
+            onRemove={onRemove}
             onMove={onMove}
             order={
               tab === 'next'
@@ -207,6 +224,7 @@ function EntryRow({
   platforms,
   busy,
   onEdit,
+  onRemove,
   onMove,
   order,
 }: {
@@ -215,6 +233,7 @@ function EntryRow({
   platforms: PlatformInfo[]
   busy: boolean
   onEdit: (game: string) => void
+  onRemove: (game: string) => void
   onMove: (game: string, status: ListStatus) => void
   order?: { up?: () => void; down?: () => void; rank: number }
 }) {
@@ -281,23 +300,34 @@ function EntryRow({
         <button type="button" className={secondary} onClick={() => onEdit(entry.game)} disabled={busy}>
           {t.gameList.editRun}
         </button>
+        <RemoveButton
+          label={t.gameList.removeLabel(g.name)}
+          disabled={busy}
+          onClick={() => window.confirm(t.gameList.removeConfirm) && onRemove(entry.game)}
+        />
       </div>
     </li>
   )
 }
 
 function History({
+  outcome,
   data,
   platforms,
+  busy,
   onEdit,
+  onDelete,
 }: {
+  outcome: RunOutcome
   data: MyGames
   platforms: PlatformInfo[]
+  busy: boolean
   onEdit: (game: string) => void
+  onDelete: (run: MyRun) => void
 }) {
   const { t } = useI18n()
-  const years = historyByYear(data.runs)
-  if (!years.length) return <p className="text-zinc-400">{t.gameList.empty.history}</p>
+  const years = historyByYear(data.runs.filter((r) => r.outcome === outcome))
+  if (!years.length) return <p className="text-zinc-400">{t.gameList.empty[outcome]}</p>
   return (
     <div className="space-y-10">
       {years.map((y) => (
@@ -310,7 +340,15 @@ function History({
           </h2>
           <ul className="divide-y divide-zinc-800">
             {y.runs.map((r) => (
-              <RunRow key={r.id} run={r} data={data} platforms={platforms} onEdit={onEdit} />
+              <RunRow
+                key={r.id}
+                run={r}
+                data={data}
+                platforms={platforms}
+                busy={busy}
+                onEdit={onEdit}
+                onDelete={onDelete}
+              />
             ))}
           </ul>
         </section>
@@ -323,12 +361,16 @@ function RunRow({
   run,
   data,
   platforms,
+  busy,
   onEdit,
+  onDelete,
 }: {
   run: MyRun
   data: MyGames
   platforms: PlatformInfo[]
+  busy: boolean
   onEdit: (game: string) => void
+  onDelete: (run: MyRun) => void
 }) {
   const { t } = useI18n()
   const g = data.games[run.game]
@@ -347,11 +389,6 @@ function RunRow({
           <Link href={`/game/${g.slug}`} className="font-semibold text-zinc-100 hover:text-emerald-400">
             {g.name}
           </Link>
-          <span
-            className={`text-xs font-semibold ${run.outcome === 'finished' ? 'text-emerald-400' : 'text-zinc-400'}`}
-          >
-            {t.gameList.outcomes[run.outcome]}
-          </span>
           <span className="text-sm font-bold text-white">{t.gameList.ratingOf(run.rating)}</span>
         </div>
         <p className="text-xs text-zinc-400">{details.join(' · ')}</p>
@@ -365,14 +402,45 @@ function RunRow({
             <p className="mt-1 text-sm text-zinc-300 whitespace-pre-line line-clamp-4">{run.review}</p>
           ))}
       </div>
-      <button type="button" className={`${linkButton} self-start`} onClick={() => onEdit(run.game)}>
-        {t.gameList.editRun}
-      </button>
+      <div className="flex shrink-0 items-start gap-2">
+        <button type="button" className={secondary} onClick={() => onEdit(run.game)} disabled={busy}>
+          {t.gameList.editRun}
+        </button>
+        <RemoveButton
+          label={t.gameList.deleteRunLabel(g.name)}
+          disabled={busy}
+          onClick={() => window.confirm(t.gameList.deleteRunConfirm) && onDelete(run)}
+        />
+      </div>
     </li>
   )
 }
 
-/** Any game: ours first, then IGDB's we don't have (adding one creates its page). */
+/** The small × next to Edit: out of the backlog (a game) or deleted (a playthrough), after a confirm. */
+function RemoveButton({ label: text, disabled, onClick }: { label: string; disabled: boolean; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      aria-label={text}
+      title={text}
+      className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-zinc-700 text-zinc-400 hover:border-red-500 hover:text-red-400 disabled:opacity-60"
+    >
+      <svg aria-hidden="true" viewBox="0 0 20 20" className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2">
+        <path d="M5 5l10 10M15 5L5 15" strokeLinecap="round" />
+      </svg>
+    </button>
+  )
+}
+
+/**
+ * Any game: ours first, then IGDB's we don't have (adding one creates its
+ * page). The list it goes to is picked next to the search (the tab the reader
+ * is on by default; from Finished or Dropped, To play). Once added, the search
+ * clears and says where it went (2026-12-16, Alex: no scrolling past the
+ * results, choose the list).
+ */
 function GameSearch({ tab, onAdded }: { tab: Tab; onAdded: () => Promise<void> }) {
   const { t } = useI18n()
   const ask = useListApi()
@@ -380,11 +448,13 @@ function GameSearch({ tab, onAdded }: { tab: Tab; onAdded: () => Promise<void> }
   const [q, setQ] = useState('')
   const [hits, setHits] = useState<{ ours: SearchHit[]; igdb: SearchHit[] } | null>(null)
   const [pending, setPending] = useState<string | null>(null)
-  const [added, setAdded] = useState<Set<string>>(new Set())
+  const [done, setDone] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [picked, setPicked] = useState<{ tab: Tab; status: ListStatus } | null>(null)
   const seq = useRef(0)
-  // Added to the tab the reader is on; from the history, to the backlog.
-  const status: ListStatus = tab === 'history' ? 'backlog' : tab
+  const input = useRef<HTMLInputElement>(null)
+  // The tab's list until the reader picks another one (on this tab).
+  const status: ListStatus = picked && picked.tab === tab ? picked.status : isListTab(tab) ? tab : 'backlog'
 
   useEffect(() => {
     const query = q.trim()
@@ -399,11 +469,19 @@ function GameSearch({ tab, onAdded }: { tab: Tab; onAdded: () => Promise<void> }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [q])
 
+  function clear() {
+    seq.current++
+    setQ('')
+    setHits(null)
+    setError(null)
+  }
+
   async function add(hit: SearchHit) {
     const key = hit.gameId ? `g${hit.gameId}` : `i${hit.igdbId}`
     if (pending) return
     setPending(key)
     setError(null)
+    setDone(null)
     try {
       let gameId = hit.gameId ? String(hit.gameId) : null
       if (!gameId) {
@@ -414,7 +492,8 @@ function GameSearch({ tab, onAdded }: { tab: Tab; onAdded: () => Promise<void> }
         gameId = made.gameId
       }
       await ask('/api/my-games', { method: 'POST', body: { gameId, status } })
-      setAdded((s) => new Set(s).add(key))
+      clear()
+      setDone(t.gameList.search.addedTo(hit.name, t.gameList.statuses[status]))
       await onAdded()
     } catch (err) {
       setError((err as Error).message)
@@ -435,58 +514,107 @@ function GameSearch({ tab, onAdded }: { tab: Tab; onAdded: () => Promise<void> }
             </span>
           )}
         </span>
-        {added.has(key) ? (
-          <span className="text-xs text-emerald-400">{t.gameList.search.added}</span>
-        ) : (
-          <button type="button" className={secondary} onClick={() => add(hit)} disabled={pending !== null}>
-            {pending === key
-              ? hit.gameId
-                ? t.gameList.saving
-                : t.gameList.search.creating
-              : t.gameList.search.addTo(t.gameList.statuses[status])}
-          </button>
-        )}
+        <button type="button" className={secondary} onClick={() => add(hit)} disabled={pending !== null}>
+          {pending === key ? (hit.gameId ? t.gameList.saving : t.gameList.search.creating) : t.gameList.search.add}
+        </button>
       </li>
     )
   }
 
+  const shown = hits && q.trim().length >= 2 ? hits : null
   return (
     <div className="rounded-lg border border-zinc-800 bg-zinc-900 p-4">
-      <label htmlFor={`${id}-q`} className={label}>
-        {t.gameList.search.label}
-      </label>
-      <input
-        id={`${id}-q`}
-        type="search"
-        className={field}
-        placeholder={t.gameList.search.placeholder}
-        value={q}
-        onChange={(e) => setQ(e.target.value)}
-        autoComplete="off"
-      />
+      <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-3">
+        <div>
+          <label htmlFor={`${id}-q`} className={label}>
+            {t.gameList.search.label}
+          </label>
+          <div className="relative">
+            <input
+              ref={input}
+              id={`${id}-q`}
+              type="text"
+              className={`${field} pr-9`}
+              placeholder={t.gameList.search.placeholder}
+              value={q}
+              onChange={(e) => {
+                setQ(e.target.value)
+                setDone(null)
+              }}
+              onKeyDown={(e) => e.key === 'Escape' && clear()}
+              autoComplete="off"
+            />
+            {q && (
+              <button
+                type="button"
+                onClick={() => {
+                  clear()
+                  input.current?.focus()
+                }}
+                aria-label={t.gameList.search.clear}
+                title={t.gameList.search.clear}
+                className="absolute right-1.5 top-1/2 -translate-y-1/2 inline-flex h-6 w-6 items-center justify-center rounded text-zinc-400 hover:text-white"
+              >
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 20 20"
+                  className="w-4 h-4"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                >
+                  <path d="M5 5l10 10M15 5L5 15" strokeLinecap="round" />
+                </svg>
+              </button>
+            )}
+          </div>
+        </div>
+        <div>
+          <label htmlFor={`${id}-into`} className={label}>
+            {t.gameList.search.into}
+          </label>
+          <select
+            id={`${id}-into`}
+            className={field}
+            value={status}
+            onChange={(e) => setPicked({ tab, status: e.target.value as ListStatus })}
+          >
+            {LIST_STATUSES.map((s) => (
+              <option key={s} value={s}>
+                {t.gameList.statuses[s]}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
       {error && (
         <p role="status" className="mt-2 text-sm text-danger">
           {error}
         </p>
       )}
-      {hits && q.trim().length >= 2 && (
+      {done && (
+        <p role="status" className="mt-2 text-sm text-emerald-400">
+          {done}
+        </p>
+      )}
+      {shown && (
         <div className="mt-3 space-y-3" aria-live="polite">
-          {hits.ours.length === 0 && hits.igdb.length === 0 && (
+          {shown.ours.length === 0 && shown.igdb.length === 0 && (
             <p className="text-sm text-zinc-400">{t.gameList.search.none}</p>
           )}
-          {hits.ours.length > 0 && (
+          {shown.ours.length > 0 && (
             <div>
               <h3 className="text-xs uppercase tracking-widest text-zinc-500 font-bold">{t.gameList.search.ours}</h3>
-              <ul className="divide-y divide-zinc-800">{hits.ours.map(row)}</ul>
+              <ul className="divide-y divide-zinc-800">{shown.ours.map(row)}</ul>
             </div>
           )}
-          {hits.igdb.length > 0 && (
+          {shown.igdb.length > 0 && (
             <div>
               <h3 className="text-xs uppercase tracking-widest text-zinc-500 font-bold">
                 {t.gameList.search.igdb}{' '}
                 <span className="normal-case tracking-normal font-normal">· {t.gameList.search.igdbHint}</span>
               </h3>
-              <ul className="divide-y divide-zinc-800">{hits.igdb.map(row)}</ul>
+              <ul className="divide-y divide-zinc-800">{shown.igdb.map(row)}</ul>
             </div>
           )}
         </div>
