@@ -32,7 +32,8 @@ import {
   type Tab,
 } from '@/lib/my-games'
 import { ListDialog } from './AddToList'
-import { field, label, linkButton, secondary, useListApi } from './shared'
+import { field, label, linkButton, Modal, secondary, useListApi } from './shared'
+import { RunForm } from './RunForm'
 
 export function GameList({ initial, platforms }: { initial: MyGames; platforms: PlatformInfo[] }) {
   const { t } = useI18n()
@@ -74,7 +75,7 @@ export function GameList({ initial, platforms }: { initial: MyGames; platforms: 
 
   return (
     <div>
-      <GameSearch tab={tab} onAdded={reload} />
+      <GameSearch tab={tab} platforms={platforms} onAdded={reload} />
 
       <div role="tablist" aria-label={t.gameList.title} className="mt-8 flex flex-wrap gap-1 border-b border-zinc-800">
         {TABS.map((x) => (
@@ -438,11 +439,12 @@ function RemoveButton({ label: text, disabled, onClick }: { label: string; disab
 /**
  * Any game: ours first, then IGDB's we don't have (adding one creates its
  * page). The list it goes to is picked next to the search (the tab the reader
- * is on by default; from Finished or Dropped, To play). Once added, the search
+ * is on by default); Finished or Dropped opens the playthrough form (rating,
+ * review) and the game goes in with it. Once added, the search
  * clears and says where it went (2026-12-16, Alex: no scrolling past the
  * results, choose the list).
  */
-function GameSearch({ tab, onAdded }: { tab: Tab; onAdded: () => Promise<void> }) {
+function GameSearch({ tab, platforms, onAdded }: { tab: Tab; platforms: PlatformInfo[]; onAdded: () => Promise<void> }) {
   const { t } = useI18n()
   const ask = useListApi()
   const id = useId()
@@ -451,11 +453,14 @@ function GameSearch({ tab, onAdded }: { tab: Tab; onAdded: () => Promise<void> }
   const [pending, setPending] = useState<string | null>(null)
   const [done, setDone] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [picked, setPicked] = useState<{ tab: Tab; status: ListStatus } | null>(null)
+  const [picked, setPicked] = useState<{ tab: Tab; status: Tab } | null>(null)
+  // Added as finished or dropped: its playthrough first (rating, review), then it's in.
+  const [runFor, setRunFor] = useState<{ gameId: string; name: string; outcome: RunOutcome } | null>(null)
   const seq = useRef(0)
   const input = useRef<HTMLInputElement>(null)
-  // The tab's list until the reader picks another one (on this tab).
-  const status: ListStatus = picked && picked.tab === tab ? picked.status : isListTab(tab) ? tab : 'backlog'
+  // The tab's list until the reader picks another one (on this tab). Finished
+  // and Dropped too (2026-12-16, Alex): the game goes in with its playthrough.
+  const status: Tab = picked && picked.tab === tab ? picked.status : tab
 
   useEffect(() => {
     const query = q.trim()
@@ -491,6 +496,10 @@ function GameSearch({ tab, onAdded }: { tab: Tab; onAdded: () => Promise<void> }
           body: { igdbId: hit.igdbId },
         })
         gameId = made.gameId
+      }
+      if (!isListTab(status)) {
+        setRunFor({ gameId, name: hit.name, outcome: status })
+        return
       }
       await ask('/api/my-games', { method: 'POST', body: { gameId, status } })
       clear()
@@ -584,13 +593,20 @@ function GameSearch({ tab, onAdded }: { tab: Tab; onAdded: () => Promise<void> }
             id={`${id}-into`}
             className={field}
             value={status}
-            onChange={(e) => setPicked({ tab, status: e.target.value as ListStatus })}
+            onChange={(e) => setPicked({ tab, status: e.target.value as Tab })}
           >
             {LIST_STATUSES.map((s) => (
               <option key={s} value={s}>
                 {t.gameList.statuses[s]}
               </option>
             ))}
+            <optgroup label={t.gameList.search.played}>
+              {(['finished', 'abandoned'] as const).map((s) => (
+                <option key={s} value={s}>
+                  {t.gameList.tabs[s]}
+                </option>
+              ))}
+            </optgroup>
           </select>
         </div>
       </div>
@@ -603,6 +619,23 @@ function GameSearch({ tab, onAdded }: { tab: Tab; onAdded: () => Promise<void> }
         <p role="status" className="mt-2 text-sm text-emerald-400">
           {done}
         </p>
+      )}
+      {runFor && (
+        <Modal title={`${t.gameList.logRun} · ${runFor.name}`} onClose={() => setRunFor(null)}>
+          <RunForm
+            platforms={platforms}
+            defaults={{ outcome: runFor.outcome }}
+            onSubmit={async (run) => {
+              await ask('/api/my-games/runs', { method: 'POST', body: { gameId: runFor.gameId, run } })
+              const label = t.gameList.tabs[runFor.outcome]
+              setRunFor(null)
+              clear()
+              setDone(t.gameList.search.addedTo(runFor.name, label))
+              await onAdded()
+            }}
+            onCancel={() => setRunFor(null)}
+          />
+        </Modal>
       )}
       {shown && (
         <div className="mt-3 space-y-3" aria-live="polite">

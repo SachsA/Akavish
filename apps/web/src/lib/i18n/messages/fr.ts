@@ -219,6 +219,7 @@ export const fr: Messages = {
       creating: 'On crée la fiche…',
       none: 'Aucun jeu trouvé.',
       add: 'Ajouter',
+      played: 'Déjà joué (note et avis)',
       into: 'Ajouter dans',
       clear: 'Effacer la recherche',
       addedTo: (name: string, list: string) => `${name} ajouté à ${list}.`,

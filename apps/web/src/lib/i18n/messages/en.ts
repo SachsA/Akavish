@@ -221,6 +221,7 @@ export const en = {
       creating: 'Creating the page…',
       none: 'No game found.',
       add: 'Add',
+      played: 'Already played (rating and review)',
       into: 'Add to',
       clear: 'Clear the search',
       addedTo: (name: string, list: string) => `${name} added to ${list}.`,

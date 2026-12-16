@@ -33,14 +33,14 @@ export function RunForm({
   platforms: PlatformInfo[]
   gamePlatforms?: string[]
   /** The game's platform and format in the list, when set. */
-  defaults?: { platform?: string | null; format?: Format | null }
+  defaults?: { platform?: string | null; format?: Format | null; outcome?: RunOutcome }
   onSubmit: (run: RunInput) => Promise<void>
   onCancel: () => void
 }) {
   const { t } = useI18n()
   const id = useId()
   const thisYear = new Date().getFullYear()
-  const [outcome, setOutcome] = useState<RunOutcome>(initial?.outcome ?? 'finished')
+  const [outcome, setOutcome] = useState<RunOutcome>(initial?.outcome ?? defaults?.outcome ?? 'finished')
   const [kind, setKind] = useState<RunKind>(initial?.kind ?? 'main')
   const [platform, setPlatform] = useState(initial?.platform ?? defaults?.platform ?? gamePlatforms?.[0] ?? '')
   const [format, setFormat] = useState<Format | ''>(initial?.format ?? defaults?.format ?? '')
