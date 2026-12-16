@@ -357,6 +357,8 @@ export const fr: Messages = {
         .filter(Boolean)
         .join(' et ')
         .replace(/^/, 'Temps de '),
+    ourReview: 'Le test d’Akavish',
+    readReview: 'Lire le test',
     dlcOf: 'DLC / extension de',
     dlcs: 'DLC et extensions :',
     achievements: 'Succès',

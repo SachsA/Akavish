@@ -24,6 +24,7 @@ import { TAGS } from '@/lib/revalidate'
 import { breadcrumbList } from '@/lib/structured-data'
 import { JsonLd } from '@/components/JsonLd'
 import { ArticleCard } from '@/components/ArticleCard'
+import { ScoreBadge } from '@/components/ScoreBadge'
 import { PAGE_SIZE, pagedTitle, pageHref, parsePage } from '@/lib/pagination'
 import { Pagination } from '@/components/Pagination'
 import Link from '@/components/LocaleLink'
@@ -120,13 +121,19 @@ export async function ListPage({
   const achievements =
     page === 1 ? summarize(await fetchGameAchievements(game.id, slug).catch(() => []), locale) : null
   // IGDB's time to beat and Akavish players' finished playthroughs together (game lists V2).
-  const [stats, dlcs] =
+  const [stats, dlcs, reviews] =
     page === 1
       ? await Promise.all([
           fetchGameStats(game.id, slug).catch(() => null),
           fetchGameDlcs(game.id, slug).catch(() => []),
+          // Our own review of it, if we wrote one (2026-12-16, Alex: "the only way to
+          // find it was the news list"): its main game first.
+          fetchArticles({ gameId: game.id, category: 'reviews', limit: 5, cacheTags: [TAGS.game(slug)] })
+            .then((r) => r.data)
+            .catch(() => [] as Article[]),
         ])
-      : [null, []]
+      : [null, [], [] as Article[]]
+  const ourReview = reviews.find((a) => a.game?.id === game.id) ?? reviews[0]
   const ourRuns = (stats?.mainRuns ?? 0) + (stats?.extrasRuns ?? 0) + (stats?.completeRuns ?? 0)
   const blended = page === 1 ? blendTtb(game.timeToBeat ?? null, stats) : null
   const ttb = blended && blended.count >= TTB_MIN_COUNT ? blended : undefined
@@ -264,6 +271,23 @@ export async function ListPage({
           )}
         </div>
       </header>
+
+      {ourReview && (
+        <Link
+          href={`/article/${ourReview.slug}`}
+          className="group mb-6 flex items-center gap-5 rounded-lg border border-zinc-800 bg-zinc-900 p-5 hover:border-emerald-700 transition-colors"
+        >
+          {typeof ourReview.score === 'number' && <ScoreBadge score={ourReview.score} size="lg" />}
+          <span className="min-w-0 flex-1">
+            <span className="block text-xs uppercase tracking-widest text-zinc-400 font-bold">{t.game.ourReview}</span>
+            <span className="mt-1 block text-lg font-bold text-white group-hover:text-emerald-400 transition-colors">
+              {ourReview.title}
+            </span>
+            {ourReview.excerpt && <span className="mt-1 block text-sm text-zinc-400 line-clamp-2">{ourReview.excerpt}</span>}
+          </span>
+          <span className="hidden sm:block shrink-0 text-sm text-emerald-400">{t.game.readReview} →</span>
+        </Link>
+      )}
 
       {(ttb || achievements) && (
         <div className={`mb-12 grid gap-4 ${ttb && achievements ? 'lg:grid-cols-[1fr_2fr]' : ''} items-start`}>

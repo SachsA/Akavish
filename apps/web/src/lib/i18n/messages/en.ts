@@ -359,6 +359,8 @@ export const en = {
         .filter(Boolean)
         .join(' and ')
         .replace(/^/, 'Times of '),
+    ourReview: 'Akavish’s review',
+    readReview: 'Read the review',
     dlcOf: 'DLC / expansion of',
     dlcs: 'DLC and expansions:',
     achievements: 'Achievements',
