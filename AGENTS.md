@@ -94,7 +94,9 @@ updated **root** `pnpm-lock.yaml` (CI uses `--frozen-lockfile` and will fail oth
   `apps/cms/src/lib/readers.ts`, and their game list (`game-entries`,
   `game-runs`: `apps/cms/src/lib/game-list.ts`, any game from IGDB through
   `game-create.ts`; web *Mon backlog* `/account/game-list`, *Add to my
-  backlog* on game pages, `/api/my-games*`, `lib/my-games.ts`). The web reaches it server to server with
+  backlog* on game pages, `/api/my-games*`, `lib/my-games.ts`; V2: players'
+  ratings and reviews on game pages `lib/game-reviews.ts`, `/api/game-reviews*`,
+  backlog alerts `lib/game-alerts.ts`, DLC `games.parentGame`). The web reaches it server to server with
   `READER_API_SECRET` after checking the Clerk session
   (`apps/web/src/lib/readers.ts`, `/api/bookmarks`, `/api/follows`,
   `/account`); Clerk's

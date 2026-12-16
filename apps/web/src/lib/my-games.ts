@@ -36,7 +36,51 @@ export interface MyGame {
   releaseDate: string | null
   releasePrecision: string | null
   platforms: string[]
+  /** IGDB's and the players' together (`blendTtb`), as on the game page. */
   timeToBeat: { main?: number | null; extras?: number | null; complete?: number | null } | null
+  /** A DLC or an expansion: its game. */
+  parent?: { name: string; slug: string } | null
+}
+
+/** What the players say about a game (CMS lib/game-reviews.ts, `game-stats`). */
+export interface PlayerStats {
+  ratingAvg: number | null
+  ratingCount: number
+  main: number | null
+  mainRuns: number
+  extras: number | null
+  extrasRuns: number
+  complete: number | null
+  completeRuns: number
+}
+
+export type Ttb = { main: number | null; extras: number | null; complete: number | null; count: number }
+
+/**
+ * IGDB's time to beat and the players' finished runs together, kind by kind:
+ * the average of everyone's times (IGDB's average weighs its number of
+ * players). `igdb` is null when IGDB has none worth showing. Pure, tested.
+ */
+export function blendTtb(igdb: Ttb | null, players: PlayerStats | null): Ttb | null {
+  const igdbCount = igdb?.count ?? 0
+  const out: Ttb = { main: null, extras: null, complete: null, count: 0 }
+  let any = false
+  for (const kind of ['main', 'extras', 'complete'] as const) {
+    const a = igdb?.[kind] ?? null
+    const b = players?.[kind] ?? null
+    const n = players?.[`${kind}Runs`] ?? 0
+    const parts: Array<[number, number]> = []
+    if (a && igdbCount) parts.push([a, igdbCount])
+    if (b && n) parts.push([b, n])
+    if (!parts.length) continue
+    const weight = parts.reduce((s, [, w]) => s + w, 0)
+    out[kind] = Math.round((parts.reduce((s, [v, w]) => s + v * w, 0) / weight) * 2) / 2
+    any = true
+  }
+  if (!any) return null
+  const runs = (players?.mainRuns ?? 0) + (players?.extrasRuns ?? 0) + (players?.completeRuns ?? 0)
+  out.count = igdbCount + runs
+  return out
 }
 
 export interface MyEntry {
@@ -96,6 +140,36 @@ export interface SearchHit {
   year: number | null
   image: string | null
   platforms: string[]
+  /** A DLC or an expansion: its game's name. */
+  parentName?: string | null
+}
+
+/** A player's review on a game page (CMS lib/game-reviews.ts `ReviewView`). */
+export interface GameReview {
+  id: number
+  author: { name: string; role: string }
+  rating: number
+  outcome: RunOutcome
+  kind: RunKind | null
+  platform: string
+  hours: number
+  year: number
+  review: string
+  spoilers: boolean
+  createdAt: string
+  hidden: boolean
+  mine: boolean
+  reported: boolean
+  onlyMe: boolean
+}
+
+export interface GameReviews {
+  stats: PlayerStats | null
+  total: number
+  page: number
+  pages: number
+  reviews: GameReview[]
+  viewer: { canModerate: boolean } | null
 }
 
 /**

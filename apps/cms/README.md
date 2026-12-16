@@ -34,7 +34,7 @@ pnpm devsafe           # clears .next and starts dev on port 3001
 | `users`    | CMS editors — Payload auth (separate from reader auth, which is Clerk), each with a `role` (admin / editor / writer) and an *Author profile*. See "Roles" below. Password resets go out via Resend — see below. |
 | `subscribers` | Newsletter sign-ups (double opt-in). Admins can read them; nobody can add one by hand. See "Newsletter" below. |
 | `readers`, `bookmarks`, `game-follows` | Reader accounts (one per Clerk account) with their role badge, their saved articles and followed games. Admins only; written by the site and Clerk's webhook. See "Reader accounts" below. |
-| `game-entries`, `game-runs` | Readers' game lists (the site's *Mon backlog*): one entry per reader and game (its list, platform, format, Prochains order) and their playthroughs (finished or dropped, platform, format, year, day, hours, rating, kind of run, review, spoilers). Admin group **Readers**, read-only; written by the site only. See "Game lists" below. |
+| `game-entries`, `game-runs`, `game-stats`, `review-reports` | Readers' game lists (the site's *Mon backlog*): one entry per reader and game (its list, platform, format, Prochains order) and their playthroughs (finished or dropped, platform, format, year, day, hours, rating, kind of run, review, spoilers). Admin group **Readers**, read-only; written by the site only. See "Game lists" below. |
 | `comments`, `comment-votes`, `comment-reports` + global `community-settings` | Comments under articles, likes / dislikes, reports, and the switches (comments on, reports before auto-hide). Admin group **Community**. See "Comments" below. |
 | `scout-sources`, `scout-items`, `scout-stories`, `scout-usage` + global `scout-settings` | The AI scout (admin group **Scout**). See "AI scout" below. |
 
@@ -326,6 +326,44 @@ Refusal codes (shown in the reader's language by the site): `bad-status`,
 `too-many-games`, `too-many-runs`, `too-many-created`, `not-found`,
 `unavailable` (IGDB down). Deleting a reader deletes their entries and runs;
 deleting a game takes them too.
+
+## Game lists V2: players' reviews, stats, alerts, DLC (2026-12-16)
+
+`src/lib/game-reviews.ts`, `src/lib/game-alerts.ts`, 🟠 migration
+`20261216_101022_game_lists_v2`.
+
+- **`game-stats`** (public read, one row per game with playthroughs): the
+  average of each reader's latest rating (`ratingAvg`, `ratingCount`, all
+  readers, no names) and the finished runs' hours by kind (`main`, `extras`,
+  `complete` and their run counts; believable hours only, `RUN_HOUR_CAPS`).
+  Rewritten by the `game-runs` hooks (afterChange, afterDelete), deleted with
+  the last run or the game. Separate from `games` on purpose: a playthrough
+  never pings the site; the game page reads it on its hourly timer and blends
+  the hours with IGDB's.
+- **Reviews on the game page**: `GET /api/reader-api/games/reviews?game&page&clerkId?`
+  gives the stats and the written reviews of readers whose
+  `listVisibility.reviews` is `public` (their own to the viewer whatever it
+  is, `onlyMe`), never a banned reader's, newest first, 10 a page; hidden ones
+  to moderators only.
+- **Moderation like comments**: `POST /api/reader-api/games/reviews/report`
+  `{ profile, runId, reason, note }` (once per reader, not your own) to
+  `review-reports` (admin group **Community**) and the Discord moderation
+  channel (`sendModeration` in `lib/comments.ts`); `hidden` + `autoHidden`
+  once `autoHideReports` (Community settings) is reached.
+  `POST /api/reader-api/games/reviews/moderate` `{ profile, runId, action }`
+  for Owner / Admin / Mod readers; editors can tick *Hidden* on a playthrough
+  in /admin (every other field read-only).
+- **Alerts** (reader notifications `game_release`, `game_date`, switches
+  `notify.wishlistRelease`, `notify.releaseDates`, push texts in
+  `lib/web-push.ts`): the `gameReleaseAlerts` task (07:20 UTC daily) tells the
+  readers with the game in `wishlist` that it's out today (day precision, in
+  Paris); the Games afterChange hook tells those with it in `wishlist` or
+  `backlog` that its first release moved (`releaseMoved`: not for a game
+  already out, nor a date already past). One line per game.
+- **DLC**: `games.parentGame` (*DLC / expansion of*). The IGDB search asks
+  `parent_game` and shows it (`parentName`); `createFromIgdb` makes the
+  parent's page first (two levels at most) and links them. The site leaves
+  DLC out of the library lists (`where[parentGame][exists]=false`).
 
 ## Comments
 

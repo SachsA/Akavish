@@ -120,6 +120,19 @@ export const fr: Messages = {
     added: 'Ajouté à Mes jeux :',
     seeList: 'voir ses actus',
   },
+  gameReviews: {
+    title: 'Notes des joueurs',
+    ratings: (n: number) => (n === 1 ? '1 note sur Akavish' : `${n} notes sur Akavish`),
+    none: 'Aucun joueur ne l’a encore noté sur Akavish.',
+    how: 'Notez-le en ajoutant une partie : Ajouter à mon backlog, en haut de la page.',
+    signIn: 'Se connecter',
+    more: (n: number) => `Voir plus (${n})`,
+    hidden: 'Masqué par un modérateur : seuls les modérateurs le voient.',
+    onlyMe: 'Vous seul le voyez ici : vos notes et avis ne sont pas publics (Mon backlog → Qui peut le voir).',
+    yours: 'Votre avis : modifiez-le dans Mon backlog',
+    hide: 'Masquer',
+    restore: 'Rétablir',
+  },
   gameList: {
     title: 'Mon backlog',
     menu: 'Mon backlog',
@@ -209,10 +222,11 @@ export const fr: Messages = {
       into: 'Ajouter dans',
       clear: 'Effacer la recherche',
       addedTo: (name: string, list: string) => `${name} ajouté à ${list}.`,
+      dlcOf: (name: string) => `DLC de ${name}`,
     },
     visibility: {
       title: 'Qui peut le voir',
-      note: 'Les profils ne sont pas encore publics : pour l’instant vous seul voyez votre backlog. Ces choix s’appliqueront quand ils le seront.',
+      note: '« Notes et avis » s’applique déjà : vos avis écrits apparaissent sur les fiches des jeux pour les personnes choisies (votre note compte toujours dans la moyenne, sans votre nom). Le reste s’appliquera aux profils publics, plus tard.',
       blocks: {
         current: 'En cours et prochains',
         upcoming: 'À faire et envies',
@@ -337,7 +351,13 @@ export const fr: Messages = {
     ttbExtras: 'Histoire + extras',
     ttbComplete: '100 %',
     hours: (h: number) => `${String(h).replace('.', ',')} h`,
-    ttbSource: (n: number) => `Temps de ${n} joueurs IGDB`,
+    ttbSource: (igdb: number, ours: number) =>
+      [igdb ? `${igdb} joueurs IGDB` : null, ours ? `${ours} partie${ours > 1 ? 's' : ''} sur Akavish` : null]
+        .filter(Boolean)
+        .join(' et ')
+        .replace(/^/, 'Temps de '),
+    dlcOf: 'DLC / extension de',
+    dlcs: 'DLC et extensions :',
     achievements: 'Succès',
     achievementCount: (n: number) => `${n} succès`,
     tiers: { bronze: 'Bronze', silver: 'Argent', gold: 'Or', diamond: 'Diamant' },
@@ -617,6 +637,15 @@ export const fr: Messages = {
     commentLikes: 'Likes sur mes commentaires',
     gameOne: (game: string) => `Nouvel article sur ${game}`,
     gameMany: (n: number, game: string) => `${n} nouveaux articles sur ${game}`,
+    released: (game: string) => `${game} est sorti`,
+    releasedSub: 'Un jeu de vos envies',
+    dateNew: (game: string) => `${game} : date annoncée`,
+    dateMoved: (game: string) => `${game} : nouvelle date`,
+    was: (when: string) => `avant : ${when}`,
+    backlogTitle: 'Mon backlog',
+    backlogHint: 'Pour les jeux de vos Envies et À faire (Mon backlog).',
+    wishlistRelease: 'Un jeu de mes envies sort',
+    releaseDates: 'Une date de sortie annoncée ou décalée',
     gamesTitle: 'Jeux suivis',
     gamesHint: 'Quand un article sort sur un jeu que vous suivez (Suivre sur sa page).',
     games: 'Nouveaux articles sur mes jeux',

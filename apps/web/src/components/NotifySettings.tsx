@@ -13,6 +13,7 @@ import type { NotifySettings as Settings } from '@/lib/readers'
 const GROUPS = [
   { title: 'settingsTitle', hint: 'settingsHint', keys: ['matchStart', 'results', 'news'] },
   { title: 'gamesTitle', hint: 'gamesHint', keys: ['games'] },
+  { title: 'backlogTitle', hint: 'backlogHint', keys: ['wishlistRelease', 'releaseDates'] },
   { title: 'commentsTitle', hint: 'commentsHint', keys: ['commentReplies', 'commentLikes'] },
 ] as const
 
@@ -26,7 +27,16 @@ export function NotifySettings() {
       .then((r) => (r.ok ? r.json() : Promise.reject(r)))
       .then((d: Settings) => setS(d))
       .catch(() =>
-        setS({ matchStart: true, results: true, news: true, commentReplies: true, commentLikes: true, games: true })
+        setS({
+          matchStart: true,
+          results: true,
+          news: true,
+          commentReplies: true,
+          commentLikes: true,
+          games: true,
+          wishlistRelease: true,
+          releaseDates: true,
+        })
       )
   }, [])
 

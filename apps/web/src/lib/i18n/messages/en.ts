@@ -122,6 +122,19 @@ export const en = {
     added: 'Added to My games:',
     seeList: 'see its news',
   },
+  gameReviews: {
+    title: 'Players’ ratings',
+    ratings: (n: number) => (n === 1 ? '1 rating on Akavish' : `${n} ratings on Akavish`),
+    none: 'No player has rated it on Akavish yet.',
+    how: 'Rate it by logging a playthrough: Add to my backlog, at the top of the page.',
+    signIn: 'Sign in',
+    more: (n: number) => `See more (${n})`,
+    hidden: 'Hidden by a moderator: only moderators see it.',
+    onlyMe: 'Only you see it here: your ratings and reviews are not public (My backlog → Who can see it).',
+    yours: 'Your review: edit it in My backlog',
+    hide: 'Hide',
+    restore: 'Restore',
+  },
   gameList: {
     title: 'My backlog',
     menu: 'My backlog',
@@ -211,10 +224,11 @@ export const en = {
       into: 'Add to',
       clear: 'Clear the search',
       addedTo: (name: string, list: string) => `${name} added to ${list}.`,
+      dlcOf: (name: string) => `DLC of ${name}`,
     },
     visibility: {
       title: 'Who can see it',
-      note: 'Profiles aren’t public yet: for now only you see your backlog. These choices will apply when they are.',
+      note: '“Ratings and reviews” applies now: your written reviews show on the game pages to the people you pick (your rating always counts in the average, without your name). The rest will apply to public profiles, coming later.',
       blocks: {
         current: 'Playing and up next',
         upcoming: 'To play and wishlist',
@@ -339,7 +353,13 @@ export const en = {
     ttbExtras: 'Main + extras',
     ttbComplete: 'Completionist',
     hours: (h: number) => `${h} h`,
-    ttbSource: (n: number) => `Times of ${n} IGDB players`,
+    ttbSource: (igdb: number, ours: number) =>
+      [igdb ? `${igdb} IGDB players` : null, ours ? `${ours} Akavish playthrough${ours > 1 ? 's' : ''}` : null]
+        .filter(Boolean)
+        .join(' and ')
+        .replace(/^/, 'Times of '),
+    dlcOf: 'DLC / expansion of',
+    dlcs: 'DLC and expansions:',
     achievements: 'Achievements',
     achievementCount: (n: number) => (n === 1 ? '1 achievement' : `${n} achievements`),
     tiers: { bronze: 'Bronze', silver: 'Silver', gold: 'Gold', diamond: 'Diamond' },
@@ -619,6 +639,15 @@ export const en = {
     commentLikes: 'Likes on my comments',
     gameOne: (game: string) => `New article about ${game}`,
     gameMany: (n: number, game: string) => `${n} new articles about ${game}`,
+    released: (game: string) => `${game} is out`,
+    releasedSub: 'From your wishlist',
+    dateNew: (game: string) => `${game}: release date announced`,
+    dateMoved: (game: string) => `${game}: new release date`,
+    was: (when: string) => `was ${when}`,
+    backlogTitle: 'My backlog',
+    backlogHint: 'For the games in your Wishlist and To play (My backlog).',
+    wishlistRelease: 'A wishlisted game comes out',
+    releaseDates: 'A release date announced or moved',
     gamesTitle: 'Followed games',
     gamesHint: 'When an article about a game you follow comes out (Follow on its page).',
     games: 'New articles about my games',

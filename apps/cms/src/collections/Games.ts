@@ -4,6 +4,7 @@ import { slugField } from '../fields/slug'
 import { adminsField, editors } from '../access/roles'
 import { cleanReleases, summarize } from '../lib/game-releases'
 import { DATE_PRECISIONS } from '../lib/platforms'
+import { notifyReleaseDate, releaseMoved } from '../lib/game-alerts'
 
 export const Games: CollectionConfig = {
   slug: 'games',
@@ -25,12 +26,23 @@ export const Games: CollectionConfig = {
         return data
       },
     ],
-    afterChange: [revalidateAfterChange],
+    afterChange: [
+      revalidateAfterChange,
+      // A release date announced or moved: the readers waiting for it are told
+      // (lib/game-alerts.ts). After the save, never holding it up.
+      ({ doc, previousDoc, operation, req }) => {
+        if (operation !== 'update' || !previousDoc) return
+        if (!releaseMoved(previousDoc, doc, new Date())) return
+        void notifyReleaseDate(req.payload, doc as never, previousDoc).catch((err) =>
+          req.payload.logger.warn({ msg: '[games] release date alert failed', error: String(err) }),
+        )
+      },
+    ],
     // Readers following it stop following it, and it leaves their lists and
     // histories (game lists): the links can't point to nothing.
     beforeDelete: [
       async ({ id, req }) => {
-        for (const collection of ['game-follows', 'game-runs', 'game-entries'])
+        for (const collection of ['game-follows', 'game-runs', 'game-entries', 'game-stats'])
           await req.payload.delete({
             collection: collection as never,
             where: { game: { equals: id } },
@@ -56,6 +68,19 @@ export const Games: CollectionConfig = {
       relationTo: 'readers',
       access: { read: adminsField, update: adminsField },
       admin: { readOnly: true, position: 'sidebar' },
+    },
+    {
+      // A DLC or expansion (Phantom Liberty → Cyberpunk 2077), game lists V2
+      // (2026-12-16): its own page, playthroughs and reviews, linked both ways
+      // on the site, left out of the library's grid. Set when a reader adds
+      // it from IGDB (lib/game-create.ts) or by hand.
+      name: 'parentGame',
+      label: 'DLC / expansion of',
+      type: 'relationship',
+      relationTo: 'games',
+      index: true,
+      filterOptions: ({ id }) => (id ? { id: { not_equals: id } } : true),
+      admin: { position: 'sidebar' },
     },
     { name: 'cover', type: 'upload', relationTo: 'media' },
     {

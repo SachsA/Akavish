@@ -243,6 +243,7 @@ function EntryRow({
   if (!g) return null
   const runs = data.runs.filter((r) => r.game === entry.game).length
   const details = [
+    g.parent ? t.gameList.search.dlcOf(g.parent.name) : null,
     entry.platform ? platformShort(entry.platform, platforms) : null,
     entry.format ? t.gameList.formats[entry.format] : null,
     g.timeToBeat?.main ? t.gameList.hoursValue(g.timeToBeat.main) : null,
@@ -508,9 +509,15 @@ function GameSearch({ tab, onAdded }: { tab: Tab; onAdded: () => Promise<void> }
       <li key={key} className="flex items-center gap-3 py-2">
         <span className="min-w-0 flex-1">
           <span className="text-sm text-zinc-100">{hit.name}</span>
-          {(hit.year || hit.platforms.length > 0) && (
+          {(hit.year || hit.platforms.length > 0 || hit.parentName) && (
             <span className="ml-2 text-xs text-zinc-500">
-              {[hit.year, hit.platforms.slice(0, 4).join(', ')].filter(Boolean).join(' · ')}
+              {[
+                hit.parentName ? t.gameList.search.dlcOf(hit.parentName) : null,
+                hit.year,
+                hit.platforms.slice(0, 4).join(', '),
+              ]
+                .filter(Boolean)
+                .join(' · ')}
             </span>
           )}
         </span>

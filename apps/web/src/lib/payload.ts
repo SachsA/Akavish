@@ -5,6 +5,7 @@
 
 import type { Article, PaginatedResponse } from '@akavish/types'
 import type { RawAchievement } from './achievements'
+import type { PlayerStats } from './my-games'
 import {
   mapArticle as mapPayloadArticle,
   mediaFit,
@@ -453,7 +454,8 @@ const companySlugs = (v: unknown[] | null | undefined) =>
  * response, about 3,000 games this way), cached 5 min.
  */
 export async function fetchAllGames(): Promise<GameListItem[]> {
-  const qs = new URLSearchParams({ depth: '1', pagination: 'false', sort: 'name' })
+  // DLC and expansions (game lists V2) stay on their game's page, out of the library.
+  const qs = new URLSearchParams({ depth: '1', pagination: 'false', sort: 'name', 'where[parentGame][exists]': 'false' })
   for (const f of ['name', 'slug', 'cover', 'releases', 'releaseDate', 'developers', 'publishers', 'genre'])
     qs.set(`select[${f}]`, 'true')
   for (const f of ['url', 'filename', 'prefix', 'sizes][card][url', 'sizes][card][filename'])
@@ -807,6 +809,8 @@ export interface GameEntity {
   publishers: LibraryCompany[]
   /** Ours, written from IGDB and Steam (CMS lib/game-details.ts), in the page's language. */
   description?: string
+  /** A DLC or an expansion (game lists V2): its game. */
+  parent?: { slug: string; name: string }
   /** Hours, from IGDB players' times; only with enough players (TTB_MIN_COUNT). */
   timeToBeat?: { main: number | null; extras: number | null; complete: number | null; count: number }
 }
@@ -924,6 +928,7 @@ export async function fetchGameBySlug(slug: string): Promise<GameEntity | null> 
     description?: string | null
     descriptionFr?: string | null
     timeToBeat?: { main?: number | null; extras?: number | null; complete?: number | null; count?: number | null } | null
+    parentGame?: { slug?: string; name?: string } | number | null
   }>('games', slug)
   if (!doc) return null
   const ttb = doc.timeToBeat
@@ -942,6 +947,9 @@ export async function fetchGameBySlug(slug: string): Promise<GameEntity | null> 
     developers: companies(doc.developers),
     publishers: companies(doc.publishers),
     ...(description ? { description } : {}),
+    ...(doc.parentGame && typeof doc.parentGame === 'object' && doc.parentGame.slug
+      ? { parent: { slug: doc.parentGame.slug, name: doc.parentGame.name ?? doc.parentGame.slug } }
+      : {}),
     ...(ttb && (ttb.count ?? 0) >= TTB_MIN_COUNT && plausibleTtb(ttb)
       ? {
           timeToBeat: {
@@ -953,6 +961,40 @@ export async function fetchGameBySlug(slug: string): Promise<GameEntity | null> 
         }
       : {}),
   }
+}
+
+/**
+ * What Akavish's players say about a game (CMS `game-stats`, game lists V2):
+ * their rating and hours, cached with the game's page (its hourly timer: a
+ * playthrough never pings the site).
+ */
+export async function fetchGameStats(gameId: string, slug: string): Promise<PlayerStats | null> {
+  const qs = new URLSearchParams({ 'where[game][equals]': gameId, limit: '1', depth: '0' })
+  const res = await cmsFetch(`${CMS_URL}/api/game-stats?${qs.toString()}`, {
+    next: { revalidate: CACHE.details, tags: [TAGS.game(slug)] },
+  })
+  if (!res.ok) throw new Error(`CMS responded ${res.status}`)
+  const json = (await res.json()) as PayloadListResponse<PlayerStats>
+  return json.docs[0] ?? null
+}
+
+/** A game's DLC and expansions (their `parentGame`), first release first. */
+export async function fetchGameDlcs(gameId: string, slug: string): Promise<Array<{ slug: string; name: string; releaseDate?: string | null }>> {
+  const qs = new URLSearchParams({
+    'where[parentGame][equals]': gameId,
+    depth: '0',
+    limit: '50',
+    sort: 'releaseDate',
+    'select[slug]': 'true',
+    'select[name]': 'true',
+    'select[releaseDate]': 'true',
+  })
+  const res = await cmsFetch(`${CMS_URL}/api/games?${qs.toString()}`, {
+    next: { revalidate: CACHE.details, tags: [TAGS.game(slug), TAGS.games] },
+  })
+  if (!res.ok) throw new Error(`CMS responded ${res.status}`)
+  const json = (await res.json()) as PayloadListResponse<{ slug: string; name: string; releaseDate?: string | null }>
+  return json.docs.map((d) => ({ slug: d.slug, name: d.name, releaseDate: d.releaseDate ?? null }))
 }
 
 /** A game's Steam achievements (CMS game-achievements), cached with the game's page. */

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  blendTtb,
   defaultStatus,
   entriesOf,
   historyByYear,
@@ -147,5 +148,22 @@ describe('moveInList', () => {
     expect(moveInList(['a', 'b', 'c'], 'b', -1)).toEqual(['b', 'a', 'c'])
     expect(moveInList(['a', 'b', 'c'], 'c', 1)).toEqual(['a', 'b', 'c'])
     expect(moveInList(['a', 'b', 'c'], 'x', 1)).toEqual(['a', 'b', 'c'])
+  })
+})
+
+describe('blendTtb', () => {
+  const players = { ratingAvg: 8, ratingCount: 3, main: 30, mainRuns: 2, extras: null, extrasRuns: 0, complete: 90, completeRuns: 1 }
+  it('weighs IGDB by its players and ours by their runs, to the half hour', () => {
+    expect(blendTtb({ main: 20, extras: 40, complete: 60, count: 8 }, players)).toEqual({
+      main: 22, // (20 × 8 + 30 × 2) / 10
+      extras: 40,
+      complete: 63.5, // (60 × 8 + 90) / 9 = 63.3
+      count: 11,
+    })
+  })
+  it('ours alone, IGDB alone, nothing', () => {
+    expect(blendTtb(null, players)).toEqual({ main: 30, extras: null, complete: 90, count: 3 })
+    expect(blendTtb({ main: 20, extras: null, complete: null, count: 4 }, null)).toEqual({ main: 20, extras: null, complete: null, count: 4 })
+    expect(blendTtb(null, null)).toBeNull()
   })
 })

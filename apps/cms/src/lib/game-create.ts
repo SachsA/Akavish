@@ -22,7 +22,7 @@ import { slugify } from '../fields/slug'
 export const MAX_CREATED_PER_DAY = 20
 
 /** `background: false` (tests): no image upload nor details after creating a page. */
-type Deps = { fetch?: FetchLike; now?: Date; background?: boolean }
+type Deps = { fetch?: FetchLike; now?: Date; background?: boolean; level?: number }
 
 interface IgdbHit {
   id: number
@@ -34,10 +34,12 @@ interface IgdbHit {
   platforms?: Array<{ name?: string; abbreviation?: string }>
   /** IGDB theme ids (not expanded). */
   themes?: number[]
+  /** A DLC, an expansion: the game it belongs to. */
+  parent_game?: { id: number; name?: string } | null
 }
 
 const FIELDS =
-  'fields name,first_release_date,cover.image_id,artworks.image_id,screenshots.image_id,platforms.name,platforms.abbreviation,themes;'
+  'fields name,first_release_date,cover.image_id,artworks.image_id,screenshots.image_id,platforms.name,platforms.abbreviation,themes,parent_game.name;'
 
 /** IGDB's "Erotic" theme: never offered, never made into a page (2026-12-16, Alex's search for "cyberpunk"). */
 export const ADULT_THEME = 42
@@ -83,6 +85,8 @@ export interface SearchHit {
   year: number | null
   image: string | null
   platforms: string[]
+  /** A DLC or expansion: the game it belongs to. */
+  parentName?: string | null
 }
 
 const igdbImage = (id: string | undefined, size: string) =>
@@ -102,7 +106,14 @@ export async function searchGames(
     limit: 8,
     depth: 1,
     overrideAccess: true,
-    select: { name: true, slug: true, cover: true, releaseDate: true, igdbId: true } as never,
+    select: {
+      name: true,
+      slug: true,
+      cover: true,
+      releaseDate: true,
+      igdbId: true,
+      parentGame: true,
+    } as never,
   })
   const games = docs as unknown as Array<{
     id: number
@@ -111,6 +122,7 @@ export async function searchGames(
     cover?: { sizes?: Record<string, { url?: string }>; url?: string } | null
     releaseDate?: string | null
     igdbId?: number | null
+    parentGame?: { name?: string } | null
   }>
   const ours: SearchHit[] = games.map((g) => ({
     gameId: Number(g.id),
@@ -119,6 +131,7 @@ export async function searchGames(
     year: g.releaseDate ? new Date(g.releaseDate).getUTCFullYear() : null,
     image: g.cover?.sizes?.thumbnail?.url ?? g.cover?.url ?? null,
     platforms: [],
+    parentName: g.parentGame?.name ?? null,
   }))
   let rows: IgdbHit[] = []
   try {
@@ -143,7 +156,14 @@ export async function searchGames(
       limit: rows.length,
       depth: 1,
       overrideAccess: true,
-      select: { name: true, slug: true, cover: true, releaseDate: true, igdbId: true } as never,
+      select: {
+        name: true,
+        slug: true,
+        cover: true,
+        releaseDate: true,
+        igdbId: true,
+        parentGame: true,
+      } as never,
     })
     for (const g of have as unknown as typeof games) {
       known.add(Number(g.igdbId))
@@ -155,6 +175,7 @@ export async function searchGames(
           year: g.releaseDate ? new Date(g.releaseDate).getUTCFullYear() : null,
           image: g.cover?.sizes?.thumbnail?.url ?? g.cover?.url ?? null,
           platforms: [],
+          parentName: g.parentGame?.name ?? null,
         })
     }
   }
@@ -166,6 +187,7 @@ export async function searchGames(
       year: r.first_release_date ? new Date(r.first_release_date * 1000).getUTCFullYear() : null,
       image: igdbImage(r.cover?.image_id, 't_cover_small'),
       platforms: (r.platforms ?? []).map((p) => p.abbreviation || p.name || '').filter(Boolean),
+      parentName: r.parent_game?.name ?? null,
     }))
   return { ours: ours.slice(0, 10), igdb: igdbHits }
 }
@@ -284,6 +306,16 @@ export async function createFromIgdb(
     overrideAccess: true,
   })
   const platformIds = matchPlatforms(row.platforms ?? [], platforms as never)
+  // A DLC or an expansion: its game's page first (made from IGDB too when we
+  // don't have it), so the two link to each other. Two levels at most.
+  let parentGame: number | null = null
+  if (row.parent_game?.id && row.parent_game.id !== igdbId && (deps.level ?? 0) < 2) {
+    const parent = await createFromIgdb(payload, readerId, row.parent_game.id, {
+      ...deps,
+      level: (deps.level ?? 0) + 1,
+    })
+    if (parent.ok) parentGame = parent.gameId
+  }
   const release = row.first_release_date ? new Date(row.first_release_date * 1000) : null
   if (release) release.setUTCHours(0, 0, 0, 0)
 
@@ -297,6 +329,7 @@ export async function createFromIgdb(
         ...(slugify(row.name) ? {} : { slug: `game-${igdbId}` }),
         igdbId,
         addedBy: readerId,
+        ...(parentGame ? { parentGame } : {}),
         releases: [
           release
             ? { platforms: platformIds, precision: 'day', date: release.toISOString() }

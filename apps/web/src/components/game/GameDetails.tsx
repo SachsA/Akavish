@@ -1,16 +1,24 @@
 // The game page's time to beat and achievements (2026-12-10, CMS
 // lib/game-details.ts). Each block only when there's something to show: a
-// time to beat once enough IGDB players gave theirs, achievements when the
-// game is on Steam.
+// time to beat once enough players gave theirs (IGDB's and, since 2026-12-16,
+// Akavish's finished playthroughs), achievements when the game is on Steam.
 import type { AchievementSummary } from '@/lib/achievements'
 import { TIERS } from '@/lib/achievements'
-import type { GameEntity } from '@/lib/payload'
 import type { Messages } from '@/lib/i18n/messages/en'
 import { AchievementItem } from './AchievementItem'
 import { AchievementList } from './AchievementList'
 import { TierGem } from './TierGem'
 
-export function TimeToBeat({ ttb, t }: { ttb: NonNullable<GameEntity['timeToBeat']>; t: Messages }) {
+/** `ttb`: IGDB's and Akavish players' together (lib/my-games.ts `blendTtb`); `source`: how many of each. */
+export function TimeToBeat({
+  ttb,
+  source,
+  t,
+}: {
+  ttb: { main: number | null; extras: number | null; complete: number | null }
+  source: { igdb: number; ours: number }
+  t: Messages
+}) {
   const rows: Array<[string, number | null]> = [
     [t.game.ttbMain, ttb.main],
     [t.game.ttbExtras, ttb.extras],
@@ -27,7 +35,7 @@ export function TimeToBeat({ ttb, t }: { ttb: NonNullable<GameEntity['timeToBeat
           </div>
         ))}
       </dl>
-      <p className="mt-4 text-xs text-zinc-500">{t.game.ttbSource(ttb.count)}</p>
+      <p className="mt-4 text-xs text-zinc-500">{t.game.ttbSource(source.igdb, source.ours)}</p>
     </section>
   )
 }

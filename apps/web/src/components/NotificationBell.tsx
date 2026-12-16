@@ -17,6 +17,19 @@ import { spoilerData } from '@/lib/spoilers'
 
 const POLL_MS = 2 * 60 * 1000
 
+/** A release in words: "12 mars 2027", "Q1 2027", "2027", "TBA" (the CMS push says the same). */
+function releaseWords(date: string | null, precision: string | null, locale: string): string {
+  const fr = locale === 'fr'
+  if (!date || precision === 'tba' || !precision) return fr ? 'date à venir' : 'TBA'
+  const d = new Date(`${date.slice(0, 10)}T00:00:00.000Z`)
+  const y = d.getUTCFullYear()
+  if (precision === 'year') return String(y)
+  if (precision === 'quarter') return `${fr ? 'T' : 'Q'}${Math.floor(d.getUTCMonth() / 3) + 1} ${y}`
+  const opts: Intl.DateTimeFormatOptions =
+    precision === 'month' ? { month: 'long', year: 'numeric', timeZone: 'UTC' } : { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }
+  return new Intl.DateTimeFormat(fr ? 'fr-FR' : 'en-US', opts).format(d)
+}
+
 type Team = { name?: string; acronym?: string | null }
 const teamName = (x: unknown) => ((x as Team)?.name ?? '?') as string
 
@@ -71,6 +84,15 @@ function Item({ n, onOpen, onRemove }: { n: ReaderNotification; onOpen: () => vo
       ) : (
         String(d.title ?? '')
       )
+  } else if (n.kind === 'game_release') {
+    title = t.bell.released(String(d.game ?? ''))
+    sub = t.bell.releasedSub
+  } else if (n.kind === 'game_date') {
+    const before = (d.before ?? {}) as { date?: string | null; precision?: string | null }
+    const had = !!before.precision && before.precision !== 'tba'
+    title = had ? t.bell.dateMoved(String(d.game ?? '')) : t.bell.dateNew(String(d.game ?? ''))
+    const when = releaseWords(d.date as string | null, d.precision as string | null, locale)
+    sub = had ? `${when} (${t.bell.was(releaseWords(before.date ?? null, before.precision ?? null, locale))})` : when
   } else if (n.kind === 'comment_reply' || n.kind === 'comment_like') {
     const count = Number(d.count) || 1
     const who = t.bell.who(Array.isArray(d.names) ? (d.names as string[]) : [], count)

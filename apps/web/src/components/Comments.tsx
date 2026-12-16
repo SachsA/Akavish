@@ -407,12 +407,17 @@ function Comment({
   )
 }
 
-function ReportForm({
+/** Why the reader reports something: a comment here, a player's review on a game page (games/GameReviews.tsx). */
+export function ReportForm({
   commentId,
+  url = '/api/comments/report',
+  idKey = 'commentId',
   onDone,
   onCancel,
 }: {
   commentId: number
+  url?: string
+  idKey?: string
   onDone: (hidden: boolean) => void
   onCancel: () => void
 }) {
@@ -429,7 +434,7 @@ function ReportForm({
     setBusy(true)
     setError(null)
     try {
-      const res = await send('/api/comments/report', 'POST', { commentId, reason, note })
+      const res = await send(url, 'POST', { [idKey]: commentId, reason, note })
       onDone(Boolean(res.hidden))
     } catch (err) {
       setError((err as Error).message)

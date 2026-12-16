@@ -74,6 +74,9 @@ export const Readers: CollectionConfig = {
           'reader-notifications',
           'push-subscriptions',
           // Their own games and playthroughs (game lists, lib/game-list.ts).
+          // Their reports on others' reviews, then their own playthroughs
+          // (whose reports and the games' stats follow, collections/GameLists.ts).
+          'review-reports',
           'game-runs',
           'game-entries',
         ]) {
@@ -223,6 +226,10 @@ export const Readers: CollectionConfig = {
         },
         // Their followed games' new articles (lib/game-notify.ts, 2026-12-08).
         { name: 'games', label: 'News about my games', type: 'checkbox', defaultValue: true },
+        // Their backlog (lib/game-alerts.ts, 2026-12-16): a wishlisted game out
+        // today, a date announced or moved for a game in Envies or À faire.
+        { name: 'wishlistRelease', label: 'A wishlisted game comes out', type: 'checkbox', defaultValue: true },
+        { name: 'releaseDates', label: 'Release dates of my backlog', type: 'checkbox', defaultValue: true },
         {
           // A copy of their anti-spoil default (Clerk unsafeMetadata.hideScores),
           // so a push notification of a result leaves the score out.
@@ -349,6 +356,8 @@ export const ReaderNotifications: CollectionConfig = {
         { label: 'Replies to a comment', value: 'comment_reply' },
         { label: 'Likes on a comment', value: 'comment_like' },
         { label: 'News about a followed game', value: 'game_article' },
+        { label: 'A wishlisted game is out', value: 'game_release' },
+        { label: 'A backlog game’s release date', value: 'game_date' },
       ],
     },
     { name: 'data', type: 'json', required: true },

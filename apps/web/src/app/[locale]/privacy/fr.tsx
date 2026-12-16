@@ -74,8 +74,16 @@ export function ConfidentialitePage() {
         choisis, et vos parties : terminée ou abandonnée, plateforme, format,
         année (et le jour si vous l’indiquez), heures, note, type de partie, et
         votre avis si vous en écrivez un. Qui peut voir chaque partie est gardé
-        aussi ; pour l’instant rien n’en est public, vous seul voyez votre
-        backlog. Quand vous cherchez un jeu, les mots tapés partent vers IGDB
+        aussi. Vos listes elles-mêmes ne sont pas publiques. Sur la fiche d’un
+        jeu, votre dernière note compte, sans votre nom, dans la moyenne des
+        joueurs, et vos heures d’une partie terminée dans sa durée de vie ; vos
+        avis écrits y apparaissent avec votre nom public et votre badge, votre
+        note et votre partie, tant que « Notes et avis » est sur Tout le monde
+        (le réglage par défaut ; « Moi seul » les garde pour vous). Les avis
+        peuvent être signalés et sont modérés comme les commentaires. Si vous les
+        laissez activées, nous vous prévenons quand un jeu de vos envies sort et
+        quand un jeu que vous attendez reçoit une date ou en change (dans la
+        cloche, et par push si vous l’avez activé). Quand vous cherchez un jeu, les mots tapés partent vers IGDB
         depuis notre serveur, sans votre nom ; ajouter un jeu pas encore sur
         Akavish crée sa fiche depuis IGDB, et nous notons quel compte l’a
         ajouté (jamais affiché). Vous pouvez tout retirer à tout moment, tout

@@ -7,7 +7,17 @@ import type { Metadata } from 'next'
 import type { Article } from '@akavish/types'
 import { alternates } from '@/lib/i18n/metadata'
 import { getMessages, setRequestLocale } from '@/lib/i18n/server'
-import { fetchAllPlatforms, fetchGameBySlug, fetchArticles, fetchGameAchievements } from '@/lib/payload'
+import {
+  fetchAllPlatforms,
+  fetchGameBySlug,
+  fetchArticles,
+  fetchGameAchievements,
+  fetchGameDlcs,
+  fetchGameStats,
+  TTB_MIN_COUNT,
+} from '@/lib/payload'
+import { blendTtb } from '@/lib/my-games'
+import { GameReviews } from '@/components/games/GameReviews'
 import { summarize } from '@/lib/achievements'
 import { Achievements, TimeToBeat } from '@/components/game/GameDetails'
 import { TAGS } from '@/lib/revalidate'
@@ -109,7 +119,17 @@ export async function ListPage({
   // Time to beat and achievements: on the first page only (lib/game-details in the CMS).
   const achievements =
     page === 1 ? summarize(await fetchGameAchievements(game.id, slug).catch(() => []), locale) : null
-  const ttb = page === 1 ? game.timeToBeat : undefined
+  // IGDB's time to beat and Akavish players' finished playthroughs together (game lists V2).
+  const [stats, dlcs] =
+    page === 1
+      ? await Promise.all([
+          fetchGameStats(game.id, slug).catch(() => null),
+          fetchGameDlcs(game.id, slug).catch(() => []),
+        ])
+      : [null, []]
+  const ourRuns = (stats?.mainRuns ?? 0) + (stats?.extrasRuns ?? 0) + (stats?.completeRuns ?? 0)
+  const blended = page === 1 ? blendTtb(game.timeToBeat ?? null, stats) : null
+  const ttb = blended && blended.count >= TTB_MIN_COUNT ? blended : undefined
 
   return (
     <div className="max-w-7xl mx-auto px-4 py-12">
@@ -220,16 +240,41 @@ export async function ListPage({
               )}
             </dd>
           </dl>
+          {game.parent && (
+            <p className="text-sm text-zinc-400">
+              {t.game.dlcOf}{' '}
+              <Link href={`/game/${game.parent.slug}`} className="text-emerald-400 hover:text-emerald-300 underline-offset-2 hover:underline">
+                {game.parent.name}
+              </Link>
+            </p>
+          )}
           {game.description && page === 1 && <p className="max-w-3xl text-zinc-300 leading-relaxed">{game.description}</p>}
+          {dlcs.length > 0 && (
+            <div className="text-sm">
+              <span className="text-zinc-400">{t.game.dlcs} </span>
+              {dlcs.map((d, i) => (
+                <span key={d.slug}>
+                  {i > 0 && ', '}
+                  <Link href={`/game/${d.slug}`} className="text-emerald-400 hover:text-emerald-300 underline-offset-2 hover:underline">
+                    {d.name}
+                  </Link>
+                </span>
+              ))}
+            </div>
+          )}
         </div>
       </header>
 
       {(ttb || achievements) && (
         <div className={`mb-12 grid gap-4 ${ttb && achievements ? 'lg:grid-cols-[1fr_2fr]' : ''} items-start`}>
-          {ttb && <TimeToBeat ttb={ttb} t={t} />}
+          {ttb && (
+            <TimeToBeat ttb={ttb} source={{ igdb: game.timeToBeat?.count ?? 0, ours: ourRuns }} t={t} />
+          )}
           {achievements && <Achievements summary={achievements} gameId={game.id} slug={slug} t={t} />}
         </div>
       )}
+
+      {page === 1 && <GameReviews gameId={game.id} platforms={platforms} />}
 
       <h2 className="text-xs uppercase tracking-widest text-zinc-400 mb-6 font-bold">{t.game.coverage}</h2>
       {articles.length === 0 ? (

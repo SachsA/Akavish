@@ -175,6 +175,10 @@ export interface GameSummary {
     complete?: number | null
     count?: number | null
   } | null
+  /** What the players say (game-stats): rating, hours. */
+  players: Record<string, number | null> | null
+  /** A DLC or an expansion: its game. */
+  parent: { name: string; slug: string } | null
 }
 
 export interface EntryView {
@@ -204,7 +208,7 @@ export interface RunView {
 }
 
 /** Platform id ↔ slug, once per call. */
-async function platformSlugs(
+export async function platformSlugs(
   payload: Payload,
 ): Promise<{ byId: Map<number, string>; bySlug: Map<string, number> }> {
   const { docs } = await payload.find({
@@ -271,6 +275,19 @@ function slimCover(c: unknown): GameSummary['cover'] {
   }
 }
 
+const STAT_KEYS = [
+  'ratingAvg',
+  'ratingCount',
+  'main',
+  'mainRuns',
+  'extras',
+  'extrasRuns',
+  'complete',
+  'completeRuns',
+] as const
+const pickStats = (x: Record<string, unknown> | undefined) =>
+  x ? Object.fromEntries(STAT_KEYS.map((k) => [k, x[k] == null ? null : Number(x[k])])) : null
+
 async function gameSummaries(
   payload: Payload,
   ids: number[],
@@ -292,8 +309,19 @@ async function gameSummaries(
         releaseDatePrecision: true,
         platforms: true,
         timeToBeat: true,
+        parentGame: true,
       } as never,
     })
+    const { docs: stats } = await payload.find({
+      collection: 'game-stats',
+      where: { game: { in: ids.slice(i, i + 500) } },
+      pagination: false,
+      depth: 0,
+      overrideAccess: true,
+    })
+    const statsOf = new Map(
+      (stats as unknown as Array<Record<string, unknown>>).map((x) => [idOf(x.game), x]),
+    )
     for (const g of docs as unknown as Array<Record<string, unknown>>) {
       const platforms = Array.isArray(g.platforms)
         ? (g.platforms as unknown[])
@@ -309,6 +337,14 @@ async function gameSummaries(
         releasePrecision: (g.releaseDatePrecision as string) ?? null,
         platforms,
         timeToBeat: (g.timeToBeat as GameSummary['timeToBeat']) ?? null,
+        players: pickStats(statsOf.get(Number(g.id))),
+        parent:
+          g.parentGame && typeof g.parentGame === 'object'
+            ? {
+                name: String((g.parentGame as { name?: unknown }).name ?? ''),
+                slug: String((g.parentGame as { slug?: unknown }).slug ?? ''),
+              }
+            : null,
       }
     }
   }

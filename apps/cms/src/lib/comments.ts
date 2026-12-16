@@ -718,26 +718,30 @@ async function notifyModeration(
   payload: Payload,
   r: Omit<Parameters<typeof moderationMessage>[0], 'webUrl' | 'cmsUrl'>,
 ) {
+  await sendModeration(
+    payload,
+    moderationMessage({
+      ...r,
+      webUrl: process.env.WEB_URL || 'https://akavish.gg',
+      cmsUrl: process.env.SERVER_URL || 'https://cms.akavish.gg',
+    }),
+  )
+}
+
+/** A message in the private moderation channel (Discord); nothing without the webhook. Never throws. */
+export async function sendModeration(payload: Payload, content: string) {
   const webhook = process.env.MODERATION_DISCORD_WEBHOOK_URL
   if (!webhook) return
   try {
     const res = await fetch(webhook, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({
-        username: 'Akavish Moderation',
-        allowed_mentions: { parse: [] },
-        content: moderationMessage({
-          ...r,
-          webUrl: process.env.WEB_URL || 'https://akavish.gg',
-          cmsUrl: process.env.SERVER_URL || 'https://cms.akavish.gg',
-        }),
-      }),
+      body: JSON.stringify({ username: 'Akavish Moderation', allowed_mentions: { parse: [] }, content }),
       signal: AbortSignal.timeout(10_000),
     })
     if (!res.ok) throw new Error(`Discord ${res.status}`)
   } catch (error) {
-    payload.logger.warn({ msg: '[comments] moderation alert not sent', error: error instanceof Error ? error.message : String(error) })
+    payload.logger.warn({ msg: '[moderation] alert not sent', error: error instanceof Error ? error.message : String(error) })
   }
 }
 

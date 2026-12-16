@@ -63,8 +63,16 @@ export function PrivacyPage() {
         up next, to play, wishlist), with the platform and format you choose, and
         your playthroughs: finished or dropped, platform, format, year (and the
         day if you give it), hours, rating, the kind of run, and your review if
-        you write one. Who you choose to show each part to is kept too; for now
-        nothing of it is public, only you see your backlog. When you search for a
+        you write one. Who you choose to show each part to is kept too. Your
+        lists themselves aren&rsquo;t public. On a game&rsquo;s page, your latest
+        rating counts, without your name, in the players&rsquo; average, and your
+        hours of a finished playthrough in its time to beat; your written reviews
+        show there with your public name and badge, your rating and playthrough,
+        while &ldquo;Ratings and reviews&rdquo; is set to Everyone (the default;
+        &ldquo;Only me&rdquo; keeps them to you). Reviews can be reported and are
+        moderated like comments. If you leave them on, we tell you when a game of
+        your wishlist comes out and when a game you wait for gets a release date or
+        a new one (in the bell, and by push if you turned it on). When you search for a
         game, the words you type go to IGDB from our server, without your name;
         adding a game that isn&rsquo;t on Akavish yet creates its page from
         IGDB, and we note which account added it (never shown). You can remove

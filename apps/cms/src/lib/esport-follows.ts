@@ -159,6 +159,8 @@ type Settings = {
   commentReplies?: boolean | null
   commentLikes?: boolean | null
   games?: boolean | null
+  wishlistRelease?: boolean | null
+  releaseDates?: boolean | null
   hideScores?: boolean | null
   spoilerPrefs?: unknown
 }
@@ -692,6 +694,8 @@ const SETTING_KEYS = [
   'commentReplies',
   'commentLikes',
   'games',
+  'wishlistRelease',
+  'releaseDates',
   'hideScores',
 ] as const
 
@@ -713,6 +717,8 @@ export const notifySettingsHandler: PayloadHandler = async (req) => {
     commentReplies: s?.commentReplies !== false,
     commentLikes: s?.commentLikes !== false,
     games: s?.games !== false,
+    wishlistRelease: s?.wishlistRelease !== false,
+    releaseDates: s?.releaseDates !== false,
     hideScores: s?.hideScores === true,
     spoilerPrefs: pushSpoilers(s?.spoilerPrefs) as PushSpoilers,
   })

@@ -14,6 +14,7 @@ import { Authors } from './collections/Authors'
 import { Games } from './collections/Games'
 import { GameAchievements } from './collections/GameAchievements'
 import { gameDetailsCheckHandler, runGameDetails } from './lib/game-details'
+import { runReleaseAlerts } from './lib/game-alerts'
 import { Companies } from './collections/Companies'
 import { Platforms } from './collections/Platforms'
 import { Events } from './collections/Events'
@@ -34,7 +35,8 @@ import {
   Readers,
 } from './collections/Readers'
 import { CommentReports, Comments, CommentVotes, CommunitySettings } from './collections/Comments'
-import { GameEntries, GameRuns } from './collections/GameLists'
+import { GameEntries, GameRuns, GameStats, ReviewReports } from './collections/GameLists'
+import { gameReviewsHandler, reviewModerateHandler, reviewReportHandler } from './lib/game-reviews'
 import {
   readerGameCreateHandler,
   readerGameOneHandler,
@@ -182,6 +184,8 @@ export default buildConfig({
     // Game lists: a reader's games and playthroughs (src/lib/game-list.ts).
     GameEntries,
     GameRuns,
+    GameStats,
+    ReviewReports,
     // Comments under articles (src/lib/comments.ts).
     Comments,
     CommentVotes,
@@ -291,6 +295,10 @@ export default buildConfig({
     { path: '/reader-api/games/search', method: 'get', handler: readerGameSearchHandler },
     { path: '/reader-api/games/create', method: 'post', handler: readerGameCreateHandler },
     { path: '/reader-api/games/visibility', method: 'post', handler: readerListVisibilityHandler },
+    // Game lists V2: players' reviews on the game pages, reports, moderation (src/lib/game-reviews.ts).
+    { path: '/reader-api/games/reviews', method: 'get', handler: gameReviewsHandler },
+    { path: '/reader-api/games/reviews/report', method: 'post', handler: reviewReportHandler },
+    { path: '/reader-api/games/reviews/moderate', method: 'post', handler: reviewModerateHandler },
     { path: '/clerk/webhook', method: 'post', handler: clerkWebhookHandler },
   ],
   // Jobs queue, used by scheduled publishing (Articles → "Schedule publish").
@@ -435,6 +443,17 @@ export default buildConfig({
         handler: async ({ req }) => {
           const results = await runEsportSync(req.payload)
           return { output: { results } }
+        },
+      },
+      {
+        // Each morning (07:20 UTC, 8:20 or 9:20 in Paris): the wishlisted games
+        // out today, to the readers who want them (lib/game-alerts.ts).
+        slug: 'gameReleaseAlerts',
+        schedule: [{ cron: '0 20 7 * * *', queue: 'games', hooks: releaseFirst }],
+        retries: 0,
+        handler: async ({ req }) => {
+          const run = await runReleaseAlerts(req.payload)
+          return { output: { run } }
         },
       },
       {

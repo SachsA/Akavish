@@ -12,16 +12,20 @@ import { mapArticle, mediaUrl, type PayloadArticle, type PayloadMedia } from '@a
 import type { ReaderRole } from './roles'
 import { log } from './log'
 import { plausibleTtb, TTB_MIN_COUNT } from './payload'
+import { blendTtb } from './my-games'
 import type {
   Format,
+  GameReviews,
   ListStatus,
   ListVisibility,
   MyEntry,
   MyGame,
   MyGames,
   MyRun,
+  PlayerStats,
   RunInput,
   SearchHit,
+  Ttb,
 } from './my-games'
 
 const CMS_URL = process.env.CMS_URL ?? 'http://localhost:3001'
@@ -258,7 +262,15 @@ export async function unfollowEsport(clerkId: string, kind: EsportFollowKind, pa
 
 export interface ReaderNotification {
   id: number
-  kind: 'match_start' | 'match_end' | 'article' | 'comment_reply' | 'comment_like' | 'game_article'
+  kind:
+    | 'match_start'
+    | 'match_end'
+    | 'article'
+    | 'comment_reply'
+    | 'comment_like'
+    | 'game_article'
+    | 'game_release'
+    | 'game_date'
   data: Record<string, unknown>
   url: string
   readAt: string | null
@@ -290,6 +302,9 @@ export interface NotifySettings {
   commentLikes?: boolean
   /** New articles about the reader's followed games (CMS lib/game-notify.ts). */
   games?: boolean
+  /** The reader's backlog (CMS lib/game-alerts.ts): a wishlisted game out, a release date announced or moved. */
+  wishlistRelease?: boolean
+  releaseDates?: boolean
   /** A copy of the anti-spoil default: pushes follow it. */
   hideScores?: boolean
   /** A copy of "What to hide" (lib/spoilers.ts): the CMS keeps what pushes need. */
@@ -422,6 +437,20 @@ type CmsGame = Omit<MyGame, 'id' | 'cover' | 'timeToBeat'> & {
   id: number
   cover: CmsCover
   timeToBeat: (NonNullable<MyGame['timeToBeat']> & { count?: number | null }) | null
+  players?: PlayerStats | null
+}
+
+/** IGDB's time to beat when worth showing, blended with the players' (as on the game page). */
+export function shownTtb(
+  igdb: { main?: number | null; extras?: number | null; complete?: number | null; count?: number | null } | null | undefined,
+  players: PlayerStats | null | undefined
+): Ttb | null {
+  const fromIgdb =
+    igdb && (igdb.count ?? 0) >= TTB_MIN_COUNT && plausibleTtb(igdb)
+      ? { main: igdb.main ?? null, extras: igdb.extras ?? null, complete: igdb.complete ?? null, count: igdb.count ?? 0 }
+      : null
+  const blended = blendTtb(fromIgdb, players ?? null)
+  return blended && blended.count >= TTB_MIN_COUNT ? blended : null
 }
 
 function myGamesFrom(raw: {
@@ -437,10 +466,8 @@ function myGamesFrom(raw: {
       id: String(g.id),
       cover: mediaUrl(g.cover, CMS_URL, 'thumbnail'),
       // As on the game's page: enough players, believable times.
-      timeToBeat:
-        g.timeToBeat && (g.timeToBeat.count ?? 0) >= TTB_MIN_COUNT && plausibleTtb(g.timeToBeat)
-          ? g.timeToBeat
-          : null,
+      timeToBeat: shownTtb(g.timeToBeat, g.players),
+      parent: g.parent?.slug ? g.parent : null,
     }
   return {
     entries: raw.entries.map((e) => ({ ...e, game: String(e.game) })),
@@ -531,4 +558,23 @@ export async function saveListVisibility(clerkId: string, visibility: Partial<Li
     method: 'POST',
     body: { clerkId, visibility },
   })
+}
+
+// ─── Players' reviews on game pages (CMS lib/game-reviews.ts, V2) ───────────
+
+export async function fetchGameReviews(gameId: string, page: number, viewerClerkId: string | null) {
+  const query = new URLSearchParams({ game: gameId, page: String(page) })
+  if (viewerClerkId) query.set('clerkId', viewerClerkId)
+  return call<GameReviews>('games/reviews', { query })
+}
+
+export async function reportGameReview(profile: ReaderProfile, runId: number, reason: string, note: string) {
+  return call<{ reported: boolean; hidden: boolean }>('games/reviews/report', {
+    method: 'POST',
+    body: { profile, runId, reason, note },
+  })
+}
+
+export async function moderateGameReview(profile: ReaderProfile, runId: number, action: 'hide' | 'restore') {
+  await call('games/reviews/moderate', { method: 'POST', body: { profile, runId, action } })
 }
