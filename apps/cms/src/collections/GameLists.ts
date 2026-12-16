@@ -115,6 +115,9 @@ export const GameRuns: CollectionConfig = {
     // The exact day, when they gave it (else the year alone).
     { name: 'date', type: 'date', admin: { date: { pickerAppearance: 'dayOnly' } } },
     { name: 'hours', type: 'number', required: true },
+    // The run covered the game's DLC too (2026-12-16): its hours with them.
+    { name: 'withDlc', label: 'With DLC', type: 'checkbox', defaultValue: false },
+    { name: 'dlcHours', label: 'Hours with DLC', type: 'number' },
     { name: 'rating', type: 'number', required: true, min: 1, max: 10 },
     { name: 'review', type: 'textarea', maxLength: 5000 },
     { name: 'spoilers', type: 'checkbox', defaultValue: false },
@@ -248,5 +251,8 @@ export const GameStats: CollectionConfig = {
     { name: 'extrasRuns', type: 'number', defaultValue: 0 },
     { name: 'complete', type: 'number' },
     { name: 'completeRuns', type: 'number', defaultValue: 0 },
+    // Finished runs that covered the DLC too: their hours with them.
+    { name: 'withDlc', type: 'number' },
+    { name: 'withDlcRuns', type: 'number', defaultValue: 0 },
   ],
 }

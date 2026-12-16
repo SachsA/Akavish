@@ -136,7 +136,14 @@ export async function ListPage({
   const ourReview = reviews.find((a) => a.game?.id === game.id) ?? reviews[0]
   const ourRuns = (stats?.mainRuns ?? 0) + (stats?.extrasRuns ?? 0) + (stats?.completeRuns ?? 0)
   const blended = page === 1 ? blendTtb(game.timeToBeat ?? null, stats) : null
-  const ttb = blended && blended.count >= TTB_MIN_COUNT ? blended : undefined
+  // With the DLC: only Akavish's players have it (IGDB doesn't).
+  const dlcHours = stats?.withDlcRuns ? (stats.withDlc ?? null) : null
+  const ttb =
+    blended && blended.count >= TTB_MIN_COUNT
+      ? blended
+      : dlcHours
+        ? { main: null, extras: null, complete: null, count: ourRuns }
+        : undefined
 
   return (
     <div className="max-w-7xl mx-auto px-4 py-12">
@@ -292,7 +299,7 @@ export async function ListPage({
       {(ttb || achievements) && (
         <div className={`mb-12 grid gap-4 ${ttb && achievements ? 'lg:grid-cols-[1fr_2fr]' : ''} items-start`}>
           {ttb && (
-            <TimeToBeat ttb={ttb} source={{ igdb: game.timeToBeat?.count ?? 0, ours: ourRuns }} t={t} />
+            <TimeToBeat ttb={ttb} dlc={dlcHours} source={{ igdb: game.timeToBeat?.count ?? 0, ours: ourRuns }} t={t} />
           )}
           {achievements && <Achievements summary={achievements} gameId={game.id} slug={slug} t={t} />}
         </div>

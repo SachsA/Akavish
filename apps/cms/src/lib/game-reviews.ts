@@ -34,7 +34,7 @@ import type { ReaderRole } from '../collections/Readers'
 type Id = number | string
 
 /** Hours of one finished run that count in a game's time to beat, at most (a forgotten idle timer, a typo). */
-export const RUN_HOUR_CAPS = { main: 200, extras: 300, complete: 600 } as const
+export const RUN_HOUR_CAPS = { main: 200, extras: 300, complete: 600, withDlc: 800 } as const
 export const REVIEWS_PER_PAGE = 10
 
 const idOf = (v: unknown): number | null => {
@@ -49,6 +49,8 @@ export interface RunForStats {
   outcome: 'finished' | 'abandoned'
   kind?: 'main' | 'extras' | 'complete' | null
   hours: number
+  withDlc?: boolean | null
+  dlcHours?: number | null
   rating: number
   year: number
   date?: string | null
@@ -64,6 +66,9 @@ export interface GameStatsData {
   extrasRuns: number
   complete: number | null
   completeRuns: number
+  /** Finished runs with the DLC: their hours with them. */
+  withDlc: number | null
+  withDlcRuns: number
 }
 
 /** The players' rating and hours from a game's runs. Pure, tested. */
@@ -86,6 +91,8 @@ export function statsOf(runs: RunForStats[]): GameStatsData {
     extrasRuns: 0,
     complete: null,
     completeRuns: 0,
+    withDlc: null,
+    withDlcRuns: 0,
   }
   for (const kind of ['main', 'extras', 'complete'] as const) {
     const hours = runs
@@ -95,6 +102,12 @@ export function statsOf(runs: RunForStats[]): GameStatsData {
     out[kind] = hours.length ? round1(hours.reduce((a, b) => a + b, 0) / hours.length) : null
     out[`${kind}Runs`] = hours.length
   }
+  const dlc = runs
+    .filter((r) => r.outcome === 'finished' && r.withDlc === true)
+    .map((r) => Number(r.dlcHours))
+    .filter((h) => h > 0 && h <= RUN_HOUR_CAPS.withDlc)
+  out.withDlc = dlc.length ? round1(dlc.reduce((a, b) => a + b, 0) / dlc.length) : null
+  out.withDlcRuns = dlc.length
   return out
 }
 
@@ -158,7 +171,18 @@ export async function gameStats(payload: Payload, gameId: Id): Promise<GameStats
   ).docs[0] as unknown as GameStatsData | undefined
   if (!doc) return null
   const { ratingAvg, ratingCount, main, mainRuns, extras, extrasRuns, complete, completeRuns } = doc
-  return { ratingAvg, ratingCount, main, mainRuns, extras, extrasRuns, complete, completeRuns }
+  return {
+    ratingAvg,
+    ratingCount,
+    main,
+    mainRuns,
+    extras,
+    extrasRuns,
+    complete,
+    completeRuns,
+    withDlc: doc.withDlc ?? null,
+    withDlcRuns: doc.withDlcRuns ?? 0,
+  }
 }
 
 // ─── Reviews ─────────────────────────────────────────────────────────────────
@@ -171,6 +195,8 @@ export interface ReviewView {
   kind: 'main' | 'extras' | 'complete' | null
   platform: string
   hours: number
+  withDlc: boolean
+  dlcHours: number | null
   year: number
   review: string
   spoilers: boolean
@@ -191,6 +217,8 @@ type RunDoc = {
   kind?: 'main' | 'extras' | 'complete' | null
   platform: unknown
   hours: number
+  withDlc?: boolean | null
+  dlcHours?: number | null
   rating: number
   year: number
   review?: string | null
@@ -273,6 +301,8 @@ export async function listReviews(
       kind: r.kind ?? null,
       platform: byId.get(idOf(r.platform) ?? -1) ?? '',
       hours: Number(r.hours),
+      withDlc: r.withDlc === true,
+      dlcHours: r.dlcHours == null ? null : Number(r.dlcHours),
       year: Number(r.year),
       review: r.review ?? '',
       spoilers: r.spoilers === true,

@@ -67,9 +67,13 @@ export interface RunInput {
   kind: RunKind | null
   platform: string
   format: Format
+  /** The date's year (the history groups by it). */
   year: number
-  date: string | null
+  date: string
   hours: number
+  /** The run covered the game's DLC too (2026-12-16, Alex): its hours with them. */
+  withDlc: boolean
+  dlcHours: number | null
   rating: number
   review: string | null
   spoilers: boolean
@@ -79,9 +83,12 @@ export type RunCheck = { ok: true; run: RunInput } | { ok: false; error: string 
 
 /**
  * A playthrough as the reader sent it, checked field by field. Required:
- * outcome, platform, format, year, hours, rating (1 to 10, half points too); the kind of run
- * for a finished one. Optional: the day (in that year, not in the future), a
- * review (5,000 characters at most) and its spoiler flag. Pure.
+ * outcome, platform, format, the date (since 2026-12-16 one date, never in
+ * the future: someone who doesn't know picks January 1st; the year comes from
+ * it), hours, rating (1 to 10, half points too), the kind of run for a
+ * finished one, and the hours with the DLC when the run covered them (at
+ * least the base hours). Optional: a review (5,000 characters at most) and
+ * its spoiler flag. Pure.
  */
 export function cleanRun(raw: unknown, now: Date): RunCheck {
   const r = (raw ?? {}) as Record<string, unknown>
@@ -91,25 +98,24 @@ export function cleanRun(raw: unknown, now: Date): RunCheck {
   const platform = platformSlugOf(r.platform)
   if (!platform) return { ok: false, error: 'bad-platform' }
   if (!isFormat(r.format)) return { ok: false, error: 'bad-format' }
-  const thisYear = now.getUTCFullYear()
-  const year = Number(r.year)
-  if (!Number.isInteger(year) || year < FIRST_YEAR || year > thisYear)
-    return { ok: false, error: 'bad-year' }
-  let date: string | null = null
-  if (r.date !== undefined && r.date !== null && r.date !== '') {
-    const d =
-      typeof r.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(r.date)
-        ? new Date(`${r.date}T00:00:00.000Z`)
-        : null
-    if (!d || Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== r.date)
-      return { ok: false, error: 'bad-date' }
-    if (d.getUTCFullYear() !== year || d.getTime() > now.getTime())
-      return { ok: false, error: 'bad-date' }
-    date = d.toISOString()
-  }
+  const d =
+    typeof r.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(r.date)
+      ? new Date(`${r.date}T00:00:00.000Z`)
+      : null
+  if (!d || Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== r.date)
+    return { ok: false, error: 'bad-date' }
+  if (d.getUTCFullYear() < FIRST_YEAR || d.getTime() > now.getTime())
+    return { ok: false, error: 'bad-date' }
   const hours = Math.round(Number(r.hours) * 10) / 10
   if (!Number.isFinite(hours) || hours <= 0 || hours > MAX_HOURS)
     return { ok: false, error: 'bad-hours' }
+  const withDlc = r.withDlc === true
+  let dlcHours: number | null = null
+  if (withDlc) {
+    dlcHours = Math.round(Number(r.dlcHours) * 10) / 10
+    if (!Number.isFinite(dlcHours) || dlcHours < hours || dlcHours > MAX_HOURS)
+      return { ok: false, error: 'bad-dlc-hours' }
+  }
   // Half points too (8.5): 1 to 10 by steps of 0.5.
   const rating = Number(r.rating)
   if (!Number.isInteger(rating * 2) || rating < 1 || rating > 10)
@@ -123,9 +129,11 @@ export function cleanRun(raw: unknown, now: Date): RunCheck {
       kind: kind as RunKind | null,
       platform,
       format: r.format,
-      year,
-      date,
+      year: d.getUTCFullYear(),
+      date: d.toISOString(),
       hours,
+      withDlc,
+      dlcHours,
       rating,
       review: text || null,
       spoilers: text ? r.spoilers === true : false,
@@ -201,6 +209,8 @@ export interface RunView {
   year: number
   date: string | null
   hours: number
+  withDlc: boolean
+  dlcHours: number | null
   rating: number
   review: string | null
   spoilers: boolean
@@ -252,6 +262,8 @@ function runView(d: Record<string, unknown>, slugs: Map<number, string>): RunVie
     year: Number(d.year),
     date: (d.date as string) ?? null,
     hours: Number(d.hours),
+    withDlc: d.withDlc === true,
+    dlcHours: d.dlcHours == null ? null : Number(d.dlcHours),
     rating: Number(d.rating),
     review: (d.review as string) ?? null,
     spoilers: d.spoilers === true,
@@ -284,6 +296,8 @@ const STAT_KEYS = [
   'extrasRuns',
   'complete',
   'completeRuns',
+  'withDlc',
+  'withDlcRuns',
 ] as const
 const pickStats = (x: Record<string, unknown> | undefined) =>
   x ? Object.fromEntries(STAT_KEYS.map((k) => [k, x[k] == null ? null : Number(x[k])])) : null

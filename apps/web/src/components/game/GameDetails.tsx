@@ -12,10 +12,13 @@ import { TierGem } from './TierGem'
 /** `ttb`: IGDB's and Akavish players' together (lib/my-games.ts `blendTtb`); `source`: how many of each. */
 export function TimeToBeat({
   ttb,
+  dlc,
   source,
   t,
 }: {
   ttb: { main: number | null; extras: number | null; complete: number | null }
+  /** Akavish players' finished runs with the DLC: their hours with them (2026-12-16). */
+  dlc?: number | null
   source: { igdb: number; ours: number }
   t: Messages
 }) {
@@ -23,11 +26,12 @@ export function TimeToBeat({
     [t.game.ttbMain, ttb.main],
     [t.game.ttbExtras, ttb.extras],
     [t.game.ttbComplete, ttb.complete],
+    ...(dlc ? ([[t.game.ttbDlc, Math.round(dlc * 2) / 2]] as Array<[string, number]>) : []),
   ]
   return (
     <section className="rounded-lg border border-zinc-800 bg-zinc-900 p-5">
       <h2 className="text-xs uppercase tracking-widest text-zinc-400 mb-4 font-bold">{t.game.timeToBeat}</h2>
-      <dl className="grid grid-cols-3 gap-3">
+      <dl className={`grid gap-3 ${rows.length > 3 ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3'}`}>
         {rows.map(([label, h]) => (
           <div key={label}>
             <dt className="text-xs text-zinc-400">{label}</dt>

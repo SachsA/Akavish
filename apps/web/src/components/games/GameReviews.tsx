@@ -134,6 +134,7 @@ function ReviewItem({
     r.kind ? t.gameList.kinds[r.kind] : null,
     r.platform ? platformShort(r.platform, platforms) : null,
     t.gameList.hoursValue(r.hours),
+    r.withDlc && r.dlcHours ? t.gameList.dlcRun(t.gameList.hoursValue(r.dlcHours)) : null,
     r.year,
   ].filter(Boolean)
 

@@ -52,6 +52,9 @@ export interface PlayerStats {
   extrasRuns: number
   complete: number | null
   completeRuns: number
+  /** Finished runs with the DLC: their hours with them. */
+  withDlc?: number | null
+  withDlcRuns?: number
 }
 
 export type Ttb = { main: number | null; extras: number | null; complete: number | null; count: number }
@@ -103,6 +106,9 @@ export interface MyRun {
   year: number
   date: string | null
   hours: number
+  /** It covered the DLC too: the hours with them. */
+  withDlc: boolean
+  dlcHours: number | null
   rating: number
   review: string | null
   spoilers: boolean
@@ -124,9 +130,11 @@ export interface RunInput {
   kind: RunKind | null
   platform: string
   format: Format
-  year: number
-  date: string | null
+  /** One date, required (YYYY-MM-DD); the CMS takes the year from it. */
+  date: string
   hours: number
+  withDlc: boolean
+  dlcHours: number | null
   rating: number
   review: string | null
   spoilers: boolean
@@ -153,6 +161,8 @@ export interface GameReview {
   kind: RunKind | null
   platform: string
   hours: number
+  withDlc: boolean
+  dlcHours: number | null
   year: number
   review: string
   spoilers: boolean
@@ -234,12 +244,12 @@ export function toCsv(data: Pick<MyGames, 'entries' | 'runs' | 'games'>): string
     return /[",\n\r;]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe
   }
   const rows: unknown[][] = [
-    ['game', 'list', 'platform', 'format', 'outcome', 'run', 'year', 'date', 'hours', 'rating', 'review', 'spoilers'],
+    ['game', 'list', 'platform', 'format', 'outcome', 'run', 'year', 'date', 'hours', 'dlc', 'dlc hours', 'rating', 'review', 'spoilers'],
   ]
   const name = (id: string) => data.games[id]?.name ?? id
   for (const e of data.entries)
     if (e.status !== 'finished' && e.status !== 'abandoned')
-      rows.push([name(e.game), e.status, e.platform, e.format, '', '', '', '', '', '', '', ''])
+      rows.push([name(e.game), e.status, e.platform, e.format, '', '', '', '', '', '', '', '', '', ''])
   for (const r of data.runs)
     rows.push([
       name(r.game),
@@ -251,6 +261,8 @@ export function toCsv(data: Pick<MyGames, 'entries' | 'runs' | 'games'>): string
       r.year,
       dayOf(r.date),
       r.hours,
+      r.withDlc ? 'yes' : '',
+      r.dlcHours,
       r.rating,
       r.review,
       r.spoilers ? 'yes' : '',

@@ -384,6 +384,7 @@ function RunRow({
     platformShort(run.platform, platforms),
     t.gameList.formats[run.format],
     t.gameList.hoursValue(run.hours),
+    run.withDlc && run.dlcHours ? t.gameList.dlcRun(t.gameList.hoursValue(run.dlcHours)) : null,
   ].filter(Boolean)
   return (
     <li className="flex gap-3 py-3">
@@ -542,7 +543,8 @@ function GameSearch({ tab, platforms, onAdded }: { tab: Tab; platforms: Platform
   const shown = hits && q.trim().length >= 2 ? hits : null
   return (
     <div className="rounded-lg border border-zinc-800 bg-zinc-900 p-4">
-      <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-3">
+      {/* The list picker as wide as it reads (2026-12-16, Alex: it didn't show you could pick another one). */}
+      <div className="grid grid-cols-1 sm:grid-cols-[1fr_16rem] gap-3">
         <div>
           <label htmlFor={`${id}-q`} className={label}>
             {t.gameList.search.label}
@@ -588,12 +590,12 @@ function GameSearch({ tab, platforms, onAdded }: { tab: Tab; platforms: Platform
           </div>
         </div>
         <div>
-          <label htmlFor={`${id}-into`} className={label}>
+          <label htmlFor={`${id}-into`} className="block text-xs font-semibold text-emerald-400 mb-1">
             {t.gameList.search.into}
           </label>
           <select
             id={`${id}-into`}
-            className={field}
+            className="w-full rounded-md border-2 border-emerald-700 bg-zinc-950 px-3 py-1.5 text-sm font-semibold text-zinc-100 focus:border-emerald-500 focus:outline-none"
             value={status}
             onChange={(e) => setPicked({ tab, status: e.target.value as Tab })}
           >

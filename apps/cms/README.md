@@ -278,10 +278,11 @@ and the **Add to my list** button of every game page. Two collections
   platform, format (physical, digital, subscription), `position` in Prochains
   (10 games at most there), 3,000 games at most per reader;
 - `game-runs`: each playthrough, finished or abandoned. Required: platform,
-  format, year (1970 to this year), hours (over 0, 10,000 at most), rating 1
-  to 10 by half points, and the kind of run for a finished one (`main`, `extras`,
-  `complete`); optional: the day (in that year, not ahead) and a review
-  (5,000 characters) with its `spoilers` box. 20 per game.
+  format, the date (since 1970, not ahead; `year` is taken from it), hours
+  (over 0, 10,000 at most), rating 1 to 10 by half points, the kind of run for
+  a finished one (`main`, `extras`, `complete`), and with `withDlc` the
+  `dlcHours` (total with the DLC, at least `hours`); optional: a review (5,000
+  characters) with its `spoilers` box. 20 per game.
 
 A list and the playthroughs are independent (Alex, 2026-12-16): a game can
 be in Playing with a finished run (played again). A new run takes the game
@@ -337,7 +338,8 @@ deleting a game takes them too.
 - **`game-stats`** (public read, one row per game with playthroughs): the
   average of each reader's latest rating (`ratingAvg`, `ratingCount`, all
   readers, no names) and the finished runs' hours by kind (`main`, `extras`,
-  `complete` and their run counts; believable hours only, `RUN_HOUR_CAPS`).
+  `complete` and their run counts; believable hours only, `RUN_HOUR_CAPS`), and
+  the finished runs with the DLC (`withDlc`, `withDlcRuns`: their hours with them).
   Rewritten by the `game-runs` hooks (afterChange, afterDelete), deleted with
   the last run or the game. Separate from `games` on purpose: a playthrough
   never pings the site; the game page reads it on its hourly timer and blends

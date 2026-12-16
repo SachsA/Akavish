@@ -21,12 +21,14 @@ describe('statsOf', () => {
       run(2, { rating: 7.5, outcome: 'abandoned', kind: null, hours: 3 }),
       run(3, { rating: 8, hours: 30 }),
       run(4, { rating: 10, hours: 5000 }), // a forgotten timer: rating yes, hours no
+      run(1, { rating: 9, year: 2025, kind: 'complete', hours: 80, withDlc: true, dlcHours: 150 }),
     ])
     expect(s.ratingCount).toBe(4)
     expect(s.ratingAvg).toBe(8.6) // (9 + 7.5 + 8 + 10) / 4 = 8.625
     expect([s.main, s.mainRuns]).toEqual([25, 2]) // runs of 20 h and 30 h (the abandoned one never counts)
     expect([s.extras, s.extrasRuns]).toEqual([null, 0])
-    expect([s.complete, s.completeRuns]).toEqual([80, 1])
+    expect([s.complete, s.completeRuns]).toEqual([80, 2])
+    expect([s.withDlc, s.withDlcRuns]).toEqual([150, 1])
   })
   it('nothing yet', () => {
     expect(statsOf([])).toMatchObject({ ratingAvg: null, ratingCount: 0, main: null, mainRuns: 0 })

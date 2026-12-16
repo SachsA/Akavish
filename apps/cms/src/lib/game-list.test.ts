@@ -8,7 +8,7 @@ const run = (over: Record<string, unknown> = {}) => ({
   kind: 'main',
   platform: 'ps5',
   format: 'digital',
-  year: 2026,
+  date: '2026-03-04',
   hours: 42,
   rating: 8,
   ...over,
@@ -30,6 +30,8 @@ describe('cleanRun', () => {
         year: 2026,
         date: '2026-03-04T00:00:00.000Z',
         hours: 42,
+        withDlc: false,
+        dlcHours: null,
         rating: 8,
         review: 'Great.\nReally.',
         spoilers: true,
@@ -54,9 +56,6 @@ describe('cleanRun', () => {
     expect(cleanRun(run({ kind: undefined }), now)).toEqual({ ok: false, error: 'bad-kind' })
     expect(cleanRun(run({ platform: 'PS 5' }), now)).toEqual({ ok: false, error: 'bad-platform' })
     expect(cleanRun(run({ format: 'cartridge' }), now)).toEqual({ ok: false, error: 'bad-format' })
-    expect(cleanRun(run({ year: 2027 }), now)).toEqual({ ok: false, error: 'bad-year' })
-    expect(cleanRun(run({ year: 1969 }), now)).toEqual({ ok: false, error: 'bad-year' })
-    expect(cleanRun(run({ year: '2020.5' }), now)).toEqual({ ok: false, error: 'bad-year' })
     expect(cleanRun(run({ hours: 0 }), now)).toEqual({ ok: false, error: 'bad-hours' })
     expect(cleanRun(run({ hours: 10_001 }), now)).toEqual({ ok: false, error: 'bad-hours' })
     expect(cleanRun(run({ rating: 0 }), now)).toEqual({ ok: false, error: 'bad-rating' })
@@ -69,11 +68,31 @@ describe('cleanRun', () => {
       error: 'review-too-long',
     })
   })
-  it('the day must be real, in that year, and not in the future', () => {
+  it('one date, required, real, not in the future; the year comes from it', () => {
     expect(cleanRun(run({ date: '2026-02-30' }), now)).toEqual({ ok: false, error: 'bad-date' })
-    expect(cleanRun(run({ date: '2025-06-01' }), now)).toEqual({ ok: false, error: 'bad-date' })
     expect(cleanRun(run({ date: '2026-12-20' }), now)).toEqual({ ok: false, error: 'bad-date' })
-    expect(cleanRun(run({ date: '' }), now)).toMatchObject({ ok: true, run: { date: null } })
+    expect(cleanRun(run({ date: '1969-12-31' }), now)).toEqual({ ok: false, error: 'bad-date' })
+    expect(cleanRun(run({ date: '' }), now)).toEqual({ ok: false, error: 'bad-date' })
+    expect(cleanRun(run({ date: undefined }), now)).toEqual({ ok: false, error: 'bad-date' })
+    expect(cleanRun(run({ date: '2019-01-01', year: 2026 }), now)).toMatchObject({
+      ok: true,
+      run: { year: 2019, date: '2019-01-01T00:00:00.000Z' },
+    })
+  })
+  it('with the DLC: their hours, at least the base ones', () => {
+    expect(cleanRun(run({ withDlc: true, dlcHours: 60 }), now)).toMatchObject({
+      ok: true,
+      run: { withDlc: true, dlcHours: 60, hours: 42 },
+    })
+    expect(cleanRun(run({ withDlc: true }), now)).toEqual({ ok: false, error: 'bad-dlc-hours' })
+    expect(cleanRun(run({ withDlc: true, dlcHours: 30 }), now)).toEqual({
+      ok: false,
+      error: 'bad-dlc-hours',
+    })
+    expect(cleanRun(run({ withDlc: false, dlcHours: 60 }), now)).toMatchObject({
+      ok: true,
+      run: { withDlc: false, dlcHours: null },
+    })
   })
   it('no review, no spoiler flag', () => {
     expect(cleanRun(run({ review: '   ', spoilers: true }), now)).toMatchObject({

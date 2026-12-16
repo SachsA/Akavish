@@ -35,6 +35,8 @@ const run = (id: number, game: string, year: number, over: Partial<MyRun> = {}):
   year,
   date: null,
   hours: 10,
+  withDlc: false,
+  dlcHours: null,
   rating: 8,
   review: null,
   spoilers: false,
@@ -135,9 +137,9 @@ describe('toCsv', () => {
       },
     })
     expect(csv.split('\r\n')).toEqual([
-      'game,list,platform,format,outcome,run,year,date,hours,rating,review,spoilers',
-      "'=HYPERLINK(),backlog,pc,,,,,,,,,",
-      'Days Gone,history,ps5,digital,finished,main,2025,2025-03-04,10,8,"Great, ""really""\nyes",',
+      'game,list,platform,format,outcome,run,year,date,hours,dlc,dlc hours,rating,review,spoilers',
+      "'=HYPERLINK(),backlog,pc,,,,,,,,,,,",
+      'Days Gone,history,ps5,digital,finished,main,2025,2025-03-04,10,,,8,"Great, ""really""\nyes",',
       '',
     ])
   })

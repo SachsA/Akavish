@@ -274,6 +274,7 @@ export function ListDialog({
                   <span>{r.year}</span>
                   <span>{platformShort(r.platform, platforms)}</span>
                   <span>{t.gameList.hoursValue(r.hours)}</span>
+                  {r.withDlc && r.dlcHours ? <span>{t.gameList.dlcRun(t.gameList.hoursValue(r.dlcHours))}</span> : null}
                   <span>{t.gameList.ratingOf(r.rating)}</span>
                   <span className="ml-auto flex gap-3">
                     <button type="button" className={linkButton} onClick={() => setRunForm(r)} disabled={busy}>

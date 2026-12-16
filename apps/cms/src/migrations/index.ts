@@ -51,6 +51,7 @@ import * as migration_20261216_094101_game_entry_list_before from './20261216_09
 import * as migration_20261216_101022_game_lists_v2 from './20261216_101022_game_lists_v2'
 import * as migration_20261216_110000_game_stats_backfill from './20261216_110000_game_stats_backfill'
 import * as migration_20261216_130653_drop_list_before from './20261216_130653_drop_list_before'
+import * as migration_20261216_154312_runs_with_dlc from './20261216_154312_runs_with_dlc'
 
 export const migrations = [
   {
@@ -317,5 +318,10 @@ export const migrations = [
     up: migration_20261216_130653_drop_list_before.up,
     down: migration_20261216_130653_drop_list_before.down,
     name: '20261216_130653_drop_list_before',
+  },
+  {
+    up: migration_20261216_154312_runs_with_dlc.up,
+    down: migration_20261216_154312_runs_with_dlc.down,
+    name: '20261216_154312_runs_with_dlc',
   },
 ]

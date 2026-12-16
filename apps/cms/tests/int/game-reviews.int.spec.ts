@@ -54,6 +54,8 @@ const run = (over: Record<string, unknown> = {}) => ({
   year: 2025,
   hours: 20,
   rating: 8,
+  // One date since 2026-12-16: the year's June 1st unless given.
+  date: `${(over.year as number | undefined) ?? 2025}-06-01`,
   ...over,
 })
 const notes = async (readerId: number, kind: string) =>

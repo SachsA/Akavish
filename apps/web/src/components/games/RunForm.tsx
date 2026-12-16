@@ -39,15 +39,15 @@ export function RunForm({
 }) {
   const { t } = useI18n()
   const id = useId()
-  const thisYear = new Date().getFullYear()
   const [outcome, setOutcome] = useState<RunOutcome>(initial?.outcome ?? defaults?.outcome ?? 'finished')
   const [kind, setKind] = useState<RunKind>(initial?.kind ?? 'main')
   const [platform, setPlatform] = useState(initial?.platform ?? defaults?.platform ?? gamePlatforms?.[0] ?? '')
   const [format, setFormat] = useState<Format | ''>(initial?.format ?? defaults?.format ?? '')
-  const [year, setYear] = useState(String(initial?.year ?? thisYear))
-  const [date, setDate] = useState(dayOf(initial?.date ?? null))
-  const [withDay, setWithDay] = useState(Boolean(initial?.date))
+  // One date, required (2026-12-16, Alex); an older run with its year only opens on January 1st.
+  const [date, setDate] = useState(dayOf(initial?.date ?? null) || (initial ? `${initial.year}-01-01` : ''))
   const today = new Date().toISOString().slice(0, 10)
+  const [withDlc, setWithDlc] = useState(initial?.withDlc ?? false)
+  const [dlcHours, setDlcHours] = useState(initial?.dlcHours != null ? String(initial.dlcHours) : '')
   const [hours, setHours] = useState(initial ? String(initial.hours) : '')
   const [rating, setRating] = useState(initial ? String(initial.rating) : '')
   const [review, setReview] = useState(initial?.review ?? '')
@@ -66,9 +66,10 @@ export function RunForm({
         kind: outcome === 'finished' ? kind : null,
         platform,
         format: format as Format,
-        year: withDay && date ? Number(date.slice(0, 4)) : Number(year),
-        date: withDay && date ? date : null,
+        date,
         hours: Number(hours.replace(',', '.')),
+        withDlc,
+        dlcHours: withDlc ? Number(dlcHours.replace(',', '.')) : null,
         rating: Number(rating),
         review: review.trim() || null,
         spoilers: review.trim() ? spoilers : false,
@@ -79,7 +80,6 @@ export function RunForm({
     }
   }
 
-  const years = Array.from({ length: thisYear - 1970 + 1 }, (_, i) => thisYear - i)
   return (
     <form onSubmit={submit} className="space-y-4">
       <fieldset>
@@ -138,42 +138,19 @@ export function RunForm({
           <FormatSelect id={`${id}-format`} value={format} onChange={setFormat} required />
         </div>
         <div>
-          {/* One field: the year, or the day if they add it (its year is the run's). */}
-          <div className="flex items-baseline justify-between gap-2">
-            <label htmlFor={`${id}-when`} className={label}>
-              {t.gameList.when}
-            </label>
-            <button
-              type="button"
-              className="text-xs text-emerald-400 hover:text-emerald-300"
-              onClick={() => {
-                if (withDay && date) setYear(date.slice(0, 4))
-                setWithDay(!withDay)
-              }}
-            >
-              {withDay ? t.gameList.yearOnly : t.gameList.addDay}
-            </button>
-          </div>
-          {withDay ? (
-            <input
-              id={`${id}-when`}
-              type="date"
-              className={field}
-              required
-              value={date}
-              min="1970-01-01"
-              max={today}
-              onChange={(e) => setDate(e.target.value)}
-            />
-          ) : (
-            <select id={`${id}-when`} className={field} value={year} onChange={(e) => setYear(e.target.value)}>
-              {years.map((y) => (
-                <option key={y} value={y}>
-                  {y}
-                </option>
-              ))}
-            </select>
-          )}
+          <label htmlFor={`${id}-date`} className={label}>
+            {t.gameList.date}
+          </label>
+          <input
+            id={`${id}-date`}
+            type="date"
+            className={field}
+            required
+            value={date}
+            min="1970-01-01"
+            max={today}
+            onChange={(e) => setDate(e.target.value)}
+          />
         </div>
         <div>
           <label htmlFor={`${id}-hours`} className={label}>
@@ -207,6 +184,29 @@ export function RunForm({
               </option>
             ))}
           </select>
+        </div>
+        <div>
+          {/* The run covered the DLC too: its hours with them (the game page shows a time with the DLC). */}
+          <label className="flex items-center gap-2 text-sm text-zinc-200 mb-1">
+            <input type="checkbox" checked={withDlc} onChange={(e) => setWithDlc(e.target.checked)} />
+            {t.gameList.withDlc}
+          </label>
+          {withDlc && (
+            <>
+              <label htmlFor={`${id}-dlc`} className={label}>
+                {t.gameList.dlcHours}
+              </label>
+              <input
+                id={`${id}-dlc`}
+                className={field}
+                inputMode="decimal"
+                required
+                value={dlcHours}
+                onChange={(e) => setDlcHours(e.target.value)}
+                pattern="[0-9]+([.,][0-9]+)?"
+              />
+            </>
+          )}
         </div>
       </div>
       {outcome === 'abandoned' && <p className="text-xs text-zinc-500">{t.gameList.hoursDropped}</p>}
