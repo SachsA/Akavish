@@ -1,6 +1,7 @@
 import { ValidationError, type CollectionConfig } from 'payload'
 import { admins, adminsField } from '../access/roles'
 import { removeReaderCommunityData } from '../lib/comments'
+import { VISIBILITIES, VISIBILITY_BLOCKS } from '../lib/game-list'
 
 export const READER_ROLES = ['owner', 'admin', 'moderator', 'author', 'reader'] as const
 export type ReaderRole = (typeof READER_ROLES)[number]
@@ -72,6 +73,9 @@ export const Readers: CollectionConfig = {
           'esport-follows',
           'reader-notifications',
           'push-subscriptions',
+          // Their own games and playthroughs (game lists, lib/game-list.ts).
+          'game-runs',
+          'game-entries',
         ]) {
           await req.payload.delete({
             collection: collection as never,
@@ -179,6 +183,21 @@ export const Readers: CollectionConfig = {
       admin: { position: 'sidebar', readOnly: true },
     },
     { name: 'lastSeenAt', type: 'date', admin: { position: 'sidebar', readOnly: true } },
+    {
+      // Who may see each part of their games (game lists, lib/game-list.ts,
+      // 2026-12-15): set by the reader on /account/game-list. Kept for the public
+      // pages to come (nothing of a reader's list is public yet).
+      name: 'listVisibility',
+      type: 'group',
+      admin: { description: 'Set by the reader on /account/game-list: who sees each part of their games.' },
+      fields: VISIBILITY_BLOCKS.map((b) => ({
+        name: b,
+        type: 'select' as const,
+        defaultValue: 'public',
+        enumName: `enum_readers_list_visibility_${b}`,
+        options: VISIBILITIES.map((v) => ({ label: v, value: v })),
+      })),
+    },
     {
       // What their followed teams, tournaments and matches notify them of
       // (/account → Preferences, 2026-11-25). All on by default.

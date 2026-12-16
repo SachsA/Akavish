@@ -47,7 +47,8 @@ export type Processor = {
  * Every third party that can see visitor data, verified against the code:
  * `apps/web/src/app/layout.tsx` (Clerk, Analytics), `lib/sentry-shared.ts`,
  * `lib/youtube.ts` (videos, loaded only on a click),
- * `apps/cms/src/payload.config.ts` (R2, Resend), `apps/cms/src/lib/newsletter.ts`
+ * `apps/cms/src/payload.config.ts` (R2, Resend), `apps/cms/src/lib/game-create.ts`
+ * (game searches sent to IGDB from the server), `apps/cms/src/lib/newsletter.ts`
  * (newsletter sign-ups, stored in Neon, emailed through Resend), and the
  * deployment setup.
  */
@@ -109,8 +110,8 @@ export const PROCESSORS: Processor[] = [
     url: 'https://neon.tech/privacy-policy',
     region: 'EU/US',
     data: {
-      en: 'Article content, editor accounts, reader accounts (name, email address, avatar, role, saved articles, comments, likes and dislikes, reports) and the email address of newsletter subscribers.',
-      fr: "Contenu des articles, comptes des rédacteurs, comptes des lecteurs (nom, adresse e-mail, avatar, rôle, articles enregistrés, commentaires, likes et dislikes, signalements) et adresse e-mail des abonnés à la newsletter.",
+      en: 'Article content, editor accounts, reader accounts (name, email address, avatar, role, saved articles, game lists and playthroughs, comments, likes and dislikes, reports) and the email address of newsletter subscribers.',
+      fr: "Contenu des articles, comptes des rédacteurs, comptes des lecteurs (nom, adresse e-mail, avatar, rôle, articles enregistrés, listes de jeux et parties, commentaires, likes et dislikes, signalements) et adresse e-mail des abonnés à la newsletter.",
     },
     purpose: {
       en: 'Hosts the database behind the site.',
@@ -141,6 +142,19 @@ export const PROCESSORS: Processor[] = [
     purpose: {
       en: 'Plays the trailers and videos shown in articles, when you start them.',
       fr: 'Lit les trailers et vidéos des articles, quand vous les lancez.',
+    },
+  },
+  {
+    name: 'IGDB (Twitch)',
+    url: 'https://www.twitch.tv/p/legal/privacy-notice/',
+    region: 'US',
+    data: {
+      en: 'Only when you search for a game to add to your game list: the words you typed, sent from our server, never with your name, account or IP address.',
+      fr: "Seulement quand vous cherchez un jeu à ajouter à votre liste : les mots tapés, envoyés depuis notre serveur, jamais avec votre nom, votre compte ou votre adresse IP.",
+    },
+    purpose: {
+      en: 'Finds games that are not on Akavish yet, and their facts (name, release, platforms, official image) when one is added.',
+      fr: "Trouve les jeux pas encore sur Akavish, et leurs informations (nom, sortie, plateformes, image officielle) quand l'un d'eux est ajouté.",
     },
   },
   {

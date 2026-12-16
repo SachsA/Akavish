@@ -1075,9 +1075,17 @@ export async function fetchRecentArticles(
 
 // All slugs of a simple collection (authors / games / tags) for the sitemap.
 export async function fetchAllEntitySlugs(
-  collection: 'authors' | 'games' | 'tags' | 'companies' | 'platforms'
+  collection: 'authors' | 'games' | 'tags' | 'companies' | 'platforms',
+  /** Extra REST filters (`where[description][exists]`…). */
+  where: Record<string, string> = {}
 ): Promise<(SlugEntry & { id: string })[]> {
-  const qs = new URLSearchParams({ depth: '0', pagination: 'false', 'select[slug]': 'true', 'select[updatedAt]': 'true' })
+  const qs = new URLSearchParams({
+    depth: '0',
+    pagination: 'false',
+    'select[slug]': 'true',
+    'select[updatedAt]': 'true',
+    ...where,
+  })
   const res = await cmsFetch(`${CMS_URL}/api/${collection}?${qs.toString()}`, {
     // The sitemap's list: an hour, never pinged (TAGS.sitemap).
     next: { revalidate: CACHE.sitemap, tags: [TAGS.sitemap] },

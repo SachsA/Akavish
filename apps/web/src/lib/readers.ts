@@ -11,6 +11,18 @@ import type { Article } from '@akavish/types'
 import { mapArticle, mediaUrl, type PayloadArticle, type PayloadMedia } from '@akavish/api-client/payload'
 import type { ReaderRole } from './roles'
 import { log } from './log'
+import { plausibleTtb, TTB_MIN_COUNT } from './payload'
+import type {
+  Format,
+  ListStatus,
+  ListVisibility,
+  MyEntry,
+  MyGame,
+  MyGames,
+  MyRun,
+  RunInput,
+  SearchHit,
+} from './my-games'
 
 const CMS_URL = process.env.CMS_URL ?? 'http://localhost:3001'
 const TIMEOUT_MS = 8000
@@ -401,4 +413,122 @@ export async function reportComment(profile: ReaderProfile, commentId: number, r
 
 export async function moderateComment(profile: ReaderProfile, commentId: number, action: 'hide' | 'restore') {
   await call('comments/moderate', { method: 'POST', body: { profile, commentId, action } })
+}
+
+// ─── Game lists (apps/cms/src/lib/game-list.ts, game-create.ts) ───────────────
+
+type CmsCover = Parameters<typeof mediaUrl>[0]
+type CmsGame = Omit<MyGame, 'id' | 'cover' | 'timeToBeat'> & {
+  id: number
+  cover: CmsCover
+  timeToBeat: (NonNullable<MyGame['timeToBeat']> & { count?: number | null }) | null
+}
+
+function myGamesFrom(raw: {
+  entries: Array<Omit<MyEntry, 'game'> & { game: number }>
+  runs: Array<Omit<MyRun, 'game'> & { game: number }>
+  games?: Record<string, CmsGame>
+  visibility?: ListVisibility
+}): Omit<MyGames, 'visibility'> & { visibility?: ListVisibility } {
+  const games: Record<string, MyGame> = {}
+  for (const g of Object.values(raw.games ?? {}))
+    games[String(g.id)] = {
+      ...g,
+      id: String(g.id),
+      cover: mediaUrl(g.cover, CMS_URL, 'thumbnail'),
+      // As on the game's page: enough players, believable times.
+      timeToBeat:
+        g.timeToBeat && (g.timeToBeat.count ?? 0) >= TTB_MIN_COUNT && plausibleTtb(g.timeToBeat)
+          ? g.timeToBeat
+          : null,
+    }
+  return {
+    entries: raw.entries.map((e) => ({ ...e, game: String(e.game) })),
+    runs: raw.runs.map((r) => ({ ...r, game: String(r.game) })),
+    games,
+    visibility: raw.visibility,
+  }
+}
+
+/** The whole page: the reader's entries, playthroughs, their games and visibility. */
+export async function fetchMyGames(clerkId: string): Promise<MyGames> {
+  const raw = await call<Parameters<typeof myGamesFrom>[0]>('games', {
+    query: new URLSearchParams({ clerkId }),
+  })
+  return myGamesFrom(raw) as MyGames
+}
+
+/** One game in the reader's lists (the button on its page). */
+export async function fetchMyGame(
+  clerkId: string,
+  gameId: string,
+): Promise<{ entry: MyEntry | null; runs: MyRun[] }> {
+  const raw = await call<{
+    entry: (Omit<MyEntry, 'game'> & { game: number }) | null
+    runs: Parameters<typeof myGamesFrom>[0]['runs']
+  }>('games/one', { query: new URLSearchParams({ clerkId, game: gameId }) })
+  const { entries, runs } = myGamesFrom({ entries: raw.entry ? [raw.entry] : [], runs: raw.runs })
+  return { entry: entries[0] ?? null, runs }
+}
+
+/** Into a list (or moved): needs the full profile (verified email). */
+export async function setMyGame(
+  profile: ReaderProfile,
+  gameId: string,
+  input: { status: ListStatus; platform?: string | null; format?: Format | null },
+) {
+  await call('games', { method: 'POST', body: { profile, gameId: Number(gameId), ...input } })
+}
+
+/** Out of every list, its playthroughs too. */
+export async function removeMyGame(clerkId: string, gameId: string) {
+  await call('games', { method: 'DELETE', body: { clerkId, gameId: Number(gameId) } })
+}
+
+export async function orderMyNext(clerkId: string, gameIds: string[]) {
+  await call('games/order', { method: 'POST', body: { clerkId, games: gameIds.map(Number) } })
+}
+
+export async function addMyRun(profile: ReaderProfile, gameId: string, run: RunInput) {
+  return call<{ id: number }>('games/runs', {
+    method: 'POST',
+    body: { profile, gameId: Number(gameId), run },
+  })
+}
+
+export async function updateMyRun(profile: ReaderProfile, runId: number, run: RunInput) {
+  return call<{ id: number }>('games/runs', { method: 'PATCH', body: { profile, runId, run } })
+}
+
+export async function deleteMyRun(clerkId: string, runId: number) {
+  await call('games/runs', { method: 'DELETE', body: { clerkId, runId } })
+}
+
+/** Our library first, then IGDB's games we don't have (no IGDB image: the reader's browser never calls IGDB). */
+export async function searchAnyGame(q: string): Promise<{ ours: SearchHit[]; igdb: SearchHit[] }> {
+  const res = await call<{ ours: SearchHit[]; igdb: SearchHit[] }>('games/search', {
+    query: new URLSearchParams({ q }),
+  })
+  return {
+    ours: res.ours.map((h) => ({
+      ...h,
+      image: h.image ? (mediaUrl(h.image, CMS_URL) ?? null) : null,
+    })),
+    igdb: res.igdb.map((h) => ({ ...h, image: null })),
+  }
+}
+
+/** The game's page, made from IGDB if we don't have it yet. */
+export async function createGamePage(profile: ReaderProfile, igdbId: number) {
+  return call<{ ok: true; gameId: number; slug: string; created: boolean }>('games/create', {
+    method: 'POST',
+    body: { profile, igdbId },
+  })
+}
+
+export async function saveListVisibility(clerkId: string, visibility: Partial<ListVisibility>) {
+  return call<{ visibility: ListVisibility }>('games/visibility', {
+    method: 'POST',
+    body: { clerkId, visibility },
+  })
 }

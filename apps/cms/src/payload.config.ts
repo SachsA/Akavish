@@ -34,6 +34,16 @@ import {
   Readers,
 } from './collections/Readers'
 import { CommentReports, Comments, CommentVotes, CommunitySettings } from './collections/Comments'
+import { GameEntries, GameRuns } from './collections/GameLists'
+import {
+  readerGameCreateHandler,
+  readerGameOneHandler,
+  readerGameRunsHandler,
+  readerGameSearchHandler,
+  readerGamesHandler,
+  readerGamesOrderHandler,
+  readerListVisibilityHandler,
+} from './lib/game-list-http'
 import { ScoutItems } from './collections/scout/ScoutItems'
 import { ScoutSettings } from './collections/scout/ScoutSettings'
 import { ScoutSources } from './collections/scout/ScoutSources'
@@ -169,6 +179,9 @@ export default buildConfig({
     EsportFollows,
     ReaderNotifications,
     PushSubscriptions,
+    // Game lists: a reader's games and playthroughs (src/lib/game-list.ts).
+    GameEntries,
+    GameRuns,
     // Comments under articles (src/lib/comments.ts).
     Comments,
     CommentVotes,
@@ -266,6 +279,18 @@ export default buildConfig({
     { path: '/reader-api/comments/vote', method: 'post', handler: commentVoteHandler },
     { path: '/reader-api/comments/report', method: 'post', handler: commentReportHandler },
     { path: '/reader-api/comments/moderate', method: 'post', handler: commentModerateHandler },
+    // Game lists: lists, playthroughs, search and new game pages (src/lib/game-list-http.ts).
+    { path: '/reader-api/games', method: 'get', handler: readerGamesHandler },
+    { path: '/reader-api/games', method: 'post', handler: readerGamesHandler },
+    { path: '/reader-api/games', method: 'delete', handler: readerGamesHandler },
+    { path: '/reader-api/games/one', method: 'get', handler: readerGameOneHandler },
+    { path: '/reader-api/games/order', method: 'post', handler: readerGamesOrderHandler },
+    { path: '/reader-api/games/runs', method: 'post', handler: readerGameRunsHandler },
+    { path: '/reader-api/games/runs', method: 'patch', handler: readerGameRunsHandler },
+    { path: '/reader-api/games/runs', method: 'delete', handler: readerGameRunsHandler },
+    { path: '/reader-api/games/search', method: 'get', handler: readerGameSearchHandler },
+    { path: '/reader-api/games/create', method: 'post', handler: readerGameCreateHandler },
+    { path: '/reader-api/games/visibility', method: 'post', handler: readerListVisibilityHandler },
     { path: '/clerk/webhook', method: 'post', handler: clerkWebhookHandler },
   ],
   // Jobs queue, used by scheduled publishing (Articles → "Schedule publish").

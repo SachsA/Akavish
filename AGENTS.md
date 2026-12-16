@@ -91,7 +91,10 @@ updated **root** `pnpm-lock.yaml` (CI uses `--frozen-lockfile` and will fail oth
   (Clerk) get a `readers` row in the CMS with a role that is their badge
   (Owner: one account only, Admin, Moderator, Author, Reader), their saved
   articles (`bookmarks`) and followed games (`game-follows`), via
-  `apps/cms/src/lib/readers.ts`. The web reaches it server to server with
+  `apps/cms/src/lib/readers.ts`, and their game list (`game-entries`,
+  `game-runs`: `apps/cms/src/lib/game-list.ts`, any game from IGDB through
+  `game-create.ts`; web *Ma liste de jeux* `/account/game-list`, *Add to my
+  list* on game pages, `/api/my-games*`, `lib/my-games.ts`). The web reaches it server to server with
   `READER_API_SECRET` after checking the Clerk session
   (`apps/web/src/lib/readers.ts`, `/api/bookmarks`, `/api/follows`,
   `/account`); Clerk's
@@ -411,6 +414,9 @@ updated **root** `pnpm-lock.yaml` (CI uses `--frozen-lockfile` and will fail oth
   called *Programme* / *Schedule* since 2026-12-02 (day strip `dayCounts`,
   month strip `monthStrip`). Games also has *My games*
   (`/games/followed`, 2026-12-02): personal, rendered per visit, `noindex`.
+- **Formatting the web**: never run prettier on existing `apps/web` files, it
+  isn't formatted with the root config and prettier rewrites hundreds of
+  unrelated lines (PROGRESS → Known notes). The CMS follows the root config.
 - **Loading** (2026-12-02): `components/NavigationProgress.tsx` (in the
   layout) shows `LoadingBar` from a click on a link to another page until the
   path changes (links don't prefetch since 2026-11-30). Never a

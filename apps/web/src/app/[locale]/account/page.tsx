@@ -187,6 +187,18 @@ export default async function AccountPage({
 
       {page === 1 && (
         <>
+          <Link
+            href="/account/game-list"
+            className="mb-10 flex items-center justify-between gap-4 rounded-lg border border-zinc-800 bg-zinc-900 px-5 py-4 hover:border-emerald-700 transition-colors"
+          >
+            <span>
+              <span className="block text-lg font-bold text-white">{t.gameList.title}</span>
+              <span className="block text-sm text-zinc-400">{t.gameList.accountLink}</span>
+            </span>
+            <span aria-hidden="true" className="text-emerald-400 text-xl">
+              →
+            </span>
+          </Link>
           <h2 id="games" className="text-xl font-bold text-white mb-4 scroll-mt-24">
             {t.account.games}
             {games && games.length > 0 ? ` (${games.length})` : ''}

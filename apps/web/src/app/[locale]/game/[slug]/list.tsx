@@ -18,6 +18,7 @@ import { PAGE_SIZE, pagedTitle, pageHref, parsePage } from '@/lib/pagination'
 import { Pagination } from '@/components/Pagination'
 import Link from '@/components/LocaleLink'
 import { FollowButton } from '@/components/FollowButton'
+import { AddToList } from '@/components/games/AddToList'
 import { ReleaseDate } from '@/components/ReleaseDate'
 import { platformLabel, platformShort, sortPlatforms, type PlatformInfo } from '@/lib/platforms'
 
@@ -50,10 +51,19 @@ export async function listMetadata({
   if (!game) return { title: t.game.notFound }
   const description = t.game.description(game.name)
   const links = alternates(locale, pageHref(`/game/${slug}`, page))
+  // A page a reader just added from IGDB (game lists) is bare until its
+  // description is written: out of search engines until then, unless an
+  // article is about it (same request as the page's list: cached once).
+  const bare =
+    !game.description &&
+    (await fetchArticles({ gameId: game.id, page, limit: PAGE_SIZE, cacheTags: [TAGS.game(slug)] })
+      .then((r) => r.total === 0)
+      .catch(() => false))
   return {
     title: pagedTitle(game.name, page),
     description,
     alternates: links,
+    ...(bare ? { robots: { index: false, follow: true } } : {}),
     openGraph: {
       title: game.name,
       description,
@@ -135,6 +145,13 @@ export async function ListPage({
           <div className="flex flex-wrap items-center gap-3">
             <h1 className="text-4xl font-black tracking-tight text-white">{game.name}</h1>
             <FollowButton gameId={game.id} />
+            <AddToList
+              gameId={game.id}
+              gameName={game.name}
+              firstRelease={game.releases[0]}
+              gamePlatforms={game.platforms}
+              platforms={platforms}
+            />
           </div>
           {(game.platforms.length > 0 || game.genre.length > 0) && (
             <div className="flex flex-wrap gap-2">

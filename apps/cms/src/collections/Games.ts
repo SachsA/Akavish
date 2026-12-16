@@ -1,7 +1,7 @@
 import type { CollectionConfig } from 'payload'
 import { revalidateAfterChange, revalidateAfterDelete } from '../lib/revalidate-web'
 import { slugField } from '../fields/slug'
-import { editors } from '../access/roles'
+import { adminsField, editors } from '../access/roles'
 import { cleanReleases, summarize } from '../lib/game-releases'
 import { DATE_PRECISIONS } from '../lib/platforms'
 
@@ -26,15 +26,17 @@ export const Games: CollectionConfig = {
       },
     ],
     afterChange: [revalidateAfterChange],
-    // Readers following it stop following it (the link can't point to nothing).
+    // Readers following it stop following it, and it leaves their lists and
+    // histories (game lists): the links can't point to nothing.
     beforeDelete: [
       async ({ id, req }) => {
-        await req.payload.delete({
-          collection: 'game-follows' as never,
-          where: { game: { equals: id } },
-          overrideAccess: true,
-          req,
-        })
+        for (const collection of ['game-follows', 'game-runs', 'game-entries'])
+          await req.payload.delete({
+            collection: collection as never,
+            where: { game: { equals: id } },
+            overrideAccess: true,
+            req,
+          })
       },
     ],
     afterDelete: [revalidateAfterDelete],
@@ -44,6 +46,17 @@ export const Games: CollectionConfig = {
   fields: [
     { name: 'name', type: 'text', required: true },
     slugField('name'),
+    {
+      // A reader added it from IGDB to their own games (game lists,
+      // lib/game-create.ts): who, for the daily limit. Its page stays out of
+      // search engines until it has a description. Admins only: the public
+      // API never says which reader it was.
+      name: 'addedBy',
+      type: 'relationship',
+      relationTo: 'readers',
+      access: { read: adminsField, update: adminsField },
+      admin: { readOnly: true, position: 'sidebar' },
+    },
     { name: 'cover', type: 'upload', relationTo: 'media' },
     {
       // More official visuals of the game (key art, trailer stills). The AI

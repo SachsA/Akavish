@@ -46,6 +46,7 @@ import * as migration_20261208_141516_comment_notifications from './20261208_141
 import * as migration_20261208_161444_game_notifications from './20261208_161444_game_notifications'
 import * as migration_20261210_101330_article_hooks from './20261210_101330_article_hooks'
 import * as migration_20261210_145452_game_details from './20261210_145452_game_details'
+import * as migration_20261215_155657_game_lists from './20261215_155657_game_lists'
 
 export const migrations = [
   {
@@ -287,5 +288,10 @@ export const migrations = [
     up: migration_20261210_145452_game_details.up,
     down: migration_20261210_145452_game_details.down,
     name: '20261210_145452_game_details',
+  },
+  {
+    up: migration_20261215_155657_game_lists.up,
+    down: migration_20261215_155657_game_lists.down,
+    name: '20261215_155657_game_lists',
   },
 ]

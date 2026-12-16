@@ -54,6 +54,7 @@ With the X API and the newsletter: plan on ~120-170 $/month.
 
 ## Log
 
+- 2026-12-16: game lists. Searching any game and creating its page use IGDB (free, the same Twitch app). A page a reader adds gets its description by Haiku like any game (~0.001 $), at most 20 new pages a day per reader, under the translations' cap.
 - 2026-11-26: game images for the scout's covers: IGDB (free, a Twitch app) and Steam (free); Haiku describes up to 12 images per game per week and picks the cover, about 0.02 $ per game a week and a fraction of a cent per draft, inside the scout's budget. Images stored on R2 (a few MB a week).
 - 2026-11-24: esport data from PandaScore's free plan (Liquipedia's API would have been ~500 $/month for results + transfers on 5 games).
 - 2026-11-23: real bills in: Railway ~6 $ (not 10-15), Neon ~0 so far (not ~20), Anthropic ~10-20 $, domain 50.80 $/year, and Clerk Pro 30 $/month since 2026-11-10 (was listed as free; needed for OAuth in production).

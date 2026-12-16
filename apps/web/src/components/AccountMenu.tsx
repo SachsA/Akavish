@@ -8,7 +8,7 @@ import { BellIcon } from './esport/EsportFollowButton'
 import { StarIcon } from './StarIcon'
 import { useI18n } from './I18nProvider'
 
-/** Clerk's avatar menu, plus links to the reader's own page (preferences, followed games, saved articles, comments). */
+/** Clerk's avatar menu, plus links to the reader's own pages (preferences, game list, followed games, saved articles, comments). */
 export function AccountMenu() {
   const { t, href } = useI18n()
   return (
@@ -20,10 +20,22 @@ export function AccountMenu() {
           href={`${href('/account')}#preferences`}
         />
         <UserButton.Link label={t.account.esportMenu} labelIcon={<BellIcon />} href={`${href('/account')}#esport`} />
+        <UserButton.Link label={t.gameList.menu} labelIcon={<ListIcon />} href={href('/account/game-list')} />
         <UserButton.Link label={t.account.gamesMenu} labelIcon={<StarIcon />} href={`${href('/account')}#games`} />
         <UserButton.Link label={t.account.savedMenu} labelIcon={<BookmarkIcon />} href={`${href('/account')}#saved`} />
         <UserButton.Link label={t.account.commentsMenu} labelIcon={<CommentIcon />} href={href('/account/comments')} />
       </UserButton.MenuItems>
     </UserButton>
+  )
+}
+
+function ListIcon() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 20 20" className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="1.8">
+      <path d="M7 5h10M7 10h10M7 15h10" strokeLinecap="round" />
+      <circle cx="3.5" cy="5" r="1" fill="currentColor" stroke="none" />
+      <circle cx="3.5" cy="10" r="1" fill="currentColor" stroke="none" />
+      <circle cx="3.5" cy="15" r="1" fill="currentColor" stroke="none" />
+    </svg>
   )
 }

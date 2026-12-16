@@ -89,7 +89,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ]
 
   // Pull dynamic content; tolerate a CMS hiccup by falling back to empty lists.
-  const [articles, authors, games, tags, companies, platforms, used, competitions, teams, editions] =
+  const [articles, authors, games, tags, companies, platforms, used, competitions, teams, editions, described] =
     await Promise.all([
       fetchAllArticleSlugs().catch(() => []),
       fetchAllEntitySlugs('authors').catch(() => []),
@@ -104,11 +104,18 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       fetchEsportCompetitionSlugs().catch(() => []),
       fetchEsportTeamSlugs().catch(() => []),
       fetchEsportEditionPaths().catch(() => []),
+      // Games with their description written: a page a reader just added
+      // (lib/game-create.ts in the CMS) waits for it before being listed.
+      fetchAllEntitySlugs('games', { 'where[description][exists]': 'true' })
+        .then((list) => new Set(list.map((g) => g.id)))
+        .catch(() => null),
     ])
 
   // Only list author and tag pages that have at least one published article.
   // Game, company and console pages are the games library: each has its facts
-  // (releases, studios), so all of them are listed.
+  // (releases, studios), so all of them are listed; a game once it has its
+  // description or an article (2026-12-15: readers add games to their lists,
+  // a bare page from IGDB isn't worth listing).
   // Generic so the result keeps the caller's full item type (slug, updatedAt…),
   // not just the `{ id }` the filter needs.
   const inUse = <T extends { id: string }>(items: T[], ids: Set<string> | undefined): T[] =>
@@ -144,7 +151,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...staticEntries,
     ...articleEntries,
     ...entityEntries(inUse(authors, used?.authors), 'author', 0.5),
-    ...entityEntries(games, 'game', 0.5),
+    ...entityEntries(
+      described ? games.filter((g) => described.has(g.id) || !used || used.games.has(g.id)) : games,
+      'game',
+      0.5,
+    ),
     ...entityEntries(companies, 'company', 0.4),
     ...entityEntries(platforms, 'platform', 0.4),
     ...entityEntries(inUse(tags, used?.tags), 'tag', 0.4),
