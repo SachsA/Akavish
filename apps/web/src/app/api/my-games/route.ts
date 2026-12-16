@@ -10,6 +10,7 @@ import { FORMATS, LIST_STATUSES, type Format, type ListStatus } from '@/lib/my-g
 //   GET    /api/my-games                     → the whole page
 //   POST   /api/my-games { gameId, status, platform?, format? } → { entry, runs } (verified email only)
 //   DELETE /api/my-games?game=12             → out of every list, its playthroughs too
+//   DELETE /api/my-games?game=12&listOnly=1  → out of its list only (the × on a row): its playthroughs stay
 //
 // Also: /one (one game), /order (Prochains), /runs, /search, /create (a page
 // from IGDB), /visibility, /export (CSV).
@@ -44,7 +45,7 @@ export async function DELETE(req: NextRequest) {
   return asReader(req, { bucket: 'my-games', limit: 60, needProfile: false }, async ({ clerkId }) => {
     const id = idFrom(req.nextUrl.searchParams.get('game'))
     if (!id) return refuse('not-found', 400)
-    await removeMyGame(clerkId, id)
+    await removeMyGame(clerkId, id, req.nextUrl.searchParams.get('listOnly') === '1')
     return reply({ removed: true })
   })
 }

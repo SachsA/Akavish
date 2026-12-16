@@ -184,6 +184,8 @@ export const en = {
     remove: 'Remove from my backlog',
     removeConfirm: 'Remove this game from your backlog, with its playthroughs?',
     removeLabel: (name: string) => `Remove “${name}” from my backlog`,
+    removeFromList: (name: string) => `Remove “${name}” from this list`,
+    removeFromListConfirm: 'Remove this game from this list? Its playthroughs, if any, stay in Finished or Dropped.',
     seeList: 'See my backlog',
     moveTo: 'Move to',
     moveUp: 'Move up',

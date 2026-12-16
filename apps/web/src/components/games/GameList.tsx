@@ -118,7 +118,9 @@ export function GameList({ initial, platforms }: { initial: MyGames; platforms: 
             platforms={platforms}
             busy={busy}
             onEdit={setEditing}
-            onRemove={(game) => act(() => ask(`/api/my-games?game=${encodeURIComponent(game)}`, { method: 'DELETE' }))}
+            onRemove={(game) =>
+              act(() => ask(`/api/my-games?game=${encodeURIComponent(game)}&listOnly=1`, { method: 'DELETE' }))
+            }
             onMove={(game, status) =>
               act(() => ask('/api/my-games', { method: 'POST', body: { gameId: game, status } }))
             }
@@ -303,9 +305,9 @@ function EntryRow({
           {t.gameList.editRun}
         </button>
         <RemoveButton
-          label={t.gameList.removeLabel(g.name)}
+          label={t.gameList.removeFromList(g.name)}
           disabled={busy}
-          onClick={() => window.confirm(t.gameList.removeConfirm) && onRemove(entry.game)}
+          onClick={() => window.confirm(t.gameList.removeFromListConfirm) && onRemove(entry.game)}
         />
       </div>
     </li>

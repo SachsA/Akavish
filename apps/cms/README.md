@@ -276,19 +276,21 @@ and the **Add to my list** button of every game page. Two collections
 - `game-entries`: one per reader and game (unique), its list (`playing`,
   `next`, `backlog`, `wishlist`, or `finished` / `abandoned` for the history),
   platform, format (physical, digital, subscription), `position` in Prochains
-  (10 games at most there), `listBefore` (the list it was in when a run moved
-  it to the history), 3,000 games at most per reader;
+  (10 games at most there), 3,000 games at most per reader;
 - `game-runs`: each playthrough, finished or abandoned. Required: platform,
   format, year (1970 to this year), hours (over 0, 10,000 at most), rating 1
   to 10 by half points, and the kind of run for a finished one (`main`, `extras`,
   `complete`); optional: the day (in that year, not ahead) and a review
   (5,000 characters) with its `spoilers` box. 20 per game.
 
-A game reaches the history only through a run: the latest run (year, then
-day, then when it was logged) sets `finished` or `abandoned`; deleting the
-last run sends it back to `listBefore` (To play if Prochains is full), or
-deletes the entry when it came with that run (no `listBefore`). Moving a game
-by hand clears `listBefore`. `cleanRun`, `latestOutcome` and the
+A list and the playthroughs are independent (Alex, 2026-12-16): a game can
+be in Playing with a finished run (played again). A new run takes the game
+out of its list into the history (`finished` / `abandoned`, the latest run:
+year, then day, then when it was logged). Editing or deleting a run leaves a
+game that's in a list where it is; a game in the history follows its latest
+run and leaves the backlog with its last one. Removing a game from its list
+only (`listOnly`, the × on a row) keeps its runs (back to the history), the
+full removal deletes them. `cleanRun`, `latestOutcome` and the
 visibility helpers are pure (`game-list.test.ts`); the flows, cascades and
 endpoints are in `tests/int/game-list.int.spec.ts`.
 

@@ -196,11 +196,11 @@ describe('playthroughs', () => {
     if (!first.ok) throw new Error()
     expect(await deleteRun(payload, reader.id, second.id)).toBe(true)
     expect(await deleteRun(payload, reader.id, first.id)).toBe(true)
-    // Back to the list it was in before its first run, not the backlog.
-    expect((await gameInList(payload, reader.id, g)).entry?.status).toBe('playing')
+    // Its last playthrough deleted: the game leaves the backlog (2026-12-16, Alex).
+    expect((await gameInList(payload, reader.id, g)).entry).toBeNull()
   })
 
-  it('a game that came with its run leaves with it; one moved by hand stays where it was put', async () => {
+  it('a list and the playthroughs are independent: a game can be in Playing with a finished run', async () => {
     const reader = await ensureReader(payload, clerk('b'))
     const g = await game('Came with its run')
     const made = await addRun(payload, reader.id, g, run())
@@ -212,11 +212,18 @@ describe('playthroughs', () => {
     await setEntry(payload, reader.id, h, { status: 'wishlist' })
     const second = await addRun(payload, reader.id, h, run())
     if (!second.ok) throw new Error()
-    await setEntry(payload, reader.id, h, { status: 'next' }) // played again: back in Prochains by hand
-    await updateRun(payload, reader.id, second.id, run({ year: 2026 })) // the run moves it to the history again
+    await setEntry(payload, reader.id, h, { status: 'playing' }) // played again: back in Playing by hand
+    await updateRun(payload, reader.id, second.id, run({ year: 2026, rating: 9 })) // editing the run: it stays in Playing
+    expect((await gameInList(payload, reader.id, h)).entry?.status).toBe('playing')
+    // The × on its row: out of Playing, back to the history with its run.
+    await removeEntry(payload, reader.id, h, true)
     expect((await gameInList(payload, reader.id, h)).entry?.status).toBe('finished')
-    await deleteRun(payload, reader.id, second.id)
-    expect((await gameInList(payload, reader.id, h)).entry?.status).toBe('next')
+    await setEntry(payload, reader.id, h, { status: 'playing' })
+    await deleteRun(payload, reader.id, second.id) // its review deleted: still in Playing
+    expect((await gameInList(payload, reader.id, h)).entry?.status).toBe('playing')
+    // The × with no playthrough left: out of the backlog.
+    await removeEntry(payload, reader.id, h, true)
+    expect((await gameInList(payload, reader.id, h)).entry).toBeNull()
   })
 
   it('a run on a game not in a list puts it in the history, with its platform', async () => {

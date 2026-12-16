@@ -428,7 +428,6 @@ async function findEntry(payload: Payload, readerId: Id, gameId: Id) {
     (docs[0] as unknown as {
       id: number
       status: EntryStatus
-      listBefore?: ListStatus | null
       platform?: unknown
       format?: Format | null
     }) ?? null
@@ -485,8 +484,7 @@ export async function setEntry(
   const format =
     input.format === undefined ? undefined : isFormat(input.format) ? input.format : null
   const existing = await findEntry(payload, readerId, gameId)
-  // Moved by hand: no list to go back to any more.
-  const data: Record<string, unknown> = { status: input.status, listBefore: null }
+  const data: Record<string, unknown> = { status: input.status }
   if (platform !== undefined) data.platform = platform
   if (format !== undefined) data.format = format
   if (input.status === 'next' && existing?.status !== 'next') {
@@ -522,9 +520,37 @@ export async function setEntry(
   return { ok: true }
 }
 
-/** Out of the reader's lists, history included (the page asks first). */
-export async function removeEntry(payload: Payload, readerId: Id, gameId: Id): Promise<void> {
+/** Out of the reader's backlog, playthroughs included (the page asks first); `listOnly`: out of its list, the playthroughs kept. */
+export async function removeEntry(
+  payload: Payload,
+  readerId: Id,
+  gameId: Id,
+  listOnly = false,
+): Promise<void> {
   const mine: Where = { and: [{ reader: { equals: readerId } }, { game: { equals: gameId } }] }
+  if (listOnly) {
+    // Out of its list only (the × on a row): its playthroughs stay, and so
+    // does the game, in the history, while it has some.
+    const entry = await findEntry(payload, readerId, gameId)
+    if (!entry || !isListStatus(entry.status)) return
+    const { docs } = await payload.find({
+      collection: 'game-runs',
+      where: mine,
+      pagination: false,
+      depth: 0,
+      overrideAccess: true,
+    })
+    const outcome = latestOutcome(docs as unknown as Parameters<typeof latestOutcome>[0])
+    if (outcome)
+      await payload.update({
+        collection: 'game-entries',
+        id: entry.id,
+        data: { status: outcome } as never,
+        overrideAccess: true,
+      })
+    else await payload.delete({ collection: 'game-entries', id: entry.id, overrideAccess: true })
+    return
+  }
   await payload.delete({ collection: 'game-runs', where: mine, overrideAccess: true })
   await payload.delete({ collection: 'game-entries', where: mine, overrideAccess: true })
 }
@@ -553,11 +579,21 @@ export async function orderNext(payload: Payload, readerId: Id, gameIds: Id[]): 
   }
 }
 
-/** The game's list from its runs: the latest one's outcome, else back to the backlog. */
+/**
+ * The game's place after its runs changed (2026-12-16, Alex). A list
+ * (playing, next, backlog, wishlist) and the playthroughs are independent: a
+ * game can be in Playing and have a finished run (played again).
+ *
+ * - `add`: a new finished or dropped run takes the game out of its list into
+ *   the history (made if the game wasn't in the backlog);
+ * - `edit`, `delete`: a game in a list stays there; a game in the history
+ *   follows its latest run, and leaves the backlog with its last one.
+ */
 async function syncEntryWithRuns(
   payload: Payload,
   readerId: Id,
   gameId: Id,
+  mode: 'add' | 'edit' | 'delete',
   fallback: { platform: number; format: Format } | null,
 ): Promise<void> {
   const { docs } = await payload.find({
@@ -569,28 +605,14 @@ async function syncEntryWithRuns(
   })
   const outcome = latestOutcome(docs as unknown as Parameters<typeof latestOutcome>[0])
   const entry = await findEntry(payload, readerId, gameId)
+  if (mode !== 'add' && (!entry || isListStatus(entry.status))) return
   if (!outcome) {
-    // No playthrough left: back to the list it was in before the first one,
-    // or out of the lists if it came with its run.
-    if (!entry || isListStatus(entry.status)) return
-    if (!entry.listBefore) {
+    if (entry)
       await payload.delete({ collection: 'game-entries', id: entry.id, overrideAccess: true })
-      return
-    }
-    let status: ListStatus = entry.listBefore
-    if (status === 'next' && (await nextPosition(payload, readerId)).count >= MAX_NEXT)
-      status = 'backlog'
-    await payload.update({
-      collection: 'game-entries',
-      id: entry.id,
-      data: { status, listBefore: null } as never,
-      overrideAccess: true,
-    })
     return
   }
   if (entry) {
     const data: Record<string, unknown> = { status: outcome }
-    if (isListStatus(entry.status)) data.listBefore = entry.status
     if (!entry.platform && fallback) data.platform = fallback.platform
     if (!entry.format && fallback) data.format = fallback.format
     await payload.update({
@@ -642,7 +664,10 @@ export async function addRun(
     data: { reader: readerId, game: gameId, ...checked.run, platform } as never,
     overrideAccess: true,
   })
-  await syncEntryWithRuns(payload, readerId, gameId, { platform, format: checked.run.format })
+  await syncEntryWithRuns(payload, readerId, gameId, 'add', {
+    platform,
+    format: checked.run.format,
+  })
   return { ok: true, id: Number(doc.id) }
 }
 
@@ -676,7 +701,7 @@ export async function updateRun(
     data: { ...checked.run, platform } as never,
     overrideAccess: true,
   })
-  await syncEntryWithRuns(payload, readerId, idOf(run.game)!, {
+  await syncEntryWithRuns(payload, readerId, idOf(run.game)!, 'edit', {
     platform,
     format: checked.run.format,
   })
@@ -687,7 +712,7 @@ export async function deleteRun(payload: Payload, readerId: Id, runId: Id): Prom
   const run = await myRun(payload, readerId, runId)
   if (!run) return false
   await payload.delete({ collection: 'game-runs', id: run.id, overrideAccess: true })
-  await syncEntryWithRuns(payload, readerId, idOf(run.game)!, null)
+  await syncEntryWithRuns(payload, readerId, idOf(run.game)!, 'delete', null)
   return true
 }
 

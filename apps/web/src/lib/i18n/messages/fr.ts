@@ -182,6 +182,8 @@ export const fr: Messages = {
     remove: 'Retirer de mon backlog',
     removeConfirm: 'Retirer ce jeu de votre backlog, avec ses parties ?',
     removeLabel: (name: string) => `Retirer « ${name} » de mon backlog`,
+    removeFromList: (name: string) => `Retirer « ${name} » de cette liste`,
+    removeFromListConfirm: 'Retirer ce jeu de cette liste ? Ses parties éventuelles restent dans Terminés ou Abandonnés.',
     seeList: 'Voir mon backlog',
     moveTo: 'Déplacer vers',
     moveUp: 'Monter',

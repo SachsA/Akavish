@@ -6,7 +6,7 @@
 //
 //   GET    /api/reader-api/games?clerkId                 → the whole page
 //   POST   /api/reader-api/games { profile, gameId, status, platform?, format? }
-//   DELETE /api/reader-api/games { clerkId, gameId }     → out of every list, history included
+//   DELETE /api/reader-api/games { clerkId, gameId, listOnly? } → out of every list, history included (listOnly: the list only)
 //   GET    /api/reader-api/games/one?clerkId&game        → one game (the button on its page)
 //   POST   /api/reader-api/games/order { clerkId, games } → the order of Prochains
 //   POST   /api/reader-api/games/runs { profile, gameId, run }
@@ -73,7 +73,7 @@ export const readerGamesHandler: PayloadHandler = async (req) => {
     if (!isClerkId(body.clerkId)) return json({ error: 'invalid clerkId' }, 400)
     if (gameId === null) return json({ error: 'invalid gameId' }, 400)
     const reader = await ensureReader(req.payload, body.clerkId)
-    await removeEntry(req.payload, reader.id, gameId)
+    await removeEntry(req.payload, reader.id, gameId, body.listOnly === true)
     return json({ removed: true })
   }
   const writer = await writerFrom(req.payload, body.profile)

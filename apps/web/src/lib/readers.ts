@@ -508,8 +508,8 @@ export async function setMyGame(
 }
 
 /** Out of every list, its playthroughs too. */
-export async function removeMyGame(clerkId: string, gameId: string) {
-  await call('games', { method: 'DELETE', body: { clerkId, gameId: Number(gameId) } })
+export async function removeMyGame(clerkId: string, gameId: string, listOnly = false) {
+  await call('games', { method: 'DELETE', body: { clerkId, gameId: Number(gameId), listOnly } })
 }
 
 export async function orderMyNext(clerkId: string, gameIds: string[]) {
