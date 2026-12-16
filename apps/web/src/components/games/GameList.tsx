@@ -16,6 +16,7 @@ import {
   entriesOf,
   historyByYear,
   isListTab,
+  isReleased,
   LIST_STATUSES,
   moveInList,
   TABS,
@@ -147,7 +148,7 @@ export function GameList({ initial, platforms }: { initial: MyGames; platforms: 
           gameName={editingGame.name}
           state={{ entry: editingEntry, runs: data.runs.filter((r) => r.game === editing) }}
           setState={() => void reload().catch(() => {})}
-          released={true}
+          released={isReleased({ date: editingGame.releaseDate, precision: editingGame.releasePrecision }, new Date())}
           gamePlatforms={editingGame.platforms}
           platforms={platforms}
           onClose={() => setEditing(null)}
@@ -501,7 +502,15 @@ function GameSearch({ tab, platforms, onAdded }: { tab: Tab; platforms: Platform
         gameId = made.gameId
       }
       if (!isListTab(status)) {
-        setRunFor({ gameId, name: hit.name, outcome: status })
+        if (hit.released !== false) {
+          setRunFor({ gameId, name: hit.name, outcome: status })
+          return
+        }
+        // Not out yet: no playthrough, it goes to the wishlist (2026-12-16).
+        await ask('/api/my-games', { method: 'POST', body: { gameId, status: 'wishlist' } })
+        clear()
+        setDone(t.gameList.search.notOut(hit.name))
+        await onAdded()
         return
       }
       await ask('/api/my-games', { method: 'POST', body: { gameId, status } })

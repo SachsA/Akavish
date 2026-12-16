@@ -43,6 +43,7 @@ import { createFromIgdb, searchGames } from './game-create'
 
 const STATUS: Record<string, number> = {
   'not-found': 404,
+  'not-released': 409,
   'too-many-games': 409,
   'too-many-runs': 409,
   'too-many-next': 409,

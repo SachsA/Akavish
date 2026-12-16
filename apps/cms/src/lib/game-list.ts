@@ -448,6 +448,34 @@ async function findEntry(payload: Payload, readerId: Id, gameId: Id) {
   )
 }
 
+/**
+ * Out already: a known first release that has started (its day, or the start
+ * of its month, quarter or year). A TBA game isn't (2026-12-16, Alex: no
+ * playthrough of an unreleased game). Pure, tested.
+ */
+export function isOut(
+  game: { releaseDate?: string | null; releaseDatePrecision?: string | null },
+  now: Date,
+): boolean {
+  if (!game.releaseDate || game.releaseDatePrecision === 'tba') return false
+  return game.releaseDate.slice(0, 10) <= now.toISOString().slice(0, 10)
+}
+
+async function gameRelease(
+  payload: Payload,
+  gameId: Id,
+): Promise<{ releaseDate?: string | null; releaseDatePrecision?: string | null } | null> {
+  const { docs } = await payload.find({
+    collection: 'games',
+    where: { id: { equals: gameId } },
+    limit: 1,
+    depth: 0,
+    overrideAccess: true,
+    select: { releaseDate: true, releaseDatePrecision: true } as never,
+  })
+  return (docs[0] as never) ?? null
+}
+
 async function gameExists(payload: Payload, gameId: Id): Promise<boolean> {
   const { totalDocs } = await payload.count({
     collection: 'games',
@@ -656,7 +684,9 @@ export async function addRun(
 ): Promise<RunOutcomeResult> {
   const checked = cleanRun(raw, now)
   if (!checked.ok) return checked
-  if (!(await gameExists(payload, gameId))) return { ok: false, error: 'not-found' }
+  const release = await gameRelease(payload, gameId)
+  if (!release) return { ok: false, error: 'not-found' }
+  if (!isOut(release, now)) return { ok: false, error: 'not-released' }
   const platform = (await platformSlugs(payload)).bySlug.get(checked.run.platform)
   if (!platform) return { ok: false, error: 'bad-platform' }
   const { totalDocs } = await payload.count({

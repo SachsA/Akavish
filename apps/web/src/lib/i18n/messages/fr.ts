@@ -189,6 +189,7 @@ export const fr: Messages = {
     moveUp: 'Monter',
     moveDown: 'Descendre',
     runPrompt: 'Terminé ou abandonné ?',
+    notOut: 'Pas encore sorti : vous pourrez ajouter une partie à sa sortie.',
     logRun: 'Ajouter une partie',
     editRun: 'Modifier',
     deleteRun: 'Supprimer',
@@ -226,6 +227,7 @@ export const fr: Messages = {
       into: 'Ajouter dans',
       clear: 'Effacer la recherche',
       addedTo: (name: string, list: string) => `${name} ajouté à ${list}.`,
+      notOut: (name: string) => `${name} n’est pas encore sorti : ajouté à vos Envies.`,
       dlcOf: (name: string) => `DLC de ${name}`,
     },
     visibility: {
@@ -257,6 +259,7 @@ export const fr: Messages = {
       'too-many-runs': '20 parties par jeu au maximum.',
       'too-many-created': 'Ça fait 20 nouvelles fiches aujourd’hui, la limite par jour. À demain.',
       'not-found': 'Ce jeu n’existe plus.',
+      'not-released': 'Ce jeu n’est pas encore sorti : pas de partie avant sa sortie.',
     } as Record<string, string>,
   },
   games: {

@@ -254,13 +254,18 @@ export function ListDialog({
           </button>
         </div>
 
-        {/* Finished or dropped: its own box, the main thing to do once played (2026-12-16, Alex didn't see it). */}
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-emerald-800 bg-emerald-950/30 px-4 py-3">
-          <span className="text-sm font-semibold text-zinc-100">{t.gameList.runPrompt}</span>
-          <button type="button" className={primary} onClick={() => setRunForm('new')} disabled={busy}>
-            {t.gameList.logRun}
-          </button>
-        </div>
+        {/* Finished or dropped: its own box, the main thing to do once played (2026-12-16, Alex didn't see it).
+            Not out yet: no playthrough (the CMS refuses it too). */}
+        {released ? (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-emerald-800 bg-emerald-950/30 px-4 py-3">
+            <span className="text-sm font-semibold text-zinc-100">{t.gameList.runPrompt}</span>
+            <button type="button" className={primary} onClick={() => setRunForm('new')} disabled={busy}>
+              {t.gameList.logRun}
+            </button>
+          </div>
+        ) : (
+          <p className="rounded-lg border border-zinc-800 px-4 py-3 text-sm text-zinc-400">{t.gameList.notOut}</p>
+        )}
 
         {state.runs.length > 0 && (
           <section className="border-t border-zinc-800 pt-4">

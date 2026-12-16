@@ -150,6 +150,8 @@ export interface SearchHit {
   platforms: string[]
   /** A DLC or an expansion: its game's name. */
   parentName?: string | null
+  /** Out already: a playthrough can be logged (CMS isOut). */
+  released?: boolean
 }
 
 /** A player's review on a game page (CMS lib/game-reviews.ts `ReviewView`). */

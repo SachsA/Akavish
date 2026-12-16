@@ -17,7 +17,9 @@ const RUN = `gr${Date.now().toString(36)}`
 const clerk = (name: string) => `user_${RUN}${name}0000`.replace(/[^A-Za-z0-9_]/g, '')
 const IGDB_BASE = 800_000_000 + (Date.now() % 1_000_000) * 10
 
-const game = async (name: string, data: Record<string, unknown> = {}) =>
+// Out since 2020 unless said otherwise (a playthrough needs a released game).
+const OUT = { releases: [{ platforms: [], precision: 'day', date: '2020-01-01T00:00:00.000Z' }] }
+const game = async (name: string, data: Record<string, unknown> = OUT) =>
   Number(
     (
       await payload.create({

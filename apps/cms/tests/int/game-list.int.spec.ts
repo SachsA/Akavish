@@ -34,10 +34,12 @@ const clerk = (name: string) => `user_${RUN}${name}0000`.replace(/[^A-Za-z0-9_]/
 const IGDB_BASE = 900_000_000 + (Date.now() % 1_000_000) * 10
 
 let games: number[] = []
-const game = async (name: string) => {
+// Out since 2020 unless said otherwise (a playthrough needs a released game).
+const OUT = { releases: [{ platforms: [], precision: 'day', date: '2020-01-01T00:00:00.000Z' }] }
+const game = async (name: string, data: Record<string, unknown> = OUT) => {
   const doc = await payload.create({
     collection: 'games',
-    data: { name: `${RUN} ${name}` } as never,
+    data: { name: `${RUN} ${name}`, ...data } as never,
     overrideAccess: true,
   })
   games.push(Number(doc.id))
@@ -226,6 +228,25 @@ describe('playthroughs', () => {
     // The × with no playthrough left: out of the backlog.
     await removeEntry(payload, reader.id, h, true)
     expect((await gameInList(payload, reader.id, h)).entry).toBeNull()
+  })
+
+  it('no playthrough of a game not out yet (a date ahead, or TBA)', async () => {
+    const reader = await ensureReader(payload, clerk('u'))
+    const next = new Date().getUTCFullYear() + 1
+    const ahead = await game('Ahead', {
+      releases: [{ platforms: [], precision: 'year', date: `${next}-01-01T00:00:00.000Z` }],
+    })
+    const tba = await game('Tba', { releases: [{ platforms: [], precision: 'tba' }] })
+    expect(await addRun(payload, reader.id, ahead, run())).toEqual({
+      ok: false,
+      error: 'not-released',
+    })
+    expect(await addRun(payload, reader.id, tba, run())).toEqual({
+      ok: false,
+      error: 'not-released',
+    })
+    // Still fine in a list.
+    expect(await setEntry(payload, reader.id, tba, { status: 'wishlist' })).toEqual({ ok: true })
   })
 
   it('a run on a game not in a list puts it in the history, with its platform', async () => {

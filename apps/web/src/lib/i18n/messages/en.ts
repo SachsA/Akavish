@@ -191,6 +191,7 @@ export const en = {
     moveUp: 'Move up',
     moveDown: 'Move down',
     runPrompt: 'Finished it or dropped it?',
+    notOut: 'Not out yet: you can log a playthrough once it’s released.',
     logRun: 'Log a playthrough',
     editRun: 'Edit',
     deleteRun: 'Delete',
@@ -228,6 +229,7 @@ export const en = {
       into: 'Add to',
       clear: 'Clear the search',
       addedTo: (name: string, list: string) => `${name} added to ${list}.`,
+      notOut: (name: string) => `${name} isn’t out yet: added to your Wishlist.`,
       dlcOf: (name: string) => `DLC of ${name}`,
     },
     visibility: {
@@ -259,6 +261,7 @@ export const en = {
       'too-many-runs': '20 playthroughs per game at most.',
       'too-many-created': 'That’s 20 new game pages today, the daily limit. See you tomorrow.',
       'not-found': 'This game is gone.',
+      'not-released': 'This game isn’t out yet: no playthrough before its release.',
     } as Record<string, string>,
   },
   games: {

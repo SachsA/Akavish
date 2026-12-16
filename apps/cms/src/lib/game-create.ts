@@ -17,6 +17,7 @@ import { scoutConfig } from '../scout/config'
 import { makeContext } from '../scout/run'
 import { uploadImage } from '../scout/images'
 import { refreshGameDetails } from './game-details'
+import { isOut } from './game-list'
 import { slugify } from '../fields/slug'
 
 export const MAX_CREATED_PER_DAY = 20
@@ -87,6 +88,8 @@ export interface SearchHit {
   platforms: string[]
   /** A DLC or expansion: the game it belongs to. */
   parentName?: string | null
+  /** Out already (a playthrough can be logged). */
+  released: boolean
 }
 
 const igdbImage = (id: string | undefined, size: string) =>
@@ -100,6 +103,7 @@ export async function searchGames(
 ): Promise<{ ours: SearchHit[]; igdb: SearchHit[] }> {
   const q = searchText(raw)
   if (!q) return { ours: [], igdb: [] }
+  const now = deps.now ?? new Date()
   const { docs } = await payload.find({
     collection: 'games',
     where: { name: { like: q } },
@@ -111,6 +115,7 @@ export async function searchGames(
       slug: true,
       cover: true,
       releaseDate: true,
+      releaseDatePrecision: true,
       igdbId: true,
       parentGame: true,
     } as never,
@@ -121,6 +126,7 @@ export async function searchGames(
     slug: string
     cover?: { sizes?: Record<string, { url?: string }>; url?: string } | null
     releaseDate?: string | null
+    releaseDatePrecision?: string | null
     igdbId?: number | null
     parentGame?: { name?: string } | null
   }>
@@ -132,6 +138,7 @@ export async function searchGames(
     image: g.cover?.sizes?.thumbnail?.url ?? g.cover?.url ?? null,
     platforms: [],
     parentName: g.parentGame?.name ?? null,
+    released: isOut(g, now),
   }))
   let rows: IgdbHit[] = []
   try {
@@ -161,6 +168,7 @@ export async function searchGames(
         slug: true,
         cover: true,
         releaseDate: true,
+        releaseDatePrecision: true,
         igdbId: true,
         parentGame: true,
       } as never,
@@ -176,6 +184,7 @@ export async function searchGames(
           image: g.cover?.sizes?.thumbnail?.url ?? g.cover?.url ?? null,
           platforms: [],
           parentName: g.parentGame?.name ?? null,
+          released: isOut(g, now),
         })
     }
   }
@@ -188,6 +197,7 @@ export async function searchGames(
       image: igdbImage(r.cover?.image_id, 't_cover_small'),
       platforms: (r.platforms ?? []).map((p) => p.abbreviation || p.name || '').filter(Boolean),
       parentName: r.parent_game?.name ?? null,
+      released: !!r.first_release_date && r.first_release_date * 1000 <= now.getTime(),
     }))
   return { ours: ours.slice(0, 10), igdb: igdbHits }
 }

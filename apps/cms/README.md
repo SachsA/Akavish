@@ -282,7 +282,8 @@ and the **Add to my list** button of every game page. Two collections
   (over 0, 10,000 at most), rating 1 to 10 by half points, the kind of run for
   a finished one (`main`, `extras`, `complete`), and with `withDlc` the
   `dlcHours` (total with the DLC, at least `hours`); optional: a review (5,000
-  characters) with its `spoilers` box. 20 per game.
+  characters) with its `spoilers` box. 20 per game. Never for a game not out
+  yet (`isOut`: its first release has started; TBA isn't): `not-released`.
 
 A list and the playthroughs are independent (Alex, 2026-12-16): a game can
 be in Playing with a finished run (played again). A new run takes the game

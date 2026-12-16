@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cleanRun, cleanVisibility, latestOutcome, visibilityOf } from './game-list'
+import { cleanRun, cleanVisibility, isOut, latestOutcome, visibilityOf } from './game-list'
 import { isAdult, matchPlatforms, searchText } from './game-create'
 
 const now = new Date('2026-12-15T12:00:00Z')
@@ -206,5 +206,24 @@ describe('matchPlatforms', () => {
         ours,
       ),
     ).toEqual([13, 7])
+  })
+})
+
+describe('isOut', () => {
+  it('a release that has started; never a TBA one', () => {
+    expect(
+      isOut({ releaseDate: '2026-12-15T00:00:00.000Z', releaseDatePrecision: 'day' }, now),
+    ).toBe(true)
+    expect(
+      isOut({ releaseDate: '2026-12-16T00:00:00.000Z', releaseDatePrecision: 'day' }, now),
+    ).toBe(false)
+    expect(
+      isOut({ releaseDate: '2026-01-01T00:00:00.000Z', releaseDatePrecision: 'year' }, now),
+    ).toBe(true)
+    expect(
+      isOut({ releaseDate: '2027-01-01T00:00:00.000Z', releaseDatePrecision: 'year' }, now),
+    ).toBe(false)
+    expect(isOut({ releaseDatePrecision: 'tba' }, now)).toBe(false)
+    expect(isOut({}, now)).toBe(false)
   })
 })
