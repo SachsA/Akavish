@@ -614,7 +614,7 @@ export async function similarReaders(payload: Payload, readerId: Id) {
         depth: 0,
         overrideAccess: true,
       })
-    ).docs.map((d) => idOf((d as { followed: unknown }).followed)),
+    ).docs.map((d) => idOf((d as unknown as { followed: unknown }).followed)),
   )
   return ranked.map((r) => ({
     ...personOf(map.get(r.reader)!),
