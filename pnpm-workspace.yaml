@@ -36,7 +36,9 @@ overrides:
   'fast-uri@>=3.0.0 <3.1.9': '^3.1.9'
   # Unscoped: vitest asks for `vite: ^6 || ^7`, which a range selector doesn't
   # match. Every vite in the tree is already 7.x, so this only moves the patch.
-  vite: '^7.3.7'
+  # 7.3.8 since 2026-12-17: Dependabot's security update failed ("security
+  # update not possible", vite is only vitest's), the fix is in 7.3.8.
+  vite: '^7.3.8'
   'postcss@>=8.0.0 <8.5.23': '^8.5.23'
   'js-yaml@>=4.0.0 <4.3.2': '^4.3.2'
   # 2026-12-01, Dependabot alerts it couldn't fix itself (transitive):
