@@ -33,10 +33,19 @@ import {
   PushSubscriptions,
   ReaderNotifications,
   Readers,
+  ReaderFollows,
 } from './collections/Readers'
 import { CommentReports, Comments, CommentVotes, CommunitySettings } from './collections/Comments'
 import { GameEntries, GameRuns, GameStats, ReviewReports } from './collections/GameLists'
 import { gameReviewsHandler, reviewModerateHandler, reviewReportHandler } from './lib/game-reviews'
+import {
+  profileHandler,
+  profileYearHandler,
+  readerSearchHandler,
+  similarReadersHandler,
+  socialFollowsHandler,
+} from './lib/reader-social'
+import { yearCardHandler } from './social/year-card'
 import {
   readerGameCreateHandler,
   readerGameOneHandler,
@@ -176,6 +185,7 @@ export default buildConfig({
     Subscribers,
     // Reader accounts (Clerk) and their saved articles (src/lib/readers.ts).
     Readers,
+    ReaderFollows,
     Bookmarks,
     GameFollows,
     EsportFollows,
@@ -248,6 +258,8 @@ export default buildConfig({
     { path: '/social/card/:id/:variant/:sig', method: 'get', handler: socialCardHandler },
     // The site's share image of a published article (og:image, apps/web).
     { path: '/social/og/:file', method: 'get', handler: socialOgHandler },
+    // A reader's "Mon année" as a picture (src/social/year-card.tsx, public: what anyone sees).
+    { path: '/social/year/:handle/:file', method: 'get', handler: yearCardHandler },
     { path: '/social/tiktok/connect', method: 'get', handler: tiktokConnectHandler },
     { path: '/social/tiktok/callback', method: 'get', handler: tiktokCallbackHandler },
     { path: '/social/post', method: 'post', handler: socialPostHandler },
@@ -299,6 +311,14 @@ export default buildConfig({
     { path: '/reader-api/games/reviews', method: 'get', handler: gameReviewsHandler },
     { path: '/reader-api/games/reviews/report', method: 'post', handler: reviewReportHandler },
     { path: '/reader-api/games/reviews/moderate', method: 'post', handler: reviewModerateHandler },
+    // Readers' public profiles, follows and friends, "Mon année" (lib/reader-social.ts).
+    { path: '/reader-api/profile', method: 'get', handler: profileHandler },
+    { path: '/reader-api/profile/year', method: 'get', handler: profileYearHandler },
+    { path: '/reader-api/reader-follows', method: 'get', handler: socialFollowsHandler },
+    { path: '/reader-api/reader-follows', method: 'post', handler: socialFollowsHandler },
+    { path: '/reader-api/reader-follows', method: 'delete', handler: socialFollowsHandler },
+    { path: '/reader-api/readers/search', method: 'get', handler: readerSearchHandler },
+    { path: '/reader-api/readers/similar', method: 'get', handler: similarReadersHandler },
     { path: '/clerk/webhook', method: 'post', handler: clerkWebhookHandler },
   ],
   // Jobs queue, used by scheduled publishing (Articles → "Schedule publish").

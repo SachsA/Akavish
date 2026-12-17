@@ -37,7 +37,8 @@ export type RunOutcome = (typeof RUN_OUTCOMES)[number]
 /** Main story, main + extras, 100 %: as IGDB splits a game's time to beat. */
 export const RUN_KINDS = ['main', 'extras', 'complete'] as const
 export type RunKind = (typeof RUN_KINDS)[number]
-export const VISIBILITIES = ['public', 'followers', 'private'] as const
+// Everyone, friends (readers who follow each other, since 2026-12-17: was "followers"), only them.
+export const VISIBILITIES = ['public', 'friends', 'private'] as const
 export type Visibility = (typeof VISIBILITIES)[number]
 /** What each visibility setting covers on the reader's page. */
 export const VISIBILITY_BLOCKS = ['current', 'upcoming', 'history', 'reviews'] as const

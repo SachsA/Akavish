@@ -4,6 +4,7 @@ import Link from '@/components/LocaleLink'
 import { currentUser } from '@clerk/nextjs/server'
 import { getMessages, localHref, setRequestLocale } from '@/lib/i18n/server'
 import { GameList } from '@/components/games/GameList'
+import { BacklogSocial } from '@/components/readers/BacklogSocial'
 import { fetchMyGames, profileFromUser, syncReader } from '@/lib/readers'
 import { fetchAllPlatforms } from '@/lib/payload'
 import type { MyGames } from '@/lib/my-games'
@@ -31,8 +32,9 @@ export default async function GameListPage({ params }: Params) {
 
   let data: MyGames | null = null
   let platforms: PlatformInfo[] = []
+  let handle: string | null = null
   try {
-    await syncReader(profileFromUser(user))
+    handle = (await syncReader(profileFromUser(user))).handle ?? null
     ;[data, platforms] = await Promise.all([fetchMyGames(user.id), fetchAllPlatforms().catch(() => [])])
   } catch (error) {
     log.warn('game list page without reader data', { error })
@@ -43,10 +45,20 @@ export default async function GameListPage({ params }: Params) {
       <Link href="/account" className="text-sm text-zinc-400 hover:text-white">
         ← {t.account.backToAccount}
       </Link>
-      <h1 className="mt-3 text-3xl font-black tracking-tight text-white">{t.gameList.title}</h1>
+      <div className="mt-3 flex flex-wrap items-baseline justify-between gap-3">
+        <h1 className="text-3xl font-black tracking-tight text-white">{t.gameList.title}</h1>
+        {handle && (
+          <Link href={`/u/${handle}`} className="text-sm font-semibold text-emerald-400 hover:text-emerald-300">
+            {t.readers.seeProfile} →
+          </Link>
+        )}
+      </div>
       <p className="mt-2 mb-8 text-zinc-400">{t.gameList.intro}</p>
       {data ? (
-        <GameList initial={data} platforms={platforms} />
+        <>
+          <GameList initial={data} platforms={platforms} />
+          <BacklogSocial handle={handle} />
+        </>
       ) : (
         <p className="text-zinc-400">{t.gameList.unavailable}</p>
       )}

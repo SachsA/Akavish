@@ -12,7 +12,7 @@ export type Format = (typeof FORMATS)[number]
 export const RUN_KINDS = ['main', 'extras', 'complete'] as const
 export type RunKind = (typeof RUN_KINDS)[number]
 export type RunOutcome = 'finished' | 'abandoned'
-export const VISIBILITIES = ['public', 'followers', 'private'] as const
+export const VISIBILITIES = ['public', 'friends', 'private'] as const
 export type Visibility = (typeof VISIBILITIES)[number]
 export const VISIBILITY_BLOCKS = ['current', 'upcoming', 'history', 'reviews'] as const
 export type VisibilityBlock = (typeof VISIBILITY_BLOCKS)[number]
@@ -157,7 +157,8 @@ export interface SearchHit {
 /** A player's review on a game page (CMS lib/game-reviews.ts `ReviewView`). */
 export interface GameReview {
   id: number
-  author: { name: string; role: string }
+  /** handle: their profile, /u/<handle> (none without a public name). */
+  author: { name: string; role: string; handle?: string | null }
   rating: number
   outcome: RunOutcome
   kind: RunKind | null
@@ -280,4 +281,82 @@ export function moveInList(ids: string[], id: string, by: -1 | 1): string[] {
   const out = [...ids]
   ;[out[i], out[j]] = [out[j], out[i]]
   return out
+}
+
+// ─── Readers' profiles (game lists V3, 2026-12-17; CMS lib/reader-social.ts) ──
+
+export interface ReaderCard {
+  handle: string
+  name: string
+  role: string
+}
+
+/** A playthrough on someone's profile: no rating when they keep ratings to themselves. */
+export type ProfileRun = Omit<MyRun, 'rating' | 'review'> & { rating: number | null; review: string | null }
+
+export interface ReaderProfilePage {
+  reader: ReaderCard & { since: string | null }
+  me: boolean
+  following: boolean
+  followedBy: boolean
+  friends: boolean
+  counts: { followers: number; following: number }
+  /** The owner only. */
+  visibility: ListVisibility | null
+  /** null: hidden from this viewer. */
+  current: MyEntry[] | null
+  upcoming: MyEntry[] | null
+  history: ProfileRun[] | null
+  /** Whether ratings and reviews show. */
+  reviews: boolean
+  /** The blocks kept from this viewer, and from whom. */
+  locked: Partial<Record<VisibilityBlock, Visibility>>
+  games: Record<string, MyGame>
+  years: number[]
+}
+
+export interface YearStats {
+  year: number
+  finished: number
+  dropped: number
+  hours: number
+  avgRating: number | null
+  top: Array<{ game: string; rating: number }>
+  reviews: number | null
+  platform: { slug: string; hours: number } | null
+  longest: { game: string; hours: number } | null
+  finishedGames: Array<{ game: string; rating: number | null; withDlc: boolean }>
+  months: number[]
+  bestMonth: number | null
+}
+
+export interface YearPage {
+  reader: ReaderCard & { since: string | null }
+  me: boolean
+  years: number[]
+  ratings: boolean
+  stats: YearStats
+  games: Record<string, MyGame>
+}
+
+export interface FollowPerson extends ReaderCard {
+  friend: boolean
+}
+
+export interface SimilarReader extends ReaderCard {
+  shared: number
+  sample: string[]
+  following: boolean
+}
+
+/** A profile's entries of a block, in the page's order (Prochains by rank). Pure, tested. */
+export function profileEntries(entries: MyEntry[] | null, statuses: EntryStatus[]): MyEntry[] {
+  return (entries ?? [])
+    .filter((e) => statuses.includes(e.status))
+    .sort(
+      (a, b) =>
+        statuses.indexOf(a.status) - statuses.indexOf(b.status) ||
+        (a.position ?? 1e9) - (b.position ?? 1e9) ||
+        b.updatedAt.localeCompare(a.updatedAt)
+    )
 }

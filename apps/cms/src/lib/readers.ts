@@ -56,6 +56,8 @@ export interface ReaderView {
   authorSlug: string | null
   /** Public name, shown on comments. */
   username: string
+  /** Their profile's address, /u/<handle> (lib/reader-social.ts); none without a public name. */
+  handle: string | null
   emailVerified: boolean
   banned: boolean
 }
@@ -208,6 +210,7 @@ export function toView(doc: ReaderDoc): ReaderView {
     role: doc.role ?? 'reader',
     authorSlug: author && typeof author === 'object' && author.slug ? author.slug : null,
     username: doc.username ?? 'reader',
+    handle: (doc as { handle?: string | null }).handle ?? null,
     emailVerified: doc.emailVerified === true,
     banned: doc.banned === true,
   }

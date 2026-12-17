@@ -74,12 +74,25 @@ export function ConfidentialitePage() {
         choisis, et vos parties : terminée ou abandonnée, plateforme, format,
         année (et le jour si vous l’indiquez), heures, note, type de partie, et
         votre avis si vous en écrivez un. Qui peut voir chaque partie est gardé
-        aussi. Vos listes elles-mêmes ne sont pas publiques. Sur la fiche d’un
+        aussi. Votre profil (akavish.gg/u/ et une adresse tirée de votre nom
+        public) montre chaque partie de votre backlog à qui vous l’avez choisi :
+        tout le monde (par défaut), vos amis (les lecteurs que vous suivez et
+        qui vous suivent en retour) ou vous seul, avec votre nom public, votre
+        badge, votre date d’arrivée, le nombre de vos abonnés et de vos
+        abonnements, et vos années en jeux (« Mon année », une page et une image
+        tirées de ce que vous montrez). Il demande aux moteurs de recherche de
+        ne pas l’indexer. Tout lecteur connecté peut vous suivre ; nous vous
+        prévenons dans la cloche (et par push si vous l’avez activé) sauf si
+        vous le désactivez, et vous seul voyez la liste de vos abonnés et de vos
+        abonnements. Votre nom public peut être trouvé dans la recherche de
+        lecteurs, et des lecteurs avec des jeux en commun peuvent vous être
+        suggérés les uns aux autres, uniquement à partir de ce que chacun montre
+        à tout le monde. Sur la fiche d’un
         jeu, votre dernière note compte, sans votre nom, dans la moyenne des
         joueurs, et vos heures d’une partie terminée dans sa durée de vie ; vos
         avis écrits y apparaissent avec votre nom public et votre badge, votre
-        note et votre partie, tant que « Notes et avis » est sur Tout le monde
-        (le réglage par défaut ; « Moi seul » les garde pour vous). Les avis
+        note et votre partie, pour les personnes choisies dans « Notes et
+        avis » (Tout le monde par défaut, Amis, ou « Moi seul »). Les avis
         peuvent être signalés et sont modérés comme les commentaires. Si vous les
         laissez activées, nous vous prévenons quand un jeu de vos envies sort et
         quand un jeu que vous attendez reçoit une date ou en change (dans la

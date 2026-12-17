@@ -7,7 +7,8 @@
 //   only, believable ones only (`RUN_HOUR_CAPS`), blended on the page with
 //   IGDB's time to beat;
 // - the written reviews, newest first, of readers whose "Ratings and reviews"
-//   is Everyone (Readers → listVisibility.reviews), never a banned reader's.
+//   is Everyone (Readers → listVisibility.reviews), or Friends for a viewer
+//   they're friends with (V3, 2026-12-17), never a banned reader's.
 //
 // Both numbers live in `game-stats` (collections/GameLists.ts), rewritten by
 // the `game-runs` hooks. Reviews are moderated like comments (Alex): Report
@@ -18,6 +19,7 @@
 
 import type { Payload, PayloadHandler, PayloadRequest, Where } from 'payload'
 import { REPORT_REASONS, type ReportReason } from '../collections/Comments'
+import { friendsAmong } from './reader-social'
 import { canModerate, cleanBody, CommentError, communitySettings, sendModeration } from './comments'
 import {
   checkSecret,
@@ -189,7 +191,7 @@ export async function gameStats(payload: Payload, gameId: Id): Promise<GameStats
 
 export interface ReviewView {
   id: number
-  author: { name: string; role: ReaderRole }
+  author: { name: string; role: ReaderRole; handle: string | null }
   rating: number
   outcome: 'finished' | 'abandoned'
   kind: 'main' | 'extras' | 'complete' | null
@@ -227,7 +229,10 @@ type RunDoc = {
   createdAt: string
 }
 
-type ReaderRow = ReaderDoc & { listVisibility?: { reviews?: string | null } | null }
+type ReaderRow = ReaderDoc & {
+  handle?: string | null
+  listVisibility?: { reviews?: string | null } | null
+}
 
 /** The game's written reviews a viewer may see, newest first, and the players' stats. */
 export async function listReviews(
@@ -270,10 +275,15 @@ export async function listReviews(
     for (const r of rs as unknown as ReaderRow[]) readers.set(Number(r.id), r)
   }
   const isMine = (r: RunDoc) => !!viewer && String(idOf(r.reader)) === String(viewer.id)
+  const forFriends = [...readers.values()]
+    .filter((w) => w.listVisibility?.reviews === 'friends')
+    .map((w) => Number(w.id))
+  const friends = viewer ? await friendsAmong(payload, viewer.id, forFriends) : new Set<number>()
   const visible = runs.filter((r) => {
     const who = readers.get(idOf(r.reader) ?? 0)
     if (!who || who.banned) return false
-    return (who.listVisibility?.reviews ?? 'public') === 'public' || isMine(r)
+    const v = who.listVisibility?.reviews ?? 'public'
+    return v === 'public' || isMine(r) || (v === 'friends' && friends.has(Number(who.id)))
   })
   const total = visible.length
   const pages = Math.max(1, Math.ceil(total / REVIEWS_PER_PAGE))
@@ -295,7 +305,11 @@ export async function listReviews(
     const who = readers.get(idOf(r.reader) ?? 0)!
     return {
       id: Number(r.id),
-      author: { name: who.username ?? 'reader', role: (who.role ?? 'reader') as ReaderRole },
+      author: {
+        name: who.username ?? 'reader',
+        role: (who.role ?? 'reader') as ReaderRole,
+        handle: who.handle ?? null,
+      },
       rating: Number(r.rating),
       outcome: r.outcome,
       kind: r.kind ?? null,

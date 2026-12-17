@@ -2,6 +2,7 @@ import { ValidationError, type CollectionConfig } from 'payload'
 import { admins, adminsField } from '../access/roles'
 import { removeReaderCommunityData } from '../lib/comments'
 import { VISIBILITIES, VISIBILITY_BLOCKS } from '../lib/game-list'
+import { removeReaderSocialData, uniqueHandle } from '../lib/reader-social'
 
 export const READER_ROLES = ['owner', 'admin', 'moderator', 'author', 'reader'] as const
 export type ReaderRole = (typeof READER_ROLES)[number]
@@ -35,6 +36,15 @@ export const Readers: CollectionConfig = {
   access: { create: () => false, read: admins, update: admins, delete: admins },
   hooks: {
     beforeChange: [
+      // Their profile's address (/u/<handle>, game lists V3, 2026-12-17): from
+      // their public name, unique, redone when the name changes.
+      async ({ data, originalDoc, req }) => {
+        const name = data.username ?? originalDoc?.username
+        if (!name) return data
+        if (originalDoc?.handle && name === originalDoc.username) return data
+        data.handle = await uniqueHandle(req.payload, name, originalDoc?.id, req)
+        return data
+      },
       // Only one owner, ever.
       async ({ data, originalDoc, req }) => {
         if (data.role !== 'owner' || originalDoc?.role === 'owner') return data
@@ -87,6 +97,9 @@ export const Readers: CollectionConfig = {
             req,
           })
         }
+        // Who they follow and who follows them (lib/reader-social.ts), and the
+        // bells that name them ("X follows you").
+        await removeReaderSocialData(req.payload, id, req)
         // Comments, votes and reports (src/lib/comments.ts): a comment with
         // replies stays as "Comment deleted" so the thread still reads.
         await removeReaderCommunityData(req.payload, id, req)
@@ -111,6 +124,15 @@ export const Readers: CollectionConfig = {
         readOnly: true,
         description: 'Shown on their comments: the Clerk username, else the first name.',
       },
+    },
+    {
+      // Their public profile's address: akavish.gg/u/<handle> (lib/reader-social.ts).
+      name: 'handle',
+      label: 'Profile address',
+      type: 'text',
+      unique: true,
+      index: true,
+      admin: { readOnly: true, position: 'sidebar', description: 'akavish.gg/u/<this>, from the public name.' },
     },
     {
       name: 'displayName',
@@ -226,6 +248,8 @@ export const Readers: CollectionConfig = {
         },
         // Their followed games' new articles (lib/game-notify.ts, 2026-12-08).
         { name: 'games', label: 'News about my games', type: 'checkbox', defaultValue: true },
+        // Someone follows them, or follows them back: friends (lib/reader-social.ts, 2026-12-17).
+        { name: 'followers', label: 'New followers and friends', type: 'checkbox', defaultValue: true },
         // Their backlog (lib/game-alerts.ts, 2026-12-16): a wishlisted game out
         // today, a date announced or moved for a game in Envies or À faire.
         { name: 'wishlistRelease', label: 'A wishlisted game comes out', type: 'checkbox', defaultValue: true },
@@ -358,6 +382,8 @@ export const ReaderNotifications: CollectionConfig = {
         { label: 'News about a followed game', value: 'game_article' },
         { label: 'A wishlisted game is out', value: 'game_release' },
         { label: 'A backlog game’s release date', value: 'game_date' },
+        { label: 'A new follower', value: 'reader_follow' },
+        { label: 'A new friend (followed back)', value: 'reader_friend' },
       ],
     },
     { name: 'data', type: 'json', required: true },
@@ -398,5 +424,27 @@ export const PushSubscriptions: CollectionConfig = {
       ],
     },
     { name: 'userAgent', type: 'text' },
+  ],
+}
+
+/**
+ * Readers following readers (game lists V3, 2026-12-17): anyone can follow
+ * anyone, no approval; following each other makes friends, who see what a
+ * reader shows to Friends (Readers → listVisibility). Written by the site
+ * only (lib/reader-social.ts); deleted with either account.
+ */
+export const ReaderFollows: CollectionConfig = {
+  slug: 'reader-follows',
+  labels: { singular: 'Reader follow', plural: 'Reader follows' },
+  admin: {
+    group: 'Readers',
+    defaultColumns: ['follower', 'followed', 'createdAt'],
+    description: 'Readers following readers (mutual: friends). Written by the site only.',
+  },
+  access: { create: () => false, read: admins, update: () => false, delete: admins },
+  indexes: [{ fields: ['follower', 'followed'], unique: true }],
+  fields: [
+    { name: 'follower', type: 'relationship', relationTo: 'readers', required: true, index: true },
+    { name: 'followed', type: 'relationship', relationTo: 'readers', required: true, index: true },
   ],
 }

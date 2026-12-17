@@ -63,13 +63,24 @@ export function PrivacyPage() {
         up next, to play, wishlist), with the platform and format you choose, and
         your playthroughs: finished or dropped, platform, format, year (and the
         day if you give it), hours, rating, the kind of run, and your review if
-        you write one. Who you choose to show each part to is kept too. Your
-        lists themselves aren&rsquo;t public. On a game&rsquo;s page, your latest
+        you write one. Who you choose to show each part to is kept too.
+        Your profile (akavish.gg/u/ and an address made from your public name)
+        shows each part of your backlog to whom you chose: everyone (the
+        default), your friends (readers you follow who follow you back) or only
+        you, with your public name, your badge, when you joined, how many follow
+        you and how many you follow, and your years in games (&ldquo;My
+        year&rdquo;, a page and a picture drawn from what you show). It asks
+        search engines not to index it. Anyone signed in can follow you; we tell
+        you in the bell (and by push if you turned it on) unless you turn it off,
+        and only you see the list of your followers and of whom you follow. Your
+        public name can be found in the reader search, and readers with games in
+        common may be suggested to each other, through what each shows to
+        everyone only. On a game&rsquo;s page, your latest
         rating counts, without your name, in the players&rsquo; average, and your
         hours of a finished playthrough in its time to beat; your written reviews
         show there with your public name and badge, your rating and playthrough,
-        while &ldquo;Ratings and reviews&rdquo; is set to Everyone (the default;
-        &ldquo;Only me&rdquo; keeps them to you). Reviews can be reported and are
+        to the people &ldquo;Ratings and reviews&rdquo; is set for (Everyone by
+        default, Friends, or &ldquo;Only me&rdquo;). Reviews can be reported and are
         moderated like comments. If you leave them on, we tell you when a game of
         your wishlist comes out and when a game you wait for gets a release date or
         a new one (in the bell, and by push if you turned it on). When you search for a

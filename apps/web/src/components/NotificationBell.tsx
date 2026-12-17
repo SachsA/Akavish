@@ -93,6 +93,10 @@ function Item({ n, onOpen, onRemove }: { n: ReaderNotification; onOpen: () => vo
     title = had ? t.bell.dateMoved(String(d.game ?? '')) : t.bell.dateNew(String(d.game ?? ''))
     const when = releaseWords(d.date as string | null, d.precision as string | null, locale)
     sub = had ? `${when} (${t.bell.was(releaseWords(before.date ?? null, before.precision ?? null, locale))})` : when
+  } else if (n.kind === 'reader_follow' || n.kind === 'reader_friend') {
+    const who = String(d.name ?? '')
+    title = n.kind === 'reader_friend' ? t.bell.friend(who) : t.bell.follow(who)
+    sub = n.kind === 'reader_friend' ? t.bell.friendSub : t.bell.followSub
   } else if (n.kind === 'comment_reply' || n.kind === 'comment_like') {
     const count = Number(d.count) || 1
     const who = t.bell.who(Array.isArray(d.names) ? (d.names as string[]) : [], count)

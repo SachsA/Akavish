@@ -843,6 +843,12 @@ row per Clerk account, their saved articles and followed games
    script) to **Editor**, and give each account its **Author profile** (a
    writer can't save an article without one). Roles: `apps/cms/src/access/roles.ts`.
 
+The game lists (*Mon backlog*, 2026-12-16) and their V3 (2026-12-17: public
+profiles `/u/<handle>`, follows, *Mon année*) need nothing more: the V3
+migration gives every reader with a public name a handle, and the year
+picture is drawn by the CMS (`/api/social/year/…`, `apps/cms/README.md` →
+Game lists V3).
+
 ### 6.5c Comments: moderation channel, switches
 
 Comments (since 2026-11-13) need nothing beyond §6.5b to work. For the

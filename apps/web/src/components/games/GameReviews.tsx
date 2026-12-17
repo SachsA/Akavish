@@ -157,7 +157,13 @@ function ReviewItem({
       className={`rounded-lg border border-zinc-800 p-4 scroll-mt-24 ${r.hidden ? 'opacity-60' : ''}`}
     >
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <span className="font-semibold text-zinc-100">{r.author.name}</span>
+        {r.author.handle ? (
+          <Link href={`/u/${r.author.handle}`} rel="nofollow" className="font-semibold text-zinc-100 hover:text-emerald-400">
+            {r.author.name}
+          </Link>
+        ) : (
+          <span className="font-semibold text-zinc-100">{r.author.name}</span>
+        )}
         <RoleBadge role={r.author.role} />
         <span className="text-sm font-bold text-white">{t.gameList.ratingOf(r.rating)}</span>
         <span className="text-xs text-zinc-400">{details.join(' · ')}</span>

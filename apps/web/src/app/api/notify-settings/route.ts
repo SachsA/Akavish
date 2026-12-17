@@ -6,7 +6,7 @@ import { asReader, reply } from '@/lib/reader-route'
 // events and matches, match starts, results, news and transfers; for their
 // comments, replies and likes. All on by default.
 //
-//   GET  /api/notify-settings            → { matchStart, results, news, commentReplies, commentLikes, games, wishlistRelease, releaseDates, hideScores, spoilerPrefs }
+//   GET  /api/notify-settings            → { matchStart, results, news, commentReplies, commentLikes, games, wishlistRelease, releaseDates, followers, hideScores, spoilerPrefs }
 //   POST /api/notify-settings { settings } → the same, saved
 
 export async function GET(req: NextRequest) {
@@ -21,7 +21,7 @@ export async function POST(req: NextRequest) {
     // Only what is sent changes: Preferences sends the eight switches, the
     // anti-spoil default hideScores, "What to hide" spoilerPrefs.
     const s = body.settings ?? {}
-    const keys = ['matchStart', 'results', 'news', 'commentReplies', 'commentLikes', 'games', 'wishlistRelease', 'releaseDates', 'hideScores'] as const
+    const keys = ['matchStart', 'results', 'news', 'commentReplies', 'commentLikes', 'games', 'wishlistRelease', 'releaseDates', 'followers', 'hideScores'] as const
     const settings: Partial<NotifySettings> = Object.fromEntries(
       keys.filter((k) => typeof s[k] === 'boolean').map((k) => [k, s[k] as boolean])
     )

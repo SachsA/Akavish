@@ -34,6 +34,7 @@ pnpm devsafe           # clears .next and starts dev on port 3001
 | `users`    | CMS editors — Payload auth (separate from reader auth, which is Clerk), each with a `role` (admin / editor / writer) and an *Author profile*. See "Roles" below. Password resets go out via Resend — see below. |
 | `subscribers` | Newsletter sign-ups (double opt-in). Admins can read them; nobody can add one by hand. See "Newsletter" below. |
 | `readers`, `bookmarks`, `game-follows` | Reader accounts (one per Clerk account) with their role badge, their saved articles and followed games. Admins only; written by the site and Clerk's webhook. See "Reader accounts" below. |
+| `reader-follows` | Readers following readers (both ways: friends), V3. Admin group **Readers**, read-only; written by the site only. See "Game lists V3" below. |
 | `game-entries`, `game-runs`, `game-stats`, `review-reports` | Readers' game lists (the site's *Mon backlog*): one entry per reader and game (its list, platform, format, Prochains order) and their playthroughs (finished or dropped, platform, format, year, day, hours, rating, kind of run, review, spoilers). Admin group **Readers**, read-only; written by the site only. See "Game lists" below. |
 | `comments`, `comment-votes`, `comment-reports` + global `community-settings` | Comments under articles, likes / dislikes, reports, and the switches (comments on, reports before auto-hide). Admin group **Community**. See "Comments" below. |
 | `scout-sources`, `scout-items`, `scout-stories`, `scout-usage` + global `scout-settings` | The AI scout (admin group **Scout**). See "AI scout" below. |
@@ -309,8 +310,9 @@ such a page out of search engines and the sitemap until it has a description
 or an article.
 
 **Visibility** (`Readers.listVisibility`): for each block (current, upcoming,
-history, reviews) public, followers or private, public by default. Saved
-now, applied by the public profiles (V3); nothing of a list is public yet.
+history, reviews) public, friends or private, public by default. Applied by
+the public profiles and the game pages' reviews (V3, below; `friends` was
+`followers` until 2026-12-17).
 
 | Endpoint | Does |
 | --- | --- |
@@ -330,6 +332,57 @@ Refusal codes (shown in the reader's language by the site): `bad-status`,
 `too-many-games`, `too-many-runs`, `too-many-created`, `not-found`,
 `unavailable` (IGDB down). Deleting a reader deletes their entries and runs;
 deleting a game takes them too.
+
+## Game lists V3: profiles, follows, friends, Mon année (2026-12-17)
+
+`src/lib/reader-social.ts`, `src/social/year-card.tsx`, 🟠 migration
+`20261217_113652_reader_profiles` (renames the visibility value `followers` to
+`friends` in place, adds `reader-follows`, `Readers.handle` and
+`notify.followers`, fills in every reader's handle).
+
+- **Handle** (`Readers.handle`, unique, read-only): the profile's address on
+  the site, `/u/<handle>`, from the public name (`handleOf`: slug, 30
+  characters), `-2`, `-3` on a clash; redone by a `beforeChange` hook when the
+  name changes. None without a public name.
+- **Follows** (`reader-follows`, unique follower + followed): anyone follows
+  anyone, no approval (2,000 at most), following each other makes friends. A
+  follow puts "X vous suit" in the followed reader's bell (and push), a follow
+  back "X vous suit aussi" in the other's (`reader_follow` / `reader_friend`,
+  dedupe `follow:<id>` / `friend:<id>`, switch `notify.followers`). Deleting a
+  reader deletes their follows both ways and those bells.
+- **Profile** (`profileView`): each block shown by `canSee` (owner all, friend
+  public + friends, anyone public); a block kept from the viewer comes as
+  `null` with its setting in `locked`. Ratings and review texts only with
+  `reviews` visible. Banned readers have none.
+- **Game pages**: a review set to Friends shows to the author's friends too
+  (`friendsAmong` in `listReviews`); each review carries the author's handle.
+- **Mon année** (`yearStats`, pure): a year of the history visible to the
+  viewer: finished, dropped, hours (with the DLC hours when given), average
+  rating, top 3 (finished, best rated), reviews written, favourite platform
+  (by hours), longest playthrough, finished per month and the busiest, the
+  finished games first to last. `GET /api/social/year/:handle/:file`
+  (`2026.jpg` 1200×630, `2026-post.jpg` 1080×1350, `-fr` before `.jpg`) draws
+  it as a JPEG from what anyone sees (404 when the history isn't public), up
+  to 10 or 9 covers then "+N", cached in memory by its numbers, an hour in
+  browsers.
+- **Finding readers**: by public name (`searchReaders`, 2 letters at least,
+  20, never the email nor the real name), and readers with the most games in
+  common (`sharedGames`, pure: only through blocks they show to everyone, 6).
+
+| Endpoint | Does |
+| --- | --- |
+| `GET /api/reader-api/profile?handle&clerkId?` | The profile as this viewer sees it |
+| `GET /api/reader-api/profile/year?handle&year&clerkId?` | Mon année (404: nothing that year, or hidden) |
+| `GET /api/reader-api/reader-follows?clerkId` | The reader's own followers and follows, friends first |
+| `POST /api/reader-api/reader-follows` `{ profile, handle }` | Follow (verified accounts); `{ following, friends }` |
+| `DELETE /api/reader-api/reader-follows` `{ clerkId, handle }` | Unfollow |
+| `GET /api/reader-api/readers/search?q` | Readers by public name |
+| `GET /api/reader-api/readers/similar?clerkId` | Readers with games in common |
+
+Refusal codes: `not-found`, `own` (yourself), `too-many-follows`. Tests:
+`reader-social.test.ts` (pure parts, push texts, the picture's numbers) and
+`tests/int/reader-social.int.spec.ts` (handles, follows and bells, profiles by
+viewer, friends' reviews, Mon année, search, similar readers, account deleted).
 
 ## Game lists V2: players' reviews, stats, alerts, DLC (2026-12-16)
 

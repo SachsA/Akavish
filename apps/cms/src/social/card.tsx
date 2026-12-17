@@ -87,7 +87,7 @@ const MAX_TITLE = 140
 const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s)
 
 let fontsCache: Array<{ name: string; data: ArrayBuffer; weight: 700 | 900 }> | null = null
-async function fonts() {
+export async function fonts() {
   if (fontsCache) return fontsCache
   const load = async (url: URL) => {
     const buf = await readFile(url)
@@ -144,7 +144,7 @@ export function coverFit(
 }
 
 /** The cover in its box, as a JPEG (coverFit). */
-async function coverBox(buf: Buffer, width: number, height: number): Promise<Buffer> {
+export async function coverBox(buf: Buffer, width: number, height: number): Promise<Buffer> {
   const meta = await sharp(buf).metadata()
   const fit = coverFit(meta, width, height)
   if (fit === 'crop')

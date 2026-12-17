@@ -96,7 +96,11 @@ updated **root** `pnpm-lock.yaml` (CI uses `--frozen-lockfile` and will fail oth
   `game-create.ts`; web *Mon backlog* `/account/game-list`, *Add to my
   backlog* on game pages, `/api/my-games*`, `lib/my-games.ts`; V2: players'
   ratings and reviews on game pages `lib/game-reviews.ts`, `/api/game-reviews*`,
-  backlog alerts `lib/game-alerts.ts`, DLC `games.parentGame`). The web reaches it server to server with
+  backlog alerts `lib/game-alerts.ts`, DLC `games.parentGame`; V3: public
+  profiles `/u/<handle>`, follows and friends (`reader-follows`), *Mon année*
+  and its picture, reader search: `lib/reader-social.ts`,
+  `src/social/year-card.tsx`, web `components/readers/`, `/api/reader-follows`,
+  `/api/readers/*`). The web reaches it server to server with
   `READER_API_SECRET` after checking the Clerk session
   (`apps/web/src/lib/readers.ts`, `/api/bookmarks`, `/api/follows`,
   `/account`); Clerk's

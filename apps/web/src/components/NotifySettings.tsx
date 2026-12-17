@@ -15,6 +15,7 @@ const GROUPS = [
   { title: 'gamesTitle', hint: 'gamesHint', keys: ['games'] },
   { title: 'backlogTitle', hint: 'backlogHint', keys: ['wishlistRelease', 'releaseDates'] },
   { title: 'commentsTitle', hint: 'commentsHint', keys: ['commentReplies', 'commentLikes'] },
+  { title: 'readersTitle', hint: 'readersHint', keys: ['followers'] },
 ] as const
 
 export function NotifySettings() {
@@ -36,6 +37,7 @@ export function NotifySettings() {
           games: true,
           wishlistRelease: true,
           releaseDates: true,
+          followers: true,
         })
       )
   }, [])

@@ -77,9 +77,9 @@ Published news also keeps the **games library** current: release dates per
 console, studios and publishers (`/games`, `/game/<slug>`, `/company/<slug>`, `/platform/<slug>`). Reader auth
 (login/signup) is handled by **Clerk** on the web; CMS editors log into Payload
 admin separately, as admin, editor or writer. A reader account saves articles
-and follows games (listed on `/account`, with the news of those games), keeps a backlog (*Mon backlog*: playing, up next, to play, wishlist, finished, dropped, rated and reviewed on the game pages, and the playthroughs year by year, any game from IGDB), comments under articles (replies, likes, reports) and
+and follows games (listed on `/account`, with the news of those games), keeps a backlog (*Mon backlog*: playing, up next, to play, wishlist, finished, dropped, rated and reviewed on the game pages, and the playthroughs year by year, any game from IGDB) shown on a public profile (`/u/<handle>`, each part to everyone, friends or only them, with *Mon année*), follows other readers (friends when it's mutual), comments under articles (replies, likes, reports) and
 carries a role badge (Owner, Admin, Mod, Author); the CMS keeps those in
-`readers`, `bookmarks`, `game-follows`, `game-entries`, `game-runs` and `comments` (`apps/cms/README.md` → Reader accounts,
+`readers`, `bookmarks`, `game-follows`, `game-entries`, `game-runs`, `reader-follows` and `comments` (`apps/cms/README.md` → Reader accounts,
 Game lists, Comments; `DEPLOYMENT.md` §6.5b, §6.5c).
 
 In production, with the services around them:

@@ -131,8 +131,8 @@ describe('visibility', () => {
     expect(cleanVisibility({ history: 'private', reviews: 'everyone', other: 'private' })).toEqual({
       history: 'private',
     })
-    expect(visibilityOf({ listVisibility: { current: 'followers', upcoming: null } })).toEqual({
-      current: 'followers',
+    expect(visibilityOf({ listVisibility: { current: 'friends', upcoming: null } })).toEqual({
+      current: 'friends',
       upcoming: 'public',
       history: 'public',
       reviews: 'public',

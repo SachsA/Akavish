@@ -22,6 +22,8 @@ export type PushKind =
   | 'game_article'
   | 'game_release'
   | 'game_date'
+  | 'reader_follow'
+  | 'reader_friend'
 
 const MONTHS = {
   en: [
@@ -151,6 +153,18 @@ export function pushText(
         : when,
     }
   }
+  if (kind === 'reader_follow' || kind === 'reader_friend') {
+    const who = String(data.name ?? '')
+    return kind === 'reader_friend'
+      ? {
+          title: fr ? `${who} vous suit aussi` : `${who} follows you back`,
+          body: fr ? 'Vous êtes amis maintenant' : "You're friends now",
+        }
+      : {
+          title: fr ? `${who} vous suit` : `${who} follows you`,
+          body: fr ? 'Voir son backlog' : 'See their backlog',
+        }
+  }
   if (kind === 'comment_reply' || kind === 'comment_like') {
     const names = Array.isArray(data.names) ? (data.names as string[]) : []
     const who = whoText(names, Number(data.count) || 1, locale)
@@ -188,6 +202,8 @@ const TTL: Record<PushKind, number> = {
   game_article: 24 * 3600,
   game_release: 24 * 3600,
   game_date: 24 * 3600,
+  reader_follow: 7 * 24 * 3600,
+  reader_friend: 7 * 24 * 3600,
 }
 
 const webUrl = () => (process.env.WEB_URL || 'http://localhost:3000').replace(/\/+$/, '')

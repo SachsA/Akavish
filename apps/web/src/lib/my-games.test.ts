@@ -6,6 +6,7 @@ import {
   historyByYear,
   isReleased,
   moveInList,
+  profileEntries,
   timeToFinish,
   toCsv,
   type MyEntry,
@@ -167,5 +168,25 @@ describe('blendTtb', () => {
     expect(blendTtb(null, players)).toEqual({ main: 30, extras: null, complete: 90, count: 3 })
     expect(blendTtb({ main: 20, extras: null, complete: null, count: 4 }, null)).toEqual({ main: 20, extras: null, complete: null, count: 4 })
     expect(blendTtb(null, null)).toBeNull()
+  })
+})
+
+describe('profileEntries', () => {
+  const e = (game: string, status: MyEntry['status'], position: number | null = null, updatedAt = '2026-01-01') => ({
+    game,
+    status,
+    platform: null,
+    format: null,
+    position,
+    addedAt: updatedAt,
+    updatedAt,
+  })
+  it('one block in the page’s order: the list, then Up next by rank, then the latest', () => {
+    const out = profileEntries(
+      [e('a', 'next', 2), e('b', 'playing'), e('c', 'next', 1), e('d', 'finished'), e('f', 'playing', null, '2026-02-01')],
+      ['playing', 'next']
+    )
+    expect(out.map((x) => x.game)).toEqual(['f', 'b', 'c', 'a'])
+    expect(profileEntries(null, ['backlog'])).toEqual([])
   })
 })

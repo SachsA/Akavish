@@ -14,6 +14,7 @@ import { log } from './log'
 import { plausibleTtb, TTB_MIN_COUNT } from './payload'
 import { blendTtb } from './my-games'
 import type {
+  FollowPerson,
   Format,
   GameReviews,
   ListStatus,
@@ -23,9 +24,13 @@ import type {
   MyGames,
   MyRun,
   PlayerStats,
+  ReaderCard,
+  ReaderProfilePage,
   RunInput,
   SearchHit,
+  SimilarReader,
   Ttb,
+  YearPage,
 } from './my-games'
 
 const CMS_URL = process.env.CMS_URL ?? 'http://localhost:3001'
@@ -40,6 +45,8 @@ export interface Reader {
   role: ReaderRole
   authorSlug: string | null
   username: string
+  /** Their public profile: /u/<handle> (none without a public name). */
+  handle: string | null
   emailVerified: boolean
   banned: boolean
 }
@@ -271,6 +278,8 @@ export interface ReaderNotification {
     | 'game_article'
     | 'game_release'
     | 'game_date'
+    | 'reader_follow'
+    | 'reader_friend'
   data: Record<string, unknown>
   url: string
   readAt: string | null
@@ -305,6 +314,8 @@ export interface NotifySettings {
   /** The reader's backlog (CMS lib/game-alerts.ts): a wishlisted game out, a release date announced or moved. */
   wishlistRelease?: boolean
   releaseDates?: boolean
+  /** Someone follows the reader, or follows them back (CMS lib/reader-social.ts). */
+  followers?: boolean
   /** A copy of the anti-spoil default: pushes follow it. */
   hideScores?: boolean
   /** A copy of "What to hide" (lib/spoilers.ts): the CMS keeps what pushes need. */
@@ -453,22 +464,27 @@ export function shownTtb(
   return blended && blended.count >= TTB_MIN_COUNT ? blended : null
 }
 
+function gamesFrom(raw: Record<string, CmsGame> | undefined, size: 'thumbnail' | 'card' = 'thumbnail') {
+  const games: Record<string, MyGame> = {}
+  for (const g of Object.values(raw ?? {}))
+    games[String(g.id)] = {
+      ...g,
+      id: String(g.id),
+      cover: mediaUrl(g.cover, CMS_URL, size),
+      // As on the game's page: enough players, believable times.
+      timeToBeat: shownTtb(g.timeToBeat, g.players),
+      parent: g.parent?.slug ? g.parent : null,
+    }
+  return games
+}
+
 function myGamesFrom(raw: {
   entries: Array<Omit<MyEntry, 'game'> & { game: number }>
   runs: Array<Omit<MyRun, 'game'> & { game: number }>
   games?: Record<string, CmsGame>
   visibility?: ListVisibility
 }): Omit<MyGames, 'visibility'> & { visibility?: ListVisibility } {
-  const games: Record<string, MyGame> = {}
-  for (const g of Object.values(raw.games ?? {}))
-    games[String(g.id)] = {
-      ...g,
-      id: String(g.id),
-      cover: mediaUrl(g.cover, CMS_URL, 'thumbnail'),
-      // As on the game's page: enough players, believable times.
-      timeToBeat: shownTtb(g.timeToBeat, g.players),
-      parent: g.parent?.slug ? g.parent : null,
-    }
+  const games = gamesFrom(raw.games)
   return {
     entries: raw.entries.map((e) => ({ ...e, game: String(e.game) })),
     runs: raw.runs.map((r) => ({ ...r, game: String(r.game) })),
@@ -577,4 +593,81 @@ export async function reportGameReview(profile: ReaderProfile, runId: number, re
 
 export async function moderateGameReview(profile: ReaderProfile, runId: number, action: 'hide' | 'restore') {
   await call('games/reviews/moderate', { method: 'POST', body: { profile, runId, action } })
+}
+
+// ─── Readers' profiles and follows (CMS lib/reader-social.ts, V3) ───────────
+
+type Raw<T> = T extends Array<infer U> ? Array<Raw<U>> : T extends object ? { [K in keyof T]: Raw<T[K]> } : T
+const str = (v: unknown) => String(v)
+
+/** A reader's profile as this viewer sees it (null: no such reader). */
+export async function fetchReaderProfile(handle: string, viewerClerkId: string | null): Promise<ReaderProfilePage | null> {
+  const query = new URLSearchParams({ handle })
+  if (viewerClerkId) query.set('clerkId', viewerClerkId)
+  try {
+    const raw = await call<Raw<ReaderProfilePage> & { games: Record<string, CmsGame> }>('profile', { query })
+    return {
+      ...raw,
+      current: raw.current?.map((e) => ({ ...e, game: str(e.game) })) ?? null,
+      upcoming: raw.upcoming?.map((e) => ({ ...e, game: str(e.game) })) ?? null,
+      history: raw.history?.map((r) => ({ ...r, game: str(r.game) })) ?? null,
+      games: gamesFrom(raw.games),
+    } as ReaderProfilePage
+  } catch (error) {
+    if (error instanceof NotFound) return null
+    throw error
+  }
+}
+
+/** "Mon année" (null: nothing that year, or not shown to this viewer). */
+export async function fetchReaderYear(handle: string, year: number, viewerClerkId: string | null): Promise<YearPage | null> {
+  const query = new URLSearchParams({ handle, year: String(year) })
+  if (viewerClerkId) query.set('clerkId', viewerClerkId)
+  try {
+    const raw = await call<YearPage & { games: Record<string, CmsGame> }>('profile/year', { query })
+    const s = raw.stats
+    return {
+      ...raw,
+      stats: {
+        ...s,
+        top: s.top.map((x) => ({ ...x, game: str(x.game) })),
+        longest: s.longest ? { ...s.longest, game: str(s.longest.game) } : null,
+        finishedGames: s.finishedGames.map((x) => ({ ...x, game: str(x.game) })),
+      },
+      games: gamesFrom(raw.games, 'card'),
+    }
+  } catch (error) {
+    if (error instanceof NotFound) return null
+    throw error
+  }
+}
+
+export async function followReader(profile: ReaderProfile, handle: string) {
+  return call<{ following: true; friends: boolean }>('reader-follows', { method: 'POST', body: { profile, handle } })
+}
+
+export async function unfollowReader(clerkId: string, handle: string) {
+  await call('reader-follows', { method: 'DELETE', body: { clerkId, handle } })
+}
+
+/** The reader's own followers and follows, friends first. */
+export async function fetchMyFollows(clerkId: string) {
+  return call<{ followers: FollowPerson[]; following: FollowPerson[] }>('reader-follows', {
+    query: new URLSearchParams({ clerkId }),
+  })
+}
+
+export async function searchReaders(q: string) {
+  return (await call<{ readers: ReaderCard[] }>('readers/search', { query: new URLSearchParams({ q }) })).readers
+}
+
+export async function fetchSimilarReaders(clerkId: string) {
+  return (await call<{ readers: SimilarReader[] }>('readers/similar', { query: new URLSearchParams({ clerkId }) }))
+    .readers
+}
+
+/** "Mon année" as a picture, drawn by the CMS (src/social/year-card.tsx): 1200×630 to share, 1080×1350 to post. */
+export function yearImageUrl(handle: string, year: number, locale: 'en' | 'fr', post = false, v = ''): string {
+  const file = `${year}${post ? '-post' : ''}${locale === 'fr' ? '-fr' : ''}.jpg`
+  return `${CMS_URL}/api/social/year/${encodeURIComponent(handle)}/${file}${v ? `?v=${encodeURIComponent(v)}` : ''}`
 }
