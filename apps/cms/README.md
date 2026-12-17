@@ -1138,6 +1138,8 @@ publications) and esport results (a story of kind `result`, so the morning
 round-up). In English. Setup and variables: DEPLOYMENT.md §13.
 
 - **Discord** (public channel, webhook): headline, excerpt, cover, link.
+  The cover URL is encoded first (`encodedUrl`): a file uploaded with spaces in
+  its name made Discord refuse the embed (`400 {"embeds":["0"]}`, 2026-12-17).
 - **Facebook Page**: a link post, the excerpt above the link.
 - **Instagram**: the **card image** and a caption ending in "link in bio".
   **5 minutes at least between two posts** (`INSTAGRAM_GAP_MS`, 2026-12-09:

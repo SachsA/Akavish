@@ -10,6 +10,7 @@ import {
   instagramSlot,
   networkOn,
   reportLine,
+  encodedUrl,
 } from './post'
 import {
   discordAnnouncement,
@@ -406,5 +407,17 @@ describe('Facebook Page from the system user token', () => {
     expect(coverFit({ width: 1350, height: 1080, format: 'jpeg' }, 1080, 860)).toBe('crop')
     // A logo: whole and padded, whatever the box.
     expect(coverFit({ width: 1600, height: 831, format: 'png' }, 1200, 630)).toBe('whole')
+  })
+})
+
+describe('encodedUrl', () => {
+  it('encodes the spaces of an uploaded file name, and only once', () => {
+    expect(encodedUrl('https://media.akavish.gg/Screenshot 2026-12-17 at 12.27.04.png')).toBe(
+      'https://media.akavish.gg/Screenshot%202026-12-17%20at%2012.27.04.png',
+    )
+    expect(encodedUrl('https://media.akavish.gg/a%20b.png')).toBe(
+      'https://media.akavish.gg/a%20b.png',
+    )
+    expect(encodedUrl('not a url')).toBeNull()
   })
 })

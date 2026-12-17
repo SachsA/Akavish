@@ -236,7 +236,22 @@ export function socialArticle(
     category: a.category ?? null,
     game: a.game && typeof a.game === 'object' ? (a.game.name ?? null) : null,
     url: `${cfg.webUrl}/article/${a.slug}`,
-    coverUrl: cover ? (cover.startsWith('http') ? cover : `${cfg.serverUrl}${cover}`) : null,
+    coverUrl: cover
+      ? encodedUrl(cover.startsWith('http') ? cover : `${cfg.serverUrl}${cover}`)
+      : null,
+  }
+}
+
+/**
+ * A URL the networks take: an image uploaded as "Screenshot 2026-12-17 at
+ * 12.27.04.png" has spaces in its R2 URL, and Discord refused the whole embed
+ * (400 {"embeds":["0"]}, 2026-12-17). `%` already there stays as it is.
+ */
+export function encodedUrl(raw: string): string | null {
+  try {
+    return new URL(raw).href
+  } catch {
+    return null
   }
 }
 
