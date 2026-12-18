@@ -1346,7 +1346,8 @@ describe('scout schedule', () => {
     const told: string[] = []
     const done = await releaseCutJobs(payload, { force: true, notify: async (t) => void told.push(t) })
     expect(done.map((d) => `${d.task}:${d.action}`).sort()).toEqual(['esportSync:delete', 'translateArticle:requeue'])
-    expect(told[0]).toContain('esportSync (relancé)')
+    expect(told[0]).toContain('esportSync coupé par un redéploiement (relancé)')
+    expect(told[0]).toContain('translateArticle coupé par un redéploiement (remis en file)')
     const left = await payload.find({
       collection: 'payload-jobs',
       where: { id: { in: [sync.id, translation.id, waiting.id, live.id] } },
