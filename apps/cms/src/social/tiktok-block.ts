@@ -13,6 +13,10 @@
 //     a few minutes to show.
 // In English, like the audit's demo. Pure and unit-tested; the clicks are
 // handled in scout/interactions.ts.
+// Draft mode (2026-12-18, config.ts): the account's only option is `DRAFT`
+// ("Send to my TikTok drafts", still no default); comments, music and
+// disclosure aren't offered: TikTok asks them when the editor posts the
+// draft from the app.
 
 import type { Privacy } from './tiktok'
 
@@ -43,7 +47,12 @@ export const PRIVACY_LABEL: Record<Privacy, string> = {
   MUTUAL_FOLLOW_FRIENDS: 'Friends',
   FOLLOWER_OF_CREATOR: 'Followers',
   SELF_ONLY: 'Only me',
+  DRAFT: 'Send to my TikTok drafts',
 }
+
+/** The block is in draft mode (the account's options are the draft alone). */
+export const isDraft = (c: Pick<TikTokChoice, 'creator'>) =>
+  Boolean(c.creator?.privacyOptions.includes('DRAFT'))
 
 export const FIELD_NAME = '🎵 TikTok'
 const MUSIC_URL = 'https://www.tiktok.com/legal/page/global/music-usage-confirmation/en'
@@ -78,6 +87,17 @@ export function choiceProblem(c: TikTokChoice): string | null {
 
 /** The field shown in the card's embed. */
 export function tiktokField(c: TikTokChoice): { name: string; value: string } {
+  if (isDraft(c)) {
+    const lines = [
+      `Account: **${c.creator?.nickname || 'connected'}**`,
+      `Title: ${clip(c.title, 90)}`,
+      `Text: ${clip(c.description.replace(/\s+/g, ' '), 220)}`,
+      c.privacy === 'DRAFT'
+        ? 'Draft: **sent to your TikTok inbox** when published. Open the notification in the TikTok app, then pick the visibility, music and comments and post it.'
+        : 'Draft: *not chosen: nothing sent to TikTok*',
+    ]
+    return { name: FIELD_NAME, value: clip(lines.join('\n'), 1024) }
+  }
   const who = c.creator
     ? `Account: **${c.creator.nickname || c.creator.username}**${c.creator.username ? ` (@${c.creator.username})` : ''}`
     : 'Account: not connected'
@@ -103,6 +123,46 @@ export function tiktokField(c: TikTokChoice): { name: string; value: string } {
  * draft card, "Publier" posts both.
  */
 export function tiktokRows(articleId: number | string, c: TikTokChoice, post = false): unknown[] {
+  const buttons = {
+    type: 1,
+    components: [
+      ...(post
+        ? [
+            {
+              type: 2,
+              style: Button.SUCCESS,
+              label: isDraft(c) ? 'Send to TikTok drafts' : 'Post to TikTok',
+              custom_id: `tt:post:${articleId}`,
+            },
+          ]
+        : []),
+      {
+        type: 2,
+        style: Button.SECONDARY,
+        label: 'Edit TikTok text',
+        custom_id: `tt:text:${articleId}`,
+      },
+    ],
+  }
+  if (isDraft(c))
+    return [
+      {
+        type: 1,
+        components: [
+          {
+            type: 3,
+            custom_id: `tt:priv:${articleId}`,
+            placeholder: 'TikTok draft (empty: nothing sent to TikTok)',
+            min_values: 0,
+            max_values: 1,
+            options: [
+              { label: PRIVACY_LABEL.DRAFT, value: 'DRAFT', default: c.privacy === 'DRAFT' },
+            ],
+          },
+        ],
+      },
+      buttons,
+    ]
   const options = (c.creator?.privacyOptions ?? []).filter((p) => !(c.branded && p === 'SELF_ONLY'))
   const extras = [
     ...(c.creator?.commentDisabled
@@ -153,27 +213,7 @@ export function tiktokRows(articleId: number | string, c: TikTokChoice, post = f
         },
       ],
     },
-    {
-      type: 1,
-      components: [
-        ...(post
-          ? [
-              {
-                type: 2,
-                style: Button.SUCCESS,
-                label: 'Post to TikTok',
-                custom_id: `tt:post:${articleId}`,
-              },
-            ]
-          : []),
-        {
-          type: 2,
-          style: Button.SECONDARY,
-          label: 'Edit TikTok text',
-          custom_id: `tt:text:${articleId}`,
-        },
-      ],
-    },
+    buttons,
   ]
 }
 

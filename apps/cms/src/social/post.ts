@@ -30,9 +30,17 @@ import {
   xText,
   type SocialArticle,
 } from './text'
-import { accessToken, creatorInfo, postPhoto, postStatus, tiktokConnected } from './tiktok'
+import {
+  accessToken,
+  creatorInfo,
+  postPhoto,
+  postStatus,
+  tiktokConnected,
+  type Privacy,
+} from './tiktok'
 import {
   choiceProblem,
+  isDraft,
   PRIVACY_LABEL,
   tiktokField,
   tiktokRows,
@@ -356,8 +364,11 @@ export async function prepareTikTok(
   const articleId = Number(article.id)
   const row = await getRow(payload, articleId, 'tiktok')
   if (row && row.status !== 'offered') return null
-  const token = await accessToken(payload, cfg, fetchImpl)
-  const info = await creatorInfo(token, fetchImpl)
+  // Draft mode: no creator info (Direct Post's); the account named at connection.
+  const info =
+    cfg.tiktok.mode === 'draft'
+      ? await draftCreator(payload)
+      : await creatorInfo(await accessToken(payload, cfg, fetchImpl), fetchImpl)
   if (!info.privacyOptions.length) return null
   const before = row?.options ?? null
   const text = before?.textEdited
@@ -384,6 +395,20 @@ export async function prepareTikTok(
   return choice
 }
 
+/** Draft mode's "creator": the account connected, and the draft as its only option. */
+async function draftCreator(payload: Payload) {
+  const s = (await payload.findGlobal({
+    slug: 'social-settings' as never,
+    overrideAccess: true,
+  })) as unknown as { tiktok?: { connectedAs?: string | null } }
+  return {
+    nickname: s.tiktok?.connectedAs ?? '',
+    username: '',
+    privacyOptions: ['DRAFT'] as Privacy[],
+    commentDisabled: false,
+  }
+}
+
 /** The TikTok preview embed under the card. */
 export function previewEmbed(cfg: SocialConfig, articleId: number | string, v?: string | number) {
   return {
@@ -404,7 +429,9 @@ async function sendTikTokCard(
   const bot = scoutConfig().bot
   if (!bot) return
   await sendBotMessage(bot, {
-    content: `**TikTok** : « ${a.title} » est publié. Choisis une visibilité pour le poster sur TikTok, ou ignore ce message.`,
+    content: isDraft(choice)
+      ? `**TikTok** : « ${a.title} » est publié. Choisis « Send to my TikTok drafts » puis le bouton pour l'envoyer en brouillon dans ton TikTok, ou ignore ce message.`
+      : `**TikTok** : « ${a.title} » est publié. Choisis une visibilité pour le poster sur TikTok, ou ignore ce message.`,
     embeds: [
       {
         title: a.title.slice(0, 256),
@@ -460,8 +487,9 @@ async function postTikTok(
 ): Promise<NetworkResult> {
   const articleId = Number(a.id)
   const token = await accessToken(payload, cfg, fetchImpl)
-  // Asked again right before posting, as TikTok's guidelines want.
-  const info = await creatorInfo(token, fetchImpl)
+  const draft = choice.privacy === 'DRAFT'
+  // Asked again right before posting, as TikTok's guidelines want (Direct Post).
+  const info = draft ? await draftCreator(payload) : await creatorInfo(token, fetchImpl)
   const fresh = { ...choice, creator: { ...info } }
   const problem = choiceProblem(fresh)
   if (problem) throw new Error(problem)
@@ -489,6 +517,14 @@ async function postTikTok(
     const s = await postStatus(token, publishId, fetchImpl).catch(() => null)
     if (!s) continue
     if (s.status === 'FAILED') throw new Error(`TikTok: ${s.failReason ?? 'failed'}`)
+    // A draft: in the account's TikTok inbox, posted from the app.
+    if (draft && s.status === 'SEND_TO_USER_INBOX') {
+      await saveRow(payload, articleId, 'tiktok', {
+        status: 'posted',
+        postedAt: new Date().toISOString(),
+      })
+      return { network: 'tiktok', status: 'posted', detail: 'brouillon dans ton TikTok' }
+    }
     if (s.status === 'PUBLISH_COMPLETE') {
       const url =
         s.postId && info.username

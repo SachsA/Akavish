@@ -9,6 +9,7 @@ import { getRow, queueSocialPost, saveRow } from './post'
 import {
   applyPick,
   choiceProblem,
+  isDraft,
   PRIVACY_LABEL,
   redrawBlock,
   type TikTokChoice,
@@ -110,7 +111,14 @@ export async function handleTikTokInteraction(
   }
 
   if (i.type === InteractionType.COMPONENT && action === 'post') {
-    if (!choice.privacy) return json(ephemeral('Pick a TikTok visibility first.'))
+    if (!choice.privacy)
+      return json(
+        ephemeral(
+          isDraft(choice)
+            ? 'Pick "Send to my TikTok drafts" first.'
+            : 'Pick a TikTok visibility first.',
+        ),
+      )
     const problem = choiceProblem(choice)
     if (problem) return json(ephemeral(problem))
     await queueSocialPost(payload, articleId, { delayMs: 0, networks: ['tiktok'] })
@@ -123,7 +131,10 @@ export async function handleTikTokInteraction(
             ...(first ?? {}),
             color: 0x10b981,
             footer: {
-              text: `Sent to TikTok (${PRIVACY_LABEL[choice.privacy]}). It can take a few minutes to show on the profile.`,
+              text:
+                choice.privacy === 'DRAFT'
+                  ? 'Sent to your TikTok drafts: open the notification in the TikTok app to post it (a minute or two).'
+                  : `Sent to TikTok (${PRIVACY_LABEL[choice.privacy]}). It can take a few minutes to show on the profile.`,
             },
           },
           ...rest,
@@ -146,5 +157,7 @@ export async function tiktokOnPublish(
   if (!choice?.privacy) return { status: '' }
   const problem = choiceProblem(choice)
   if (problem) return { problem, status: '' }
+  if (choice.privacy === 'DRAFT')
+    return { status: ' · TikTok : brouillon dans ton TikTok, dans ~3 min' }
   return { status: ` · TikTok : ${PRIVACY_LABEL[choice.privacy]}, dans ~3 min` }
 }

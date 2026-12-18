@@ -1202,7 +1202,7 @@ round-up). In English. Setup and variables: DEPLOYMENT.md §13.
   doesn't cut it; one cut while running is queued again by the job watchdog),
   "Instagram ⏳ (dans N min, pour espacer)" in the report. One at a time in
   the server, so each sees the one before.
-- **TikTok**: the card image, only when the editor picks a visibility (below).
+- **TikTok**: the card image, only when the editor picks it on the card (below): as a draft in the TikTok app by default.
 - **X**: headline and link; off by default (*Social settings*), scout stories
   at or above `xMinScore` (80), under `xMonthlyCapUsd` (20 $, counted in
   `scout-usage` as `social-x`, outside the scout's own budget).
@@ -1252,7 +1252,22 @@ mid-post) is never posted again on its own; after 15 minutes the retry
 endpoint above takes it back (check the network first, it may have gone out).
 TikTok keeps its own steps.
 
-**TikTok** follows its content sharing guidelines for Direct Post. Discord is
+**TikTok, draft mode (default since 2026-12-18).** TikTok refused the app for
+production ("applications intended strictly for personal, testing, or
+internal company use are not eligible"): an app posting to its owner's
+account only is "internal use". So the card goes as a **draft** to the
+Akavish account's TikTok inbox (`TIKTOK_MODE` unset or `draft`; Content
+Posting API `MEDIA_UPLOAD`, scope `video.upload`, the **Sandbox** keys). On
+the Discord card the block offers one choice, *Send to my TikTok drafts* (no
+default: empty, nothing sent), the text (*Edit TikTok text*) and the preview;
+no creator info, comments, music nor disclosure menus (TikTok asks them in
+the app). Published, the job uploads it and follows it until TikTok says
+`SEND_TO_USER_INBOX` (the row is `posted`, "brouillon dans ton TikTok"); the
+editor gets a TikTok notification, opens the draft, picks the visibility and
+posts it. `TIKTOK_MODE=direct` brings back Direct Post as below, for an app
+TikTok would approve and audit.
+
+**TikTok, direct mode** follows its content sharing guidelines for Direct Post. Discord is
 the "post to TikTok" page:
 
 - a **TikTok block** on each scout draft card (`tiktok-block.ts`): the account

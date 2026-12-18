@@ -196,6 +196,7 @@ describe('tiktok', () => {
           ...socialConfig({
             TIKTOK_CLIENT_KEY: 'ck',
             TIKTOK_CLIENT_SECRET: 'cs',
+            TIKTOK_MODE: 'direct',
             SERVER_URL: 'https://cms.akavish.gg',
           }),
         },
@@ -204,6 +205,11 @@ describe('tiktok', () => {
     )
     expect(u.searchParams.get('client_key')).toBe('ck')
     expect(u.searchParams.get('scope')).toBe('user.info.basic,video.publish')
+    // Draft mode by default (2026-12-18): uploads to the inbox.
+    const draft = new URL(
+      authorizeUrl(socialConfig({ TIKTOK_CLIENT_KEY: 'ck', TIKTOK_CLIENT_SECRET: 'cs' }), 'st'),
+    )
+    expect(draft.searchParams.get('scope')).toBe('user.info.basic,video.upload')
     expect(u.searchParams.get('redirect_uri')).toBe(
       'https://cms.akavish.gg/api/social/tiktok/callback',
     )
@@ -232,6 +238,52 @@ describe('tiktok', () => {
         brand_content_toggle: false,
         brand_organic_toggle: true,
       },
+      source_info: {
+        source: 'PULL_FROM_URL',
+        photo_cover_index: 0,
+        photo_images: ['https://cms.akavish.gg/x.jpg'],
+      },
+    })
+  })
+})
+
+describe('tiktok draft mode', () => {
+  const draft: TikTokChoice = {
+    title: 'Title',
+    description: 'Text',
+    creator: {
+      nickname: 'Akavish',
+      username: '',
+      privacyOptions: ['DRAFT'],
+      commentDisabled: false,
+    },
+  }
+  it('one choice, no default, no options menu', () => {
+    const rows = tiktokRows(7, draft, true) as Array<{ components: Array<Record<string, unknown>> }>
+    const menu = rows[0].components[0] as { options: Array<{ value: string; default: boolean }> }
+    expect(menu.options).toEqual([
+      { label: 'Send to my TikTok drafts', value: 'DRAFT', default: false },
+    ])
+    expect(JSON.stringify(rows)).not.toContain('tt:opts:')
+    expect(JSON.stringify(rows)).toContain('Send to TikTok drafts')
+    expect(tiktokField(draft).value).toContain('nothing sent to TikTok')
+    expect(tiktokField({ ...draft, privacy: 'DRAFT' }).value).toContain('sent to your TikTok inbox')
+  })
+  it('the draft body', () => {
+    const b = photoBody({
+      title: 'T',
+      description: 'D',
+      privacy: 'DRAFT',
+      allowComments: false,
+      autoMusic: false,
+      yourBrand: false,
+      brandedContent: false,
+      imageUrl: 'https://cms.akavish.gg/x.jpg',
+    })
+    expect(b).toEqual({
+      media_type: 'PHOTO',
+      post_mode: 'MEDIA_UPLOAD',
+      post_info: { title: 'T', description: 'D' },
       source_info: {
         source: 'PULL_FROM_URL',
         photo_cover_index: 0,

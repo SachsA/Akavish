@@ -1655,7 +1655,7 @@ corrections, and the morning esport results. In English.
 | Discord (public channel) | an embed: headline, excerpt, cover, link | `SOCIAL_DISCORD_WEBHOOK_URL` |
 | Facebook Page "Akavish" | a link post (the excerpt, then the link: Facebook draws the card from the page's share image, the cover with the headline, `/api/social/og/:id.jpg`) | `META_SYSTEM_TOKEN` |
 | Instagram (professional, linked to the Page) | the card image (cover + headline, 1080×1350 JPEG) and a caption ending in "link in bio"; 5 minutes at least between two posts (the account was blocked for a check on 2026-12-09 after a burst) | same as Facebook |
-| TikTok | the card image (1080×1920, no logo nor link: TikTok forbids them), only when a visibility is picked on the Discord card | `TIKTOK_CLIENT_KEY`, `TIKTOK_CLIENT_SECRET`, then *Connect TikTok* |
+| TikTok | the card image (1080×1920, no logo nor link: TikTok forbids them) as a draft in the TikTok app (since 2026-12-18), only when picked on the Discord card | `TIKTOK_CLIENT_KEY`, `TIKTOK_CLIENT_SECRET` (Sandbox keys), `TIKTOK_MODE` (`draft` by default), then *Connect TikTok* |
 | X | the headline and the link. **Off** (Social settings), ready: scout stories above a score, 20 $ a month at most (about 0.20 $ a post with a link) | `X_API_KEY`, `X_API_SECRET`, `X_ACCESS_TOKEN`, `X_ACCESS_SECRET` |
 
 A network without its variables is skipped. The switches are in `/admin` →
@@ -1709,7 +1709,33 @@ itself set to private while posting. Two steps lift that:
    (developers.tiktok.com/application/content-posting-api), no published
    delay. Approved, `PUBLIC_TO_EVERYONE` becomes possible.
 
-**Where it stands (2026-12-08).** Sandbox tested (a private photo post of the
+**Refused on 2026-12-18: draft mode instead.** TikTok's reviewer: apps
+"intended strictly for personal, testing, or internal company use are not
+eligible for production approval". Akavish only posts to its own account, so
+it can't pass. The CMS now sends the card as a **draft** to the account's
+TikTok inbox (`TIKTOK_MODE` unset = `draft`, `apps/cms/README.md` → Social
+networks); the editor posts it from the TikTok app. To switch to it:
+
+1. TikTok developer portal → the app *Akavish* → **Sandbox** → create one
+   (the old one was deleted on 12-08). Add **Login Kit** with the redirect URI
+   `https://cms.akavish.gg/api/social/tiktok/callback`, **Content Posting API**
+   (scope `video.upload`; *Direct Post* not needed), the URL property
+   `akavish.gg` or `cms.akavish.gg` (the card images are on the CMS), and the
+   Akavish TikTok account in **Target users**.
+2. Railway (CMS): `TIKTOK_CLIENT_KEY` and `TIKTOK_CLIENT_SECRET` = the
+   Sandbox's keys (straight into Railway, never in a chat). Redeploy.
+3. Logged into `/admin`, open `/api/social/tiktok/connect`, log in as the
+   Akavish account, accept (scope `video.upload` now).
+4. *Social settings*: tick TikTok. Publish an article with *Send to my
+   TikTok drafts* picked on its card: a TikTok notification brings the draft,
+   choose the visibility and post it. If TikTok refuses the upload or only
+   lets the draft be private, the fallback is to post the card by hand from
+   Discord (not built yet).
+
+The two private test posts (GTA 6 radio song, Helldivers 2 from the demo) can
+be deleted from the TikTok account: the audit won't happen.
+
+**Where it stood (2026-12-08).** Sandbox tested (a private photo post of the
 GTA 6 article, 599), demo recorded (`Akavish-TikTok-demo.mp4` in Alex's
 `import-docs`), app submitted for review; the Sandbox was then deleted and
 Railway holds the **Production** keys, so TikTok is **unticked** in *Social
@@ -1792,7 +1818,8 @@ account (GTA 6 radio song, Helldivers 2 from the demo), kept until then.
 | `SOCIAL_DISCORD_WEBHOOK_URL` | `https://discord.com/api/webhooks/…` | **Secret**, new articles on the public Discord channel (§13) |
 | `META_SYSTEM_TOKEN`   | system user token (Meta business portfolio) | **Secret**, new articles on Facebook and Instagram (§13) |
 | `META_PAGE_ID` / `INSTAGRAM_ACCOUNT_ID` / `META_GRAPH_VERSION` | (optional) | Found from the token / from the Page / `v24.0` (§13) |
-| `TIKTOK_CLIENT_KEY` / `TIKTOK_CLIENT_SECRET` | TikTok developer portal (Production since 2026-12-08) | The secret is a **Secret**: TikTok, after *Connect TikTok* (§13) |
+| `TIKTOK_CLIENT_KEY` / `TIKTOK_CLIENT_SECRET` | TikTok developer portal: the **Sandbox** keys since 2026-12-18 (the app was refused for production) | The secret is a **Secret**: TikTok, after *Connect TikTok* (§13) |
+| `TIKTOK_MODE` | `draft` (default, unset) or `direct` | `draft`: the card goes to the TikTok inbox as a draft; `direct`: Direct Post, for an approved and audited app (§13) |
 | `X_API_KEY` / `X_API_SECRET` / `X_ACCESS_TOKEN` / `X_ACCESS_SECRET` | X developer portal (unset today) | **Secrets**, X when switched on in Social settings (§13) |
 
 ---

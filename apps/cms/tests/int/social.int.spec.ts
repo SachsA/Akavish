@@ -56,7 +56,7 @@ const cfg: SocialConfig = {
   ...socialConfig({}),
   discordWebhook: 'https://discord.test/api/webhooks/1/abc',
   meta: { token: 'SYS', version: 'v24.0' },
-  tiktok: { clientKey: 'ck', clientSecret: 'cs' },
+  tiktok: { clientKey: 'ck', clientSecret: 'cs', mode: 'direct' },
   serverUrl: 'https://cms.test',
   webUrl: 'https://site.test',
   secret: 'test-secret',
@@ -64,6 +64,7 @@ const cfg: SocialConfig = {
 
 const calls: Array<{ url: string; body: string }> = []
 const tiktokStatus = 'PUBLISH_COMPLETE'
+let lastTikTokMode = ''
 const fake: FetchLike = async (url, init) => {
   const body = String(init.body ?? '')
   calls.push({ url, body })
@@ -102,10 +103,15 @@ const fake: FetchLike = async (url, init) => {
         },
         error: { code: 'ok' },
       })
-    if (u.pathname === '/v2/post/publish/content/init/')
+    if (u.pathname === '/v2/post/publish/content/init/') {
+      lastTikTokMode = (JSON.parse(body) as { post_mode?: string }).post_mode ?? ''
       return Response.json({ data: { publish_id: 'p_1' }, error: { code: 'ok' } })
+    }
     if (u.pathname === '/v2/post/publish/status/fetch/')
-      return Response.json({ data: { status: tiktokStatus }, error: { code: 'ok' } })
+      return Response.json({
+        data: { status: lastTikTokMode === 'MEDIA_UPLOAD' ? 'SEND_TO_USER_INBOX' : tiktokStatus },
+        error: { code: 'ok' },
+      })
   }
   return new Response('unexpected', { status: 500 })
 }
@@ -510,6 +516,42 @@ describe('social networks', () => {
     const results = await runSocialPost(payload, { articleId: id, networks: ['tiktok'] }, deps)
     expect(results[0]).toMatchObject({ network: 'tiktok', status: 'skipped' })
     expect(calls.some((c) => c.url.includes('/content/init/'))).toBe(false)
+  })
+
+  it('TikTok draft mode: the card goes to the TikTok inbox', async () => {
+    const draftCfg: SocialConfig = { ...cfg, tiktok: { ...cfg.tiktok!, mode: 'draft' } }
+    const id = await newArticle('TikTok draft')
+    const offered = await prepareTikTok(
+      payload,
+      { id, title: 'T', excerpt: 'E.', category: 'news', game: null, url: '' },
+      draftCfg,
+      fake,
+    )
+    expect(offered?.creator?.privacyOptions).toEqual(['DRAFT'])
+    expect(offered?.privacy).toBeNull()
+    const res = await handleTikTokInteraction(payload, {
+      type: 3,
+      data: { custom_id: `tt:priv:${id}`, values: ['DRAFT'] },
+      message: { embeds: [{ title: 'Draft', fields: [] }], components: [] },
+    })
+    const picked = (await res.json()) as {
+      data: { embeds: Array<{ fields: Array<{ value: string }> }>; components: unknown[] }
+    }
+    expect(picked.data.embeds[0].fields[0].value).toContain('sent to your TikTok inbox')
+    expect(JSON.stringify(picked.data.components)).not.toContain('tt:opts:')
+    await publish(id)
+    calls.length = 0
+    const results = await runSocialPost(
+      payload,
+      { articleId: id, networks: ['tiktok'] },
+      { ...deps, cfg: draftCfg },
+    )
+    expect(results[0]).toMatchObject({ network: 'tiktok', status: 'posted' })
+    expect(calls.some((c) => c.url.includes('/creator_info/'))).toBe(false)
+    const init = JSON.parse(calls.find((c) => c.url.endsWith('/content/init/'))!.body)
+    expect(init).toMatchObject({ post_mode: 'MEDIA_UPLOAD', media_type: 'PHOTO' })
+    expect(init.post_info.privacy_level).toBeUndefined()
+    expect((await rows(id)).tiktok.status).toBe('posted')
   })
 
   it('esport results stay off', async () => {

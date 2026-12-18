@@ -341,10 +341,12 @@ updated **root** `pnpm-lock.yaml` (CI uses `--frozen-lockfile` and will fail oth
   Discord, Facebook, Instagram (and TikTok, X), 2 to 3 minutes after its
   first publication (CMS `src/social/`, job `socialPost`, `social-posts`,
   global `social-settings`). Never live updates, corrections or esport
-  results. TikTok only with a visibility picked in the TikTok block of the
-  Discord card, and that block must keep following TikTok's content sharing
-  guidelines (no default visibility, everything off by default, consent
-  sentence, no logo or link on the TikTok image). Secrets on Railway only.
+  results. TikTok only when picked in the TikTok block of the Discord card:
+  as a draft in the account's TikTok inbox since 2026-12-18 (`TIKTOK_MODE`,
+  TikTok refused Direct Post for an app posting to its own account); the
+  block must keep following TikTok's content sharing guidelines (no default
+  choice, everything off by default, no logo or link on the TikTok image).
+  Secrets on Railway only.
   An article's `og:image` is the CMS card (`/api/social/og/:id.jpg`), not a
   web `opengraph-image.tsx`. Instagram: 5 minutes at least between two posts
   (`INSTAGRAM_GAP_MS`), never a burst, manual reposts included.

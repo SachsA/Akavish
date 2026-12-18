@@ -7,6 +7,11 @@
 // the card image (card.tsx, served by /api/social/card/…, on akavish.gg's
 // verified domain), with the options the editor picked on the Discord card
 // (tiktok-block.ts). Until TikTok's audit passes, posts can only be private.
+// Since 2026-12-18 (TikTok refused the app for production: "internal use"),
+// `draft` mode by default (TIKTOK_MODE): the same card is uploaded to the
+// account's TikTok inbox (MEDIA_UPLOAD, scope video.upload, from the sandbox
+// app), the editor gets a TikTok notification and posts it from the app,
+// choosing visibility, music and comments there.
 
 import { createHmac, timingSafeEqual } from 'node:crypto'
 import type { Payload, PayloadHandler } from 'payload'
@@ -16,10 +21,12 @@ import { socialConfig, type SocialConfig } from './config'
 
 const API = 'https://open.tiktokapis.com'
 export const SCOPES = ['user.info.basic', 'video.publish']
+export const DRAFT_SCOPES = ['user.info.basic', 'video.upload']
 const TIMEOUT = 30_000
 
+/** `DRAFT`: draft mode's only "visibility": sent to the TikTok inbox, chosen in the app. */
 export type Privacy =
-  'PUBLIC_TO_EVERYONE' | 'MUTUAL_FOLLOW_FRIENDS' | 'FOLLOWER_OF_CREATOR' | 'SELF_ONLY'
+  'PUBLIC_TO_EVERYONE' | 'MUTUAL_FOLLOW_FRIENDS' | 'FOLLOWER_OF_CREATOR' | 'SELF_ONLY' | 'DRAFT'
 
 export interface CreatorInfo {
   nickname: string
@@ -50,7 +57,7 @@ export function checkState(secret: string, state: string | null, now = Date.now(
 export function authorizeUrl(cfg: SocialConfig, state: string): string {
   const u = new URL('https://www.tiktok.com/v2/auth/authorize/')
   u.searchParams.set('client_key', cfg.tiktok!.clientKey)
-  u.searchParams.set('scope', SCOPES.join(','))
+  u.searchParams.set('scope', (cfg.tiktok!.mode === 'direct' ? SCOPES : DRAFT_SCOPES).join(','))
   u.searchParams.set('response_type', 'code')
   u.searchParams.set('redirect_uri', redirectUri(cfg))
   u.searchParams.set('state', state)
@@ -221,8 +228,15 @@ export interface TikTokPost {
   imageUrl: string
 }
 
-/** The request body of a Direct Post photo (pure, tested). */
+/** The request body of a Direct Post photo, or of a draft (pure, tested). */
 export function photoBody(p: TikTokPost) {
+  if (p.privacy === 'DRAFT')
+    return {
+      media_type: 'PHOTO',
+      post_mode: 'MEDIA_UPLOAD',
+      post_info: { title: p.title, description: p.description },
+      source_info: { source: 'PULL_FROM_URL', photo_cover_index: 0, photo_images: [p.imageUrl] },
+    }
   return {
     media_type: 'PHOTO',
     post_mode: 'DIRECT_POST',

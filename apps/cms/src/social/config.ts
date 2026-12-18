@@ -17,7 +17,13 @@ export interface SocialConfig {
     instagramId?: string
     version: string
   }
-  tiktok?: { clientKey: string; clientSecret: string }
+  /**
+   * `draft` (default since 2026-12-18): the card goes to the account's TikTok
+   * inbox as a draft, the editor posts it from the TikTok app (TikTok refused
+   * our app for Direct Post: a single account's own app is "internal use").
+   * `direct`: Direct Post, needs an approved and audited app.
+   */
+  tiktok?: { clientKey: string; clientSecret: string; mode: 'draft' | 'direct' }
   /** Ready, off by default (Social settings → X). OAuth 1.0a user context. */
   x?: { apiKey: string; apiSecret: string; accessToken: string; accessSecret: string }
   /** Links: the site, and the CMS (card images, TikTok's redirect). */
@@ -47,7 +53,15 @@ export function socialConfig(env: Record<string, string | undefined> = process.e
           },
         }
       : {}),
-    ...(tkKey && tkSecret ? { tiktok: { clientKey: tkKey, clientSecret: tkSecret } } : {}),
+    ...(tkKey && tkSecret
+      ? {
+          tiktok: {
+            clientKey: tkKey,
+            clientSecret: tkSecret,
+            mode: trim(env.TIKTOK_MODE) === 'direct' ? ('direct' as const) : ('draft' as const),
+          },
+        }
+      : {}),
     ...(x.every(Boolean)
       ? { x: { apiKey: x[0]!, apiSecret: x[1]!, accessToken: x[2]!, accessSecret: x[3]! } }
       : {}),
