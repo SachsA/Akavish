@@ -1295,9 +1295,14 @@ error) is never touched, even one made before the boot: the runner takes it
 (on 12-09 the hourly competitions run, made before the redeploy, was dropped
 at its time, a false alarm); only a scheduled run still waiting 20 minutes
 (2 hours) after its time is dropped as left over. Each release is logged and said in the scout channel ("🔧
-Jobs"). **A new scheduled task must use `hooks: releaseFirst` and be added to
+Jobs") with why (`reasonOf`, 2026-12-18: every release used to say "coupés
+par un redéploiement", dozens a day without a redeploy): *coupé par un
+redéploiement* (the server restarted since: always said), *a échoué* with
+the job's error (`errorText`), *trop long (bloqué ?)* or *en retard*, these
+three at most once every 6 hours per task and reason. **A new scheduled task must use `hooks: releaseFirst` and be added to
 `SCHEDULED_TASKS`.** `GET /api/jobs/health` (editors): unfinished jobs by
-task, what is running, failed or would be released.
+task, what is running, failed or would be released, each task's last error,
+and the last day's failed runs with their error (`errors`).
 
 ## Site refresh (on-demand revalidation)
 

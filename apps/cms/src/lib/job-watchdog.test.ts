@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { verdict } from './job-watchdog'
+import { errorText, reasonOf, verdict } from './job-watchdog'
 
 const now = new Date('2026-12-09T10:00:00Z')
 const boot = new Date('2026-12-09T09:50:00Z') // up 10 minutes
@@ -92,5 +92,22 @@ describe('jobs cut by a redeploy', () => {
         boot,
       ),
     ).toBeNull()
+  })
+})
+
+describe('why a run was released', () => {
+  it('cut only when the server restarted since', () => {
+    expect(reasonOf({ id: 1, processing: true, updatedAt: ago(15) }, boot)).toBe('cut')
+    expect(reasonOf({ id: 1, processing: true, updatedAt: ago(5) }, boot)).toBe('hung')
+    expect(reasonOf({ id: 1, hasError: true, updatedAt: ago(30) }, boot)).toBe('failed')
+    expect(reasonOf({ id: 1, updatedAt: ago(30) }, boot)).toBe('late')
+  })
+  it('the error in a line, from the job or its log', () => {
+    expect(errorText({ error: { message: 'Connection\n terminated' } })).toBe(
+      'Connection terminated',
+    )
+    expect(errorText({ log: [{ state: 'failed', error: { message: 'timeout' } }] })).toBe('timeout')
+    expect(errorText({ error: { cancelled: true } })).toBe('cancelled')
+    expect(errorText({})).toBeNull()
   })
 })

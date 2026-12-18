@@ -16,8 +16,14 @@
 // scheduled task whose last run failed is dropped too (it blocks as much).
 // A run still waiting for its time is never touched (12-09 fix), unless it is
 // long past its time.
-// Each release is logged and said in the scout's Discord channel.
-// GET /api/jobs/health (editors): what's waiting, running or stuck.
+// Each release is logged and said in the scout's Discord channel, with why
+// (2026-12-18, Alex: dozens of "coupés par un redéploiement" in a day without
+// a redeploy, they were failed or slow runs): "coupé par un redéploiement"
+// only when the server restarted since; "a échoué" with its error, "trop
+// long" or "en retard" otherwise, at most once every 6 hours per task and
+// reason (the log keeps them all).
+// GET /api/jobs/health (editors): what's waiting, running or stuck, and the
+// last errors.
 
 import type { Payload, PayloadHandler } from 'payload'
 import { isEditorUser } from '../access/roles'
@@ -51,7 +57,46 @@ interface JobRow {
   waitUntil?: string | null
   updatedAt: string
   createdAt?: string
+  error?: unknown
+  log?: Array<{ state?: string; error?: unknown }> | null
 }
+
+export type ReleaseReason = 'cut' | 'hung' | 'failed' | 'late'
+
+/** Why a job `verdict` releases was left over. Pure, tested. */
+export function reasonOf(job: JobRow, bootAt: Date): ReleaseReason {
+  if (job.hasError && !job.processing) return 'failed'
+  if (!job.processing) return 'late'
+  return Date.parse(job.updatedAt) < bootAt.getTime() ? 'cut' : 'hung'
+}
+
+/** A job's error in a line (Payload keeps it in `error`, else in its log). Pure, tested. */
+export function errorText(job: Pick<JobRow, 'error' | 'log'>): string | null {
+  const pick = (e: unknown): string | null => {
+    if (!e) return null
+    if (typeof e === 'string') return e
+    if (typeof e === 'object') {
+      const o = e as { message?: unknown; name?: unknown; cancelled?: unknown }
+      if (typeof o.message === 'string') return o.message
+      if (o.cancelled) return 'cancelled'
+      return JSON.stringify(e)
+    }
+    return String(e)
+  }
+  const fromLog = [...(job.log ?? [])].reverse().find((l) => l.error)?.error
+  const text = pick(job.error) ?? pick(fromLog)
+  return text ? text.replace(/\s+/g, ' ').trim().slice(0, 180) : null
+}
+
+const SAID: Record<ReleaseReason, string> = {
+  cut: 'coupé par un redéploiement',
+  hung: 'trop long (bloqué ?)',
+  failed: 'a échoué',
+  late: 'en retard',
+}
+/** Discord hears of a failed, slow or late run once every 6 hours per task and reason. */
+const QUIET_MS = 6 * 3600_000
+const lastSaid = new Map<string, number>()
 
 /** What to do with an unfinished job, or null to leave it. Pure, tested. */
 export function verdict(job: JobRow, now: Date, bootAt: Date): 'delete' | 'requeue' | null {
@@ -102,11 +147,19 @@ export async function releaseCutJobs(
     pagination: false,
     overrideAccess: true,
   })
-  const done: Array<{ id: number | string; task: string; action: 'delete' | 'requeue' }> = []
+  const done: Array<{
+    id: number | string
+    task: string
+    action: 'delete' | 'requeue'
+    reason: ReleaseReason
+    error: string | null
+  }> = []
   for (const job of docs as unknown as JobRow[]) {
     const action = verdict(job, now, opts.bootAt ?? BOOT_AT)
     if (!action) continue
     const task = job.taskSlug ?? '?'
+    const reason = reasonOf(job, opts.bootAt ?? BOOT_AT)
+    const error = errorText(job)
     if (action === 'delete') {
       await payload.delete({ collection: 'payload-jobs', id: job.id, overrideAccess: true })
     } else {
@@ -122,19 +175,29 @@ export async function releaseCutJobs(
       task,
       job: job.id,
       action,
+      reason,
+      error,
       since: job.updatedAt,
     })
-    done.push({ id: job.id, task, action })
+    done.push({ id: job.id, task, action, reason, error })
   }
-  if (done.length && opts.notify) {
-    const list = done
-      .map((d) => `${d.task} (${d.action === 'delete' ? 'relancé' : 'remis en file'})`)
-      .join(', ')
-    await opts
-      .notify(`🔧 **Jobs** : coupés par un redéploiement, débloqués : ${list}`)
-      .catch(() => undefined)
+  const lines = done
+    .filter((d) => {
+      if (d.reason === 'cut') return true
+      const key = `${d.task}:${d.reason}`
+      if (now.getTime() - (lastSaid.get(key) ?? 0) < QUIET_MS) return false
+      lastSaid.set(key, now.getTime())
+      return true
+    })
+    .map(
+      (d) =>
+        `${d.task} ${SAID[d.reason]} (${d.action === 'delete' ? 'relancé' : 'remis en file'})` +
+        (d.error ? ` : ${d.error}` : ''),
+    )
+  if (lines.length && opts.notify) {
+    await opts.notify(`🔧 **Jobs** : ${lines.join(' · ')}`).catch(() => undefined)
   }
-  return done
+  return done.map(({ id, task, action }) => ({ id, task, action }))
 }
 
 /** GET /api/jobs/health (editors): unfinished jobs by task, with their age. */
@@ -157,6 +220,7 @@ export const jobsHealthHandler: PayloadHandler = async (req) => {
       failed: number
       oldestMinutes: number
       wouldRelease: number
+      lastError?: string | null
     }
   > = {}
   for (const j of docs as unknown as JobRow[]) {
@@ -175,6 +239,27 @@ export const jobsHealthHandler: PayloadHandler = async (req) => {
       Math.round((now.getTime() - Date.parse(j.updatedAt)) / 60_000),
     )
     if (verdict(j, now, BOOT_AT)) t.wouldRelease++
+    if (j.hasError) t.lastError ??= errorText(j)
   }
-  return Response.json({ bootAt: BOOT_AT.toISOString(), tasks: byTask })
+  // The last day's failed runs, still there (the watchdog drops a scheduled
+  // task's 20 minutes after; a queued job's stay).
+  const { docs: failed } = await req.payload.find({
+    collection: 'payload-jobs',
+    where: {
+      and: [
+        { hasError: { equals: true } },
+        { updatedAt: { greater_than: new Date(now.getTime() - 24 * 3600_000).toISOString() } },
+      ],
+    },
+    sort: '-updatedAt',
+    limit: 20,
+    depth: 0,
+    overrideAccess: true,
+  })
+  const errors = (failed as unknown as JobRow[]).map((j) => ({
+    task: j.taskSlug ?? '?',
+    at: j.updatedAt,
+    error: errorText(j),
+  }))
+  return Response.json({ bootAt: BOOT_AT.toISOString(), tasks: byTask, errors })
 }
