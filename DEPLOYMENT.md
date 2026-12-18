@@ -1735,6 +1735,13 @@ networks); the editor posts it from the TikTok app. To switch to it:
 The two private test posts (GTA 6 radio song, Helldivers 2 from the demo) can
 be deleted from the TikTok account: the audit won't happen.
 
+**Tried the same day: doesn't work, TikTok off.** With a new Sandbox, its
+keys on Railway, `cms.akavish.gg` verified and the account connected, the
+draft went through (`SEND_TO_USER_INBOX`, notification "Your content from
+Akavish is ready") but tapping it in the TikTok app only says "Something went
+wrong", account public or private. TikTok is **unticked in *Social
+settings*** since 2026-12-18; the keys and the connection can stay.
+
 **Where it stood (2026-12-08).** Sandbox tested (a private photo post of the
 GTA 6 article, 599), demo recorded (`Akavish-TikTok-demo.mp4` in Alex's
 `import-docs`), app submitted for review; the Sandbox was then deleted and
