@@ -13,9 +13,9 @@
     "seed": "pnpm --filter akavish-cms seed"
   },
   "devDependencies": {
-    "turbo": "^2.11.14",
+    "turbo": "^2.11.17",
     "typescript": "^5.9.3",
-    "prettier": "^3.10.2"
+    "prettier": "^3.10.3"
   },
   "engines": {
     "node": ">=20.0.0",
