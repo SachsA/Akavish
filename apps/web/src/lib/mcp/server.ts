@@ -1,7 +1,6 @@
 // Stateless MCP server factory for Akavish public content.
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { registerArticleTools } from './articles'
-import { registerEsportTools } from './esport'
 import { registerEventTools } from './events'
 import { registerGameTools } from './games'
 
@@ -15,6 +14,5 @@ export function createMcpServer(): McpServer {
   registerArticleTools(server)
   registerGameTools(server)
   registerEventTools(server)
-  registerEsportTools(server)
   return server
 }

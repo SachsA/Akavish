@@ -324,10 +324,11 @@ reads), never a secret.
 | `get_game` | A game's page: description, releases per console, time to beat (IGDB.com + Akavish players), latest articles |
 | `list_upcoming_releases` | Releases between two dates (max a year), by console, like `/games/releases` (source: Akavish + IGDB.com) |
 | `list_events` | The events calendar: upcoming, on now or past (with the recap) |
-| `list_esport_matches` | Live, upcoming or finished matches, linking to their page; no scores (PandaScore's terms) |
 
 Every tool takes `lang: "en" | "fr"` (French with English fallback) and gives
-the akavish.gg URL of what it returns. Code: `apps/web/src/lib/mcp/` (one file
+the akavish.gg URL of what it returns. No esport match tool: PandaScore's
+free plan forbids passing its data on (esport *articles* are in the article
+tools). Code: `apps/web/src/lib/mcp/` (one file
 per domain, `server.ts` registers them) and `apps/web/src/app/api/mcp/route.ts`.
 
 Try it locally with the MCP Inspector (`npx @modelcontextprotocol/inspector`,

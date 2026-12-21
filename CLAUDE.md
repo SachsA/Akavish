@@ -159,9 +159,9 @@ updated **root** `pnpm-lock.yaml` (CI uses `--frozen-lockfile` and will fail oth
   games, events, esport; `server.ts` registers them): they read the CMS
   through `lib/payload.ts` like the public pages, never with a secret.
   Article search shares `lib/article-search.ts` with `/api/search`.
-  `list_esport_matches` never returns scores, winners, rosters or logos,
-  only the match name as the page shows it (PandaScore's free plan forbids
-  passing its data to third parties): PROGRESS → Known notes. Release
+  No esport match tool, and never add one that returns PandaScore data
+  (its free plan forbids passing it to third parties): PROGRESS → Known
+  notes. Release
   dates are credited "Akavish (official announcements) + IGDB.com"
   (`RELEASE_SOURCE`), output text without em dashes. A new tool: its file, `server.ts`, the list in
   `route.test.ts` and the README's MCP section.

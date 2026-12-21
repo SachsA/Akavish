@@ -65,7 +65,6 @@ describe('/api/mcp route', () => {
     expect(listJson.result.tools.map((t) => t.name).sort()).toEqual([
       'get_article',
       'get_game',
-      'list_esport_matches',
       'list_events',
       'list_latest_articles',
       'list_upcoming_releases',
