@@ -815,8 +815,12 @@ export interface GameEntity {
   timeToBeat?: { main: number | null; extras: number | null; complete: number | null; count: number }
 }
 
-/** Fewer players than this behind a time to beat: not shown (CMS TTB_MIN_COUNT). */
-export const TTB_MIN_COUNT = 3
+/**
+ * Fewer players than this behind a time to beat: not shown (CMS TTB_MIN_COUNT).
+ * 1 since 2026-12-21 (Alex: a game with one Akavish playthrough and nothing on
+ * IGDB showed no time; "si jamais mon site commence a exploser on mettra a 3").
+ */
+export const TTB_MIN_COUNT = 1
 
 /**
  * The CMS's `plausibleTtb` (lib/game-details.ts), its numbers only: IGDB's

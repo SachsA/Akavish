@@ -803,8 +803,8 @@ proof", the times updated with time):
   *Description locked*. Cost `scout-usage` purpose `game-desc`, under the
   translations' monthly cap.
 - **Time to beat** (`timeToBeat`, hours): IGDB's players' times (main story,
-  main + extras, 100 %, `count` players), shown from 3 players
-  (`TTB_MIN_COUNT`) and only when it holds up (`plausibleTtb`, the site checks
+  main + extras, 100 %, `count` players), shown from 1 player since
+  2026-12-21, was 3 (`TTB_MIN_COUNT`, IGDB's and Akavish's runs together) and only when it holds up (`plausibleTtb`, the site checks
   the same): a single-player mode, a main story time, under 100 h / 200 h /
   400 h, in order and in proportion. Players' submissions wreck some averages
   (12-10: Meccha Chameleon "34004.5 h", Fortnite, LoL, Battlefield 6 "3 h /

@@ -36,8 +36,8 @@ import { spentOnTexts, textBudgetUsd } from './translate'
 const DAY = 86_400_000
 /** Games looked at per run (IGDB allows 4 requests a second; a game takes ~3 s): ~3 minutes. */
 export const DETAILS_PER_RUN = 60
-/** Fewer players than this behind a time to beat: not shown. */
-export const TTB_MIN_COUNT = 3
+/** Fewer players than this behind a time to beat: not shown (1 since 2026-12-21, was 3: the site's too). */
+export const TTB_MIN_COUNT = 1
 export const GAME_DESC_PURPOSE = 'game-desc'
 /**
  * Changing it writes every description again at the next run (v2, 12-10:
