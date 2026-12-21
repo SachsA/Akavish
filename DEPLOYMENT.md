@@ -15,7 +15,7 @@ Three long-lived pieces plus supporting services:
 | **Search**           | Meilisearch         | **Meilisearch Cloud** or self-hosted (Docker on the same VPS/Railway) | **Optional** — without it `/api/search` falls back to querying the CMS (Postgres `ILIKE`), so search works anyway. Meilisearch adds typo tolerance + ranking. See [§4](#4-search-in-production-optional). |
 | **Media**            | Cloudflare R2       | Cloudflare                                                            | Uploads go to R2 via its S3-compatible API (`@payloadcms/storage-s3`). Required in prod — the CMS host's disk is ephemeral. See [§4b](#4b-media-storage-cloudflare-r2). |
 | **Email (send)**     | Resend              | Resend                                                                | Transactional mail from the CMS (`@payloadcms/email-resend`). Required in prod — without it password resets silently go nowhere. See [§4c](#4c-transactional-email-resend). |
-| **Email (receive)**  | Cloudflare Email Routing | Cloudflare                                                       | Forwards `hello@`/`tips@`/`privacy@` to a personal inbox. Receive-only. See [§6.6](#66-email-on-the-domain-free-via-cloudflare). |
+| **Email (receive)**  | Cloudflare Email Routing | Cloudflare                                                       | Forwards `hello@`/`tips@`/`privacy@` to a personal inbox (Gmail). Receive-only; replies as hello@ go out through Resend's SMTP from Gmail. See [§6.6](#66-email-on-the-domain-free-via-cloudflare). |
 
 ```
  Reader ──▶ Vercel (web, akavish.gg) ──REST──▶ CMS host (cms.akavish.gg) ──▶ Postgres (Neon)
@@ -923,6 +923,27 @@ for `mailto:` under `apps/web/src/app` before adding or removing one.
 > ⚠️ Email Routing **receives only** — it cannot send. Transactional mail
 > (Payload password resets) needs a separate provider such as Resend; see the
 > email-adapter task in `PROGRESS.md`. The two are complementary, not redundant.
+
+**Replying as hello@ (2026-12-21).** Routing only receives, so the replies go
+out through Resend from a Gmail inbox (Outlook.com can't send as another
+domain's address):
+
+1. Email Routing: `hello@` (and `tips@`, `privacy@` if wanted) sends to the
+   Gmail address (`akavish33200@gmail.com`), verified as a destination.
+2. Resend → Domains: **`akavish.gg`** added next to `mail.akavish.gg`, its
+   records (MX and SPF TXT on `send`, DKIM TXT `resend._domainkey`) in
+   Cloudflare DNS; they don't touch the apex MX of Email Routing.
+3. Resend → API Keys: one key, *Sending access*, domain `akavish.gg`, used by
+   Gmail only (never in the repo nor a chat).
+4. Gmail → Settings → Accounts and Import → **Send mail as** → `Akavish
+   <hello@akavish.gg>`, SMTP `smtp.resend.com`, port 465, SSL, user `resend`,
+   password the key; confirmed with the code Gmail sent to hello@.
+5. **When replying to a message: Reply from the same address to which the
+   message was sent** (without it Gmail answered from the Gmail address).
+
+Tested by Alex on 2026-12-21: a mail to hello@ from Outlook arrives in Gmail,
+the reply comes back from "Akavish <hello@akavish.gg>". It counts in Resend's
+free tier (3,000 mails a month, shared with the CMS).
 
 ### 6.7 Post-cutover checks
 
