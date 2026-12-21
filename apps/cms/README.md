@@ -1242,8 +1242,8 @@ its own: `POST /api/social/post {"article": <id or slug>, "networks"?: [...]}`
 Discord channel ("📣 Réseaux · …").
 
 **Never twice** (2026-12-15, the Luminosity article went out twice on Discord,
-Facebook and Instagram: the same job ran twice in the same second and both
-runs read "not posted yet"). Before sending anything, a run takes the article
+Facebook and Instagram: two jobs for the same article ran in the same second
+and both read "not posted yet"; PROGRESS → "Jobs sometimes run twice"). Before sending anything, a run takes the article
 for that network in one statement (`claimRow`): it creates the row as
 "processing" (the unique index lets only one run do it) or switches an
 existing one to "processing" only if it still has a status it may post from.
