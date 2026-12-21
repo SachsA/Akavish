@@ -14,19 +14,20 @@ export function AccountMenu() {
   return (
     <UserButton afterSignOutUrl={href('/')}>
       <UserButton.MenuItems>
+        {/* You, your games, what you follow and wrote, other readers, settings (Alex, 12-21). */}
+        <UserButton.Link label={t.readers.menuProfile} labelIcon={<PersonIcon />} href={href('/account/profile')} />
+        <UserButton.Link label={t.gameList.menu} labelIcon={<ListIcon />} href={href('/account/game-list')} />
+        <UserButton.Link label={t.readers.menuYear} labelIcon={<ChartIcon />} href={href('/account/year')} />
+        <UserButton.Link label={t.account.gamesMenu} labelIcon={<StarIcon />} href={`${href('/account')}#games`} />
+        <UserButton.Link label={t.account.esportMenu} labelIcon={<BellIcon />} href={`${href('/account')}#esport`} />
+        <UserButton.Link label={t.account.savedMenu} labelIcon={<BookmarkIcon />} href={`${href('/account')}#saved`} />
+        <UserButton.Link label={t.account.commentsMenu} labelIcon={<CommentIcon />} href={href('/account/comments')} />
+        <UserButton.Link label={t.readers.findReaders} labelIcon={<SearchIcon />} href={href('/u')} />
         <UserButton.Link
           label={t.account.preferencesMenu}
           labelIcon={<SlidersIcon />}
           href={`${href('/account')}#preferences`}
         />
-        <UserButton.Link label={t.account.esportMenu} labelIcon={<BellIcon />} href={`${href('/account')}#esport`} />
-        <UserButton.Link label={t.gameList.menu} labelIcon={<ListIcon />} href={href('/account/game-list')} />
-        <UserButton.Link label={t.readers.menuProfile} labelIcon={<PersonIcon />} href={href('/account/profile')} />
-        <UserButton.Link label={t.readers.menuYear} labelIcon={<ChartIcon />} href={href('/account/year')} />
-        <UserButton.Link label={t.readers.findReaders} labelIcon={<SearchIcon />} href={href('/u')} />
-        <UserButton.Link label={t.account.gamesMenu} labelIcon={<StarIcon />} href={`${href('/account')}#games`} />
-        <UserButton.Link label={t.account.savedMenu} labelIcon={<BookmarkIcon />} href={`${href('/account')}#saved`} />
-        <UserButton.Link label={t.account.commentsMenu} labelIcon={<CommentIcon />} href={href('/account/comments')} />
       </UserButton.MenuItems>
     </UserButton>
   )
