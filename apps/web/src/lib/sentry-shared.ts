@@ -82,4 +82,9 @@ export const IGNORED_ERRORS = [
   // only signing in is unavailable there.
   /Failed to load Clerk/,
   /isSecureContext is not defined/,
+  // A tab left open across a deploy calls a Server Action of the old build
+  // (Clerk's sign-out, AKAVISH-WEB-8, 2026-12-21): the new server doesn't know
+  // it (409). Only a stale tab, a reload fixes it; nothing of ours to fix.
+  /UnrecognizedActionError/,
+  /Server Action "[0-9a-f]+" was not found on the server/,
 ]
