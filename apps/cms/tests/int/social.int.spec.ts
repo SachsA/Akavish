@@ -518,27 +518,18 @@ describe('social networks', () => {
     expect(calls.some((c) => c.url.includes('/content/init/'))).toBe(false)
   })
 
-  it('TikTok draft mode: the card goes to the TikTok inbox', async () => {
+  it('TikTok draft mode: no block, the draft goes with the other networks', async () => {
     const draftCfg: SocialConfig = { ...cfg, tiktok: { ...cfg.tiktok!, mode: 'draft' } }
     const id = await newArticle('TikTok draft')
-    const offered = await prepareTikTok(
-      payload,
-      { id, title: 'T', excerpt: 'E.', category: 'news', game: null, url: '' },
-      draftCfg,
-      fake,
-    )
-    expect(offered?.creator?.privacyOptions).toEqual(['DRAFT'])
-    expect(offered?.privacy).toBeNull()
-    const res = await handleTikTokInteraction(payload, {
-      type: 3,
-      data: { custom_id: `tt:priv:${id}`, values: ['DRAFT'] },
-      message: { embeds: [{ title: 'Draft', fields: [] }], components: [] },
-    })
-    const picked = (await res.json()) as {
-      data: { embeds: Array<{ fields: Array<{ value: string }> }>; components: unknown[] }
-    }
-    expect(picked.data.embeds[0].fields[0].value).toContain('sent to your TikTok inbox')
-    expect(JSON.stringify(picked.data.components)).not.toContain('tt:opts:')
+    // No block nor preview on the Discord card (Alex, 12-21).
+    expect(
+      await prepareTikTok(
+        payload,
+        { id, title: 'T', excerpt: 'E.', category: 'news', game: null, url: '' },
+        draftCfg,
+        fake,
+      ),
+    ).toBeNull()
     await publish(id)
     calls.length = 0
     const results = await runSocialPost(
@@ -550,8 +541,17 @@ describe('social networks', () => {
     expect(calls.some((c) => c.url.includes('/creator_info/'))).toBe(false)
     const init = JSON.parse(calls.find((c) => c.url.endsWith('/content/init/'))!.body)
     expect(init).toMatchObject({ post_mode: 'MEDIA_UPLOAD', media_type: 'PHOTO' })
+    expect(init.post_info.title).toContain('TikTok draft')
     expect(init.post_info.privacy_level).toBeUndefined()
     expect((await rows(id)).tiktok.status).toBe('posted')
+    // Once only.
+    calls.length = 0
+    await runSocialPost(
+      payload,
+      { articleId: id, networks: ['tiktok'] },
+      { ...deps, cfg: draftCfg },
+    )
+    expect(calls.some((c) => c.url.includes('/content/init/'))).toBe(false)
   })
 
   it('esport results stay off', async () => {

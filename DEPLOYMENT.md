@@ -1655,7 +1655,7 @@ corrections, and the morning esport results. In English.
 | Discord (public channel) | an embed: headline, excerpt, cover, link | `SOCIAL_DISCORD_WEBHOOK_URL` |
 | Facebook Page "Akavish" | a link post (the excerpt, then the link: Facebook draws the card from the page's share image, the cover with the headline, `/api/social/og/:id.jpg`) | `META_SYSTEM_TOKEN` |
 | Instagram (professional, linked to the Page) | the card image (cover + headline, 1080×1350 JPEG) and a caption ending in "link in bio"; 5 minutes at least between two posts (the account was blocked for a check on 2026-12-09 after a burst) | same as Facebook |
-| TikTok | the card image (1080×1920, no logo nor link: TikTok forbids them) as a draft in the TikTok app (since 2026-12-18), only when picked on the Discord card | `TIKTOK_CLIENT_KEY`, `TIKTOK_CLIENT_SECRET` (Sandbox keys), `TIKTOK_MODE` (`draft` by default), then *Connect TikTok* |
+| TikTok | the card image (1080×1920, no logo nor link: TikTok forbids them) as a draft in the TikTok app, with the other networks (since 2026-12-21) | `TIKTOK_CLIENT_KEY`, `TIKTOK_CLIENT_SECRET` (Sandbox keys), `TIKTOK_MODE` (`draft` by default), then *Connect TikTok* |
 | X | the headline and the link. **Off** (Social settings), ready: scout stories above a score, 20 $ a month at most (about 0.20 $ a post with a link) | `X_API_KEY`, `X_API_SECRET`, `X_ACCESS_TOKEN`, `X_ACCESS_SECRET` |
 
 A network without its variables is skipped. The switches are in `/admin` →
@@ -1735,12 +1735,13 @@ networks); the editor posts it from the TikTok app. To switch to it:
 The two private test posts (GTA 6 radio song, Helldivers 2 from the demo) can
 be deleted from the TikTok account: the audit won't happen.
 
-**Tried the same day: doesn't work, TikTok off.** With a new Sandbox, its
-keys on Railway, `cms.akavish.gg` verified and the account connected, the
-draft went through (`SEND_TO_USER_INBOX`, notification "Your content from
-Akavish is ready") but tapping it in the TikTok app only says "Something went
-wrong", account public or private. TikTok is **unticked in *Social
-settings*** since 2026-12-18; the keys and the connection can stay.
+**It works (2026-12-21): TikTok on again.** With a new Sandbox, its keys on
+Railway, `cms.akavish.gg` verified and the account connected, the draft goes
+through (`SEND_TO_USER_INBOX`, notification "Your content from Akavish is
+ready"). Tapped right away it said "Something went wrong": the draft takes a
+long while to be ready in the app, it opens later. TikTok is **ticked in
+*Social settings*** again and goes with the other networks, no choice on the
+Discord card; Alex posts the drafts from the app later.
 
 **Where it stood (2026-12-08).** Sandbox tested (a private photo post of the
 GTA 6 article, 599), demo recorded (`Akavish-TikTok-demo.mp4` in Alex's

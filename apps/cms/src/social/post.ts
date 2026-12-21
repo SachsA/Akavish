@@ -6,10 +6,12 @@
 // channel. Not posted: the morning esport results (and any esport results
 // story), live page updates (they aren't publications) and corrections.
 //   Discord, Facebook, Instagram: automatic.
-//   TikTok: only with a visibility picked on the Discord card (tiktok-block.ts).
-//     A draft card carries the block, "Publier" posts both; an article
-//     published another way (/admin, a live page, a recap) gets a TikTok card
-//     of its own after the others are posted.
+//   TikTok, draft mode (default, 2026-12-21): automatic too, as a draft in
+//     the account's TikTok inbox, posted later by the editor from the app.
+//   TikTok, direct mode (TIKTOK_MODE=direct): only with a visibility picked
+//     on the Discord card (tiktok-block.ts). A draft card carries the block,
+//     "Publier" posts both; an article published another way (/admin, a live
+//     page, a recap) gets a TikTok card of its own after the others.
 //   X: off by default; scout stories at or above a score, under a monthly cap.
 
 import { sql } from '@payloadcms/db-postgres'
@@ -360,15 +362,13 @@ export async function prepareTikTok(
   standalone = false,
 ): Promise<TikTokChoice | null> {
   if (!cfg.tiktok || !networkOn(await settingsOf(payload), 'tiktok')) return null
+  // Draft mode: no block, no preview; TikTok goes with the others (Alex, 12-21).
+  if (cfg.tiktok.mode === 'draft') return null
   if (!(await tiktokConnected(payload))) return null
   const articleId = Number(article.id)
   const row = await getRow(payload, articleId, 'tiktok')
   if (row && row.status !== 'offered') return null
-  // Draft mode: no creator info (Direct Post's); the account named at connection.
-  const info =
-    cfg.tiktok.mode === 'draft'
-      ? await draftCreator(payload)
-      : await creatorInfo(await accessToken(payload, cfg, fetchImpl), fetchImpl)
+  const info = await creatorInfo(await accessToken(payload, cfg, fetchImpl), fetchImpl)
   if (!info.privacyOptions.length) return null
   const before = row?.options ?? null
   const text = before?.textEdited
@@ -575,8 +575,10 @@ export async function runSocialPost(
     if (row && row.status !== 'offered' && row.status !== 'queued' && !redo) continue
     // TikTok has its own steps (its card, its button); every other network is
     // taken by this run before anything is sent, or left to the run that has it.
+    // In draft mode TikTok is one of them (12-21).
+    const ownSteps = network === 'tiktok' && cfg.tiktok?.mode !== 'draft'
     if (
-      network !== 'tiktok' &&
+      !ownSteps &&
       configured(cfg, network) &&
       !(await claimRow(
         payload,
@@ -664,6 +666,22 @@ export async function runSocialPost(
         })
       } else if (network === 'tiktok') {
         if (!cfg.tiktok) continue
+        // Draft mode: sent with the other networks, the article's own text;
+        // the editor posts it from the TikTok app (it can take a while to open).
+        if (cfg.tiktok.mode === 'draft') {
+          results.push(
+            await postTikTok(
+              payload,
+              cfg,
+              a,
+              { ...tiktokText(a), privacy: 'DRAFT' },
+              v,
+              fetchImpl,
+              wait,
+            ),
+          )
+          continue
+        }
         const choice = row?.options ?? null
         if (row && choice?.privacy) {
           results.push(await postTikTok(payload, cfg, a, choice, v, fetchImpl, wait))
