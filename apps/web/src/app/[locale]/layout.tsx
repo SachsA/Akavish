@@ -258,9 +258,13 @@ function Footer() {
 
       <div className="border-t border-zinc-900">
         <div className="max-w-7xl mx-auto px-4 py-6 flex flex-col sm:flex-row items-center justify-between gap-3">
-          <p className="text-xs text-zinc-400">
-            {t.footer.rights(new Date().getFullYear())}
-          </p>
+          <div className="text-xs text-zinc-400 text-center sm:text-left">
+            <p>{t.footer.rights(new Date().getFullYear())}</p>
+            {/* Every page: the esport data (results, brackets, teams, players,
+                the bell, article chips) comes from PandaScore, whose terms
+                ask for this credit (PROGRESS → Known notes). */}
+            <p className="mt-1">{t.footer.esportSource}</p>
+          </div>
           <div className="flex flex-wrap items-center justify-center gap-x-1 gap-y-1">
             {socials.map((s) => (
               <a

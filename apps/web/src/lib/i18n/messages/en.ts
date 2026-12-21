@@ -42,6 +42,8 @@ export const en = {
     terms: 'Terms',
     legalNotice: 'Legal notice',
     rights: (year: number) => `© ${year} Akavish. All rights reserved.`,
+    // PandaScore's terms (art. 6.4): "Source: PandaScore" wherever its data shows.
+    esportSource: 'Esport data source: PandaScore',
   },
   language: {
     menu: 'Language',

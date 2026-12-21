@@ -41,6 +41,7 @@ export const fr: Messages = {
     terms: 'Conditions',
     legalNotice: 'Mentions légales',
     rights: (year: number) => `© ${year} Akavish. Tous droits réservés.`,
+    esportSource: 'Source des données esport : PandaScore',
   },
   language: {
     menu: 'Langue',
