@@ -73,7 +73,7 @@ export function PrivacyPage() {
         search engines not to index it. Anyone signed in can follow you; we tell
         you in the bell (and by push if you turned it on) unless you turn it off,
         and only you see the list of your followers and of whom you follow. Your
-        public name can be found in the reader search, and readers with games in
+        public name can be found in the site search, and readers with games in
         common may be suggested to each other, through what each shows to
         everyone only. On a game&rsquo;s page, your latest
         rating counts, without your name, in the players&rsquo; average, and your

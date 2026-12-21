@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation'
 import { auth } from '@clerk/nextjs/server'
 import Link from '@/components/LocaleLink'
 import { RoleBadge } from '@/components/RoleBadge'
-import { Initial } from '@/components/readers/ReaderSearch'
+import { Initial } from '@/components/readers/Initial'
 import { FollowReaderButton } from '@/components/readers/FollowReaderButton'
 import { ProfileEntries, ProfileHistory } from '@/components/readers/ProfileGames'
 import { getMessages, setRequestLocale } from '@/lib/i18n/server'
@@ -102,12 +102,7 @@ export default async function ReaderProfile({ params }: Params) {
         )}
       </header>
 
-      <p className="mb-8 -mt-4 flex flex-wrap justify-between gap-3 text-sm text-zinc-400">
-        <span>{p.me ? t.readers.yourProfile : ''}</span>
-        <Link href="/u" className="text-zinc-400 hover:text-white">
-          {t.readers.findReaders} →
-        </Link>
-      </p>
+      {p.me && <p className="mb-8 -mt-4 text-sm text-zinc-400">{t.readers.yourProfile}</p>}
 
       {p.years.length > 0 && (
         <nav aria-label={t.readers.yearLinks} className="mb-10">

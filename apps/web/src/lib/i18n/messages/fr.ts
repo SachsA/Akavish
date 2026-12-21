@@ -312,12 +312,6 @@ export const fr: Messages = {
     download: 'Télécharger l’image',
     otherYears: 'Autres années',
     backToProfile: (name: string) => `← Le backlog de ${name}`,
-    // Search
-    searchTitle: 'Trouver des lecteurs',
-    searchIntro: 'Cherchez un lecteur par son pseudo et suivez-le : si vous vous suivez tous les deux, vous êtes amis.',
-    searchLabel: 'Pseudo',
-    searchPlaceholder: 'Au moins 2 lettres',
-    noResults: 'Aucun lecteur à ce nom.',
     // On My backlog
     social: 'Amis et abonnés',
     seeProfile: 'Voir mon profil',
@@ -330,7 +324,6 @@ export const fr: Messages = {
     similarTitle: 'Lecteurs avec les mêmes jeux',
     similarNone: 'Personne pour l’instant : plus votre backlog a de jeux, plus il y a de correspondances.',
     shared: (n: number) => (n <= 1 ? `${n} jeu en commun` : `${n} jeux en commun`),
-    findReaders: 'Trouver des lecteurs',
     menuProfile: 'Mon profil',
     menuYear: 'Mon année en jeux',
     yearCtaSub: 'Les chiffres, le top 3, tous les jeux terminés et une image à partager',
@@ -650,6 +643,7 @@ export const fr: Messages = {
     team: 'Équipe',
     player: 'Joueur',
     competition: 'Compétition',
+    reader: 'Lecteur',
     pages: 'Pages',
     resultsFor: (total: number | null) =>
       total === null ? 'Résultats pour ' : `${total} ${plural(total, 'résultat', 'résultats')} pour `,

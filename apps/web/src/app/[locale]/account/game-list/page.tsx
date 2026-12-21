@@ -58,9 +58,6 @@ export default async function GameListPage({ params }: Params) {
               </Link>
             </>
           )}
-          <Link href="/u" className="text-zinc-400 hover:text-white">
-            {t.readers.findReaders}
-          </Link>
         </span>
       </div>
       <p className="mt-2 mb-8 text-zinc-400">{t.gameList.intro}</p>

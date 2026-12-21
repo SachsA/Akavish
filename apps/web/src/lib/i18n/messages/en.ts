@@ -313,12 +313,6 @@ export const en = {
     download: 'Download the picture',
     otherYears: 'Other years',
     backToProfile: (name: string) => `← ${name}’s backlog`,
-    // Search
-    searchTitle: 'Find readers',
-    searchIntro: 'Look up a reader by their public name and follow them: when you follow each other, you’re friends.',
-    searchLabel: 'Public name',
-    searchPlaceholder: 'At least 2 letters',
-    noResults: 'No reader by that name.',
     // On My backlog
     social: 'Friends and followers',
     seeProfile: 'See my profile',
@@ -331,7 +325,6 @@ export const en = {
     similarTitle: 'Readers with the same games',
     similarNone: 'No one yet: the more games in your backlog, the more matches.',
     shared: (n: number) => (n === 1 ? '1 game in common' : `${n} games in common`),
-    findReaders: 'Find readers',
     menuProfile: 'My profile',
     menuYear: 'My year in games',
     yearCtaSub: 'The numbers, the top 3, every game finished, and a picture to share',
@@ -651,6 +644,7 @@ export const en = {
     team: 'Team',
     player: 'Player',
     competition: 'Competition',
+    reader: 'Reader',
     pages: 'Pages',
     resultsFor: (total: number | null) =>
       total === null ? 'Results for ' : `${total} ${plural(total, 'result', 'results')} for `,

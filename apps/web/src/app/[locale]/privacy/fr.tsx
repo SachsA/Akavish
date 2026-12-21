@@ -84,8 +84,8 @@ export function ConfidentialitePage() {
         ne pas l’indexer. Tout lecteur connecté peut vous suivre ; nous vous
         prévenons dans la cloche (et par push si vous l’avez activé) sauf si
         vous le désactivez, et vous seul voyez la liste de vos abonnés et de vos
-        abonnements. Votre nom public peut être trouvé dans la recherche de
-        lecteurs, et des lecteurs avec des jeux en commun peuvent vous être
+        abonnements. Votre nom public peut être trouvé dans la recherche du
+        site, et des lecteurs avec des jeux en commun peuvent vous être
         suggérés les uns aux autres, uniquement à partir de ce que chacun montre
         à tout le monde. Sur la fiche d’un
         jeu, votre dernière note compte, sans votre nom, dans la moyenne des

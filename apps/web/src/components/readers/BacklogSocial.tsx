@@ -50,9 +50,6 @@ export function BacklogSocial({ handle }: { handle: string | null }) {
           <Link href={`/u/${handle}`} className="text-emerald-400 hover:text-emerald-300 font-semibold">
             {t.readers.seeProfile}
           </Link>
-          <Link href="/u" className="text-zinc-400 hover:text-white">
-            {t.readers.findReaders}
-          </Link>
         </div>
       </div>
 

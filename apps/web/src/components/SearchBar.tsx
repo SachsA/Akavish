@@ -227,6 +227,7 @@ const ENTITY_ICON: Record<EntityHit['kind'], string> = {
   team: '🛡️',
   player: '👤',
   competition: '🏆',
+  reader: '🙂',
 }
 
 /** "Console", "Studio", "Team", "Player", "Competition". */
@@ -237,6 +238,7 @@ export function entityLabel(t: ReturnType<typeof useI18n>['t'], kind: EntityHit[
     team: t.search.team,
     player: t.search.player,
     competition: t.search.competition,
+    reader: t.search.reader,
   }[kind]
 }
 

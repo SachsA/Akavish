@@ -365,7 +365,7 @@ deleting a game takes them too.
   it as a JPEG from what anyone sees (404 when the history isn't public), up
   to 10 or 9 covers then "+N", cached in memory by its numbers, an hour in
   browsers.
-- **Finding readers**: by public name (`searchReaders`, 2 letters at least,
+- **Finding readers** (the site's search box, `/api/search`): by public name (`searchReaders`, 2 letters at least,
   20, never the email nor the real name), and readers with the most games in
   common (`sharedGames`, pure: only through blocks they show to everyone, 6).
 

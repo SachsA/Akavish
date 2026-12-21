@@ -9,6 +9,7 @@ import {
   type SearchResponse,
 } from '@/lib/search'
 import { fetchAllGames, fetchGameName, searchArticles, searchCategoryCounts, searchEntities } from '@/lib/payload'
+import { readersConfigured, searchReaders } from '@/lib/readers'
 import { matchGames } from '@/lib/game-match'
 import { CATEGORIES } from '@/lib/categories'
 import { parseSearchQuery, SEARCH_PAGE_SIZE, type SearchQuery } from '@/lib/search-query'
@@ -123,6 +124,16 @@ export async function GET(req: NextRequest) {
     : undefined
   // Consoles and studios the query names: their pages come first.
   const entitiesPromise = withGames ? searchEntities(query.q, 3).catch(() => []) : Promise.resolve(undefined)
+  // Readers by their public name (2026-12-21, Alex: "chercher un utilisateur dans la
+  // barre de recherche, comme tout le reste"): their profiles, after the pages above.
+  const readersPromise =
+    withGames && query.q.length >= 2 && readersConfigured()
+      ? searchReaders(query.q)
+          .then((list) =>
+            list.slice(0, 3).map((r) => ({ kind: 'reader' as const, path: `/u/${r.handle}`, name: r.name }))
+          )
+          .catch(() => [])
+      : Promise.resolve([])
   // The articles about the 5 best-matching games count as results (not when
   // the search is already narrowed to one game).
   const gameIds = query.game ? [] : matched.slice(0, 5).map((g) => g.id)
@@ -164,7 +175,7 @@ export async function GET(req: NextRequest) {
   }
 
   const gameName = await gameNamePromise
-  const entities = await entitiesPromise
+  const entities = [...((await entitiesPromise) ?? []), ...(await readersPromise)]
   const body: SearchResponse = {
     query: query.q,
     ...page,

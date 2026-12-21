@@ -26,7 +26,7 @@ export interface GameHit {
 
 /** A console's or a studio's page the query names ("ps5", "rockstar"). */
 export interface EntityHit {
-  kind: 'platform' | 'company' | 'team' | 'player' | 'competition'
+  kind: 'platform' | 'company' | 'team' | 'player' | 'competition' | 'reader'
   path: string
   name: string
   /** Esport: a logo, and what tells two apart ("CS2", "Vitality · CS2"). */
