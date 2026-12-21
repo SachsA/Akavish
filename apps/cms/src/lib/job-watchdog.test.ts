@@ -79,6 +79,15 @@ describe('jobs cut by a redeploy', () => {
     }
     expect(verdict(run, now, boot)).toBeNull()
     expect(verdict({ ...run, taskSlug: 'esportSync', waitUntil: ago(1) }, now, boot)).toBeNull()
+    // Just made for a slot already past (the last run lasted longer than the
+    // period): it runs at the next minute, left alone (12-21).
+    expect(
+      verdict(
+        { ...run, taskSlug: 'scoutTick', waitUntil: ago(35), createdAt: ago(0), updatedAt: ago(0) },
+        now,
+        boot,
+      ),
+    ).toBeNull()
     // Still waiting long after its time: left over, it goes.
     expect(verdict({ ...run, taskSlug: 'esportSync', waitUntil: ago(30) }, now, boot)).toBe(
       'delete',

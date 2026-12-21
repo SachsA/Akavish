@@ -1309,7 +1309,11 @@ competitions). A run still **waiting** for its time (never started, no
 error) is never touched, even one made before the boot: the runner takes it
 (on 12-09 the hourly competitions run, made before the redeploy, was dropped
 at its time, a false alarm); only a scheduled run still waiting 20 minutes
-(2 hours) after its time is dropped as left over. Each release is logged and said in the scout channel ("🔧
+(2 hours) after its time, or after it was made if later, is dropped as left
+over (2026-12-21: after a run longer than its period, Payload makes the next
+one for the slot after the last, already past, and it runs at the next
+minute; counted from its time only, it was dropped as "en retard" several
+times a day). Each release is logged and said in the scout channel ("🔧
 Jobs") with why (`reasonOf`, 2026-12-18: every release used to say "coupés
 par un redéploiement", dozens a day without a redeploy): *coupé par un
 redéploiement* (the server restarted since: always said), *a échoué* with

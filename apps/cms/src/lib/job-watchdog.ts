@@ -109,9 +109,17 @@ export function verdict(job: JobRow, now: Date, bootAt: Date): 'delete' | 'reque
   // started (on 12-09 the hourly competitions run, made at 10:23 for 11:23,
   // was dropped at 11:23 because it was older than the boot). Only a scheduled
   // run still waiting long after its time is left over.
+  // "Due" is its time, or when it was made if later: after a run longer than
+  // its period (the descriptions, a scout tick that drafts), Payload makes
+  // the next run for the slot after the last one, already past; it runs at
+  // the next minute. It used to be dropped as "en retard" (12-18 to 12-21,
+  // several a day), the scheduler then making the next past slot.
   if (!job.processing && !job.hasError) {
     if (!scheduled) return null
-    const due = Date.parse(job.waitUntil ?? job.updatedAt)
+    const due = Math.max(
+      Date.parse(job.waitUntil ?? job.updatedAt),
+      Date.parse(job.createdAt ?? job.updatedAt),
+    )
     return due < now.getTime() - maxAge ? 'delete' : null
   }
   const dead = Date.parse(job.updatedAt) < staleBefore(now, bootAt, maxAge).getTime()
