@@ -169,7 +169,7 @@ export async function fetchArticles(
 }
 
 // Fetch a single published article by slug, or null if not found.
-export async function fetchArticleBySlug(slug: string): Promise<Article | null> {
+export async function fetchArticleBySlug(slug: string, locale?: Locale): Promise<Article | null> {
   const qs = new URLSearchParams({
     'where[slug][equals]': slug,
     'where[status][equals]': 'published',
@@ -187,7 +187,7 @@ export async function fetchArticleBySlug(slug: string): Promise<Article | null> 
 
   const json = (await res.json()) as PayloadListResponse<PayloadArticle>
   const doc = json.docs[0]
-  return doc ? mapArticle(doc) : null
+  return doc ? (locale ? mapFor(locale)(doc) : mapArticle(doc)) : null
 }
 
 /**
@@ -918,7 +918,7 @@ export async function fetchHighlightImages(ids: number[]): Promise<Record<number
   }
 }
 
-export async function fetchGameBySlug(slug: string): Promise<GameEntity | null> {
+export async function fetchGameBySlug(slug: string, locale?: Locale): Promise<GameEntity | null> {
   const doc = await fetchOneBySlug<{
     id: string | number
     slug: string
@@ -936,7 +936,7 @@ export async function fetchGameBySlug(slug: string): Promise<GameEntity | null> 
   }>('games', slug)
   if (!doc) return null
   const ttb = doc.timeToBeat
-  const description = doc.description?.trim() ? pick(getLocale(), doc.description.trim(), doc.descriptionFr) : undefined
+  const description = doc.description?.trim() ? pick(locale ?? getLocale(), doc.description.trim(), doc.descriptionFr) : undefined
   const companies = (v: typeof doc.developers) =>
     (v ?? []).flatMap((c) => (typeof c === 'object' && c ? [{ slug: c.slug, name: c.name }] : []))
   return {

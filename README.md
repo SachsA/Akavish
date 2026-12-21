@@ -81,12 +81,15 @@ and follows games (listed on `/account`, with the news of those games), keeps a 
 carries a role badge (Owner, Admin, Mod, Author); the CMS keeps those in
 `readers`, `bookmarks`, `game-follows`, `game-entries`, `game-runs`, `reader-follows` and `comments` (`apps/cms/README.md` → Reader accounts,
 Game lists, Comments; `DEPLOYMENT.md` §6.5b, §6.5c).
+AI assistants read the public content through the web's **MCP server**
+(`/api/mcp`, read-only, see [MCP server](#mcp-server) below).
 
 In production, with the services around them:
 
 ```mermaid
 flowchart LR
   reader([Reader]) --> web
+  agent([AI assistant · MCP]) -->|/api/mcp, read-only| web
   editor([Editor]) --> cms
   phone([Mobile app · Expo]) -->|REST| cms
 
@@ -302,6 +305,35 @@ Then open `/admin` to create a fresh first admin user — or, locally, run
 
 > `reset:db` only touches the database. Run `pnpm clean` separately if you also
 > want to wipe build artifacts.
+
+## MCP server
+
+AI assistants (Claude, ChatGPT, Cursor, any MCP client) can read Akavish
+directly through a public, read-only [MCP](https://modelcontextprotocol.io)
+server: `https://akavish.gg/api/mcp` (locally `http://localhost:3000/api/mcp`).
+Streamable HTTP, stateless, JSON answers; 60 requests a minute per IP. It
+only sees what the public pages see (published content, anonymous CMS
+reads), never a secret.
+
+| Tool | What it returns |
+| ---- | --------------- |
+| `search_articles` | Published articles matching a query (same search as `/api/search`), filter by section |
+| `get_article` | One article: text (Markdown, cut at ~8,000 characters), score, game, tags, spoiler warning |
+| `list_latest_articles` | The newest articles, by section |
+| `search_games` | Games by name or acronym ("GTA", "CS2"), DLC excluded |
+| `get_game` | A game's page: description, releases per console, time to beat (IGDB.com + Akavish players), latest articles |
+| `list_upcoming_releases` | Releases between two dates (max a year), by console, like `/games/releases` (source: Akavish + IGDB.com) |
+| `list_events` | The events calendar: upcoming, on now or past (with the recap) |
+| `list_esport_matches` | Live, upcoming or finished matches, linking to their page; no scores (PandaScore's terms) |
+
+Every tool takes `lang: "en" | "fr"` (French with English fallback) and gives
+the akavish.gg URL of what it returns. Code: `apps/web/src/lib/mcp/` (one file
+per domain, `server.ts` registers them) and `apps/web/src/app/api/mcp/route.ts`.
+
+Try it locally with the MCP Inspector (`npx @modelcontextprotocol/inspector`,
+transport *Streamable HTTP*, URL above). In Claude: Settings → Connectors →
+add a custom connector with the URL. In Cursor: `.cursor/mcp.json` →
+`{ "mcpServers": { "akavish": { "url": "https://akavish.gg/api/mcp" } } }`.
 
 ## CI
 

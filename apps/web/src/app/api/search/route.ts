@@ -1,18 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
-import {
-  getSearchClient,
-  articleToSearchHit,
-  ARTICLES_INDEX,
-  type GameHit,
-  type SearchEngine,
-  type SearchHit,
-  type SearchResponse,
-} from '@/lib/search'
-import { fetchAllGames, fetchGameName, searchArticles, searchCategoryCounts, searchEntities } from '@/lib/payload'
+import type { GameHit, SearchResponse } from '@/lib/search'
+import { searchPublishedArticles } from '@/lib/article-search'
+import { fetchGameName, searchCategoryCounts, searchEntities } from '@/lib/payload'
 import { readersConfigured, searchReaders } from '@/lib/readers'
-import { matchGames } from '@/lib/game-match'
 import { CATEGORIES } from '@/lib/categories'
-import { parseSearchQuery, SEARCH_PAGE_SIZE, type SearchQuery } from '@/lib/search-query'
+import { parseSearchQuery, SEARCH_PAGE_SIZE } from '@/lib/search-query'
 import { log } from '@/lib/log'
 import type { Locale } from '@/lib/i18n/config'
 import { clientIp, publicCache, rateLimit, tooManyRequests } from '@/lib/rate-limit'
@@ -39,47 +31,6 @@ import { clientIp, publicCache, rateLimit, tooManyRequests } from '@/lib/rate-li
 // results too, whatever their title says.
 
 const CATEGORY_VALUES = CATEGORIES.map((c) => c.value)
-
-type Page = { hits: SearchHit[]; total: number; page: number; totalPages: number }
-
-async function viaCms(query: SearchQuery, limit: number, locale: Locale, gameIds: string[]): Promise<Page> {
-  const res = await searchArticles({ ...query, limit, locale, gameIds })
-  return {
-    hits: res.articles.map(articleToSearchHit),
-    total: res.total,
-    page: res.page,
-    totalPages: res.totalPages,
-  }
-}
-
-async function viaMeilisearch(
-  query: SearchQuery,
-  limit: number,
-  withFacets: boolean,
-  locale: Locale
-): Promise<(Page & { facets?: Record<string, number> }) | null> {
-  const client = getSearchClient()
-  // The index only stores the game's name, not its slug: a game filter goes
-  // to the CMS, which has both. Same for French: the index is English only.
-  if (!client || query.game || locale !== 'en') return null
-  const res = await client.index(ARTICLES_INDEX).search(query.q, {
-    limit,
-    offset: (query.page - 1) * limit,
-    filter: query.category ? `category = "${query.category}"` : undefined,
-    facets: withFacets ? ['category'] : undefined,
-    attributesToRetrieve: ['id', 'slug', 'title', 'excerpt', 'category', 'author', 'game', 'coverImage'],
-  })
-  const total = res.estimatedTotalHits ?? res.hits.length
-  return {
-    hits: res.hits as SearchHit[],
-    total,
-    page: query.page,
-    totalPages: Math.max(1, Math.ceil(total / limit)),
-    // With a category filter the distribution only covers that category, so
-    // the chips would lie: let the CMS count instead.
-    facets: withFacets && !query.category ? res.facetDistribution?.category : undefined,
-  }
-}
 
 export async function GET(req: NextRequest) {
   // Search is the one endpoint that runs database queries per distinct input,
@@ -116,12 +67,6 @@ export async function GET(req: NextRequest) {
   }
 
   // Side lookups never break the search itself: no games or no chip label at worst.
-  const matched = await fetchAllGames()
-    .then((all) => matchGames(all, query.q, 24))
-    .catch(() => [])
-  const games: GameHit[] | undefined = withGames
-    ? matched.slice(0, gamesLimit).map((g) => ({ slug: g.slug, name: g.name, cover: g.cover }))
-    : undefined
   // Consoles and studios the query names: their pages come first.
   const entitiesPromise = withGames ? searchEntities(query.q, 3).catch(() => []) : Promise.resolve(undefined)
   // Readers by their public name (2026-12-21, Alex: "chercher un utilisateur dans la
@@ -134,35 +79,24 @@ export async function GET(req: NextRequest) {
           )
           .catch(() => [])
       : Promise.resolve([])
-  // The articles about the 5 best-matching games count as results (not when
-  // the search is already narrowed to one game).
-  const gameIds = query.game ? [] : matched.slice(0, 5).map((g) => g.id)
   const gameNamePromise = query.game
     ? fetchGameName(query.game).catch(() => null)
     : Promise.resolve(null)
 
-  let page: Page | null = null
+  let searchResult: Awaited<ReturnType<typeof searchPublishedArticles>>
   let facets: Record<string, number> | undefined
-  let engine: SearchEngine = 'cms'
 
   try {
-    const meili = await viaMeilisearch(query, limit, withFacets, locale)
-    if (meili) {
-      const { facets: distribution, ...rest } = meili
-      page = rest
-      facets = distribution
-      engine = 'meilisearch'
-    }
-  } catch (error) {
-    // Index missing (never reindexed), instance down, bad key… — don't fail
-    // the request, just use the CMS below.
-    log.warn('meilisearch failed, falling back to the CMS', { route: '/api/search', error })
-  }
-
-  try {
-    if (!page) page = await viaCms(query, limit, locale, gameIds)
+    searchResult = await searchPublishedArticles({
+      query,
+      limit,
+      locale,
+      withFacets,
+      route: '/api/search',
+    })
+    facets = searchResult.facets
     if (withFacets && !facets) {
-      facets = await searchCategoryCounts(query.q, CATEGORY_VALUES, query.game, gameIds)
+      facets = await searchCategoryCounts(query.q, CATEGORY_VALUES, query.game, searchResult.gameIds)
     }
   } catch (error) {
     // Only reachable if the CMS itself is unreachable, in which case the whole
@@ -174,12 +108,18 @@ export async function GET(req: NextRequest) {
     )
   }
 
+  const games: GameHit[] | undefined = withGames
+    ? searchResult.matchedGames.slice(0, gamesLimit).map((g) => ({ slug: g.slug, name: g.name, cover: g.cover }))
+    : undefined
   const gameName = await gameNamePromise
   const entities = [...((await entitiesPromise) ?? []), ...(await readersPromise)]
   const body: SearchResponse = {
     query: query.q,
-    ...page,
-    engine,
+    hits: searchResult.hits,
+    total: searchResult.total,
+    page: searchResult.page,
+    totalPages: searchResult.totalPages,
+    engine: searchResult.engine,
     ...(facets ? { facets } : {}),
     ...(games ? { games } : {}),
     ...(entities?.length ? { entities } : {}),

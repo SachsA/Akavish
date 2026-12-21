@@ -152,6 +152,19 @@ updated **root** `pnpm-lock.yaml` (CI uses `--frozen-lockfile` and will fail oth
   matches (`lib/search-query.ts`). Games are matched by name and initials in
   memory ("GTA" → Grand Theft Auto VI, `lib/game-match.ts`), and the articles
   about the best matches count as results.
+- **MCP server** (2026-12-21, in main): `POST /api/mcp`
+  (`apps/web/src/app/api/mcp/route.ts`), public, read-only, stateless
+  Streamable HTTP with JSON answers (no sessions, no SSE, no Redis), 60
+  requests a minute per IP. Tools in `apps/web/src/lib/mcp/` (articles,
+  games, events, esport; `server.ts` registers them): they read the CMS
+  through `lib/payload.ts` like the public pages, never with a secret.
+  Article search shares `lib/article-search.ts` with `/api/search`.
+  `list_esport_matches` never returns scores, winners, rosters or logos,
+  only the match name as the page shows it (PandaScore's free plan forbids
+  passing its data to third parties): PROGRESS → Known notes. Release
+  dates are credited "Akavish (official announcements) + IGDB.com"
+  (`RELEASE_SOURCE`), output text without em dashes. A new tool: its file, `server.ts`, the list in
+  `route.test.ts` and the README's MCP section.
 - **SEO:** `/sitemap.xml` (every page, both languages) and `/news-sitemap.xml`
   (Google News: articles of the last 48 hours, `lib/news-sitemap.ts`), both in
   `robots.txt`; `NewsArticle` JSON-LD on articles, large image previews.
