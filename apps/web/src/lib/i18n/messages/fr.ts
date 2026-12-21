@@ -331,6 +331,9 @@ export const fr: Messages = {
     similarNone: 'Personne pour l’instant : plus votre backlog a de jeux, plus il y a de correspondances.',
     shared: (n: number) => (n <= 1 ? `${n} jeu en commun` : `${n} jeux en commun`),
     findReaders: 'Trouver des lecteurs',
+    menuProfile: 'Mon profil',
+    menuYear: 'Mon année en jeux',
+    yearCtaSub: 'Les chiffres, le top 3, tous les jeux terminés et une image à partager',
   },
   games: {
     title: 'Jeux',

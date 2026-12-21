@@ -102,19 +102,44 @@ export default async function ReaderProfile({ params }: Params) {
         )}
       </header>
 
-      {p.me && <p className="mb-8 -mt-4 text-sm text-zinc-400">{t.readers.yourProfile}</p>}
+      <p className="mb-8 -mt-4 flex flex-wrap justify-between gap-3 text-sm text-zinc-400">
+        <span>{p.me ? t.readers.yourProfile : ''}</span>
+        <Link href="/u" className="text-zinc-400 hover:text-white">
+          {t.readers.findReaders} →
+        </Link>
+      </p>
 
       {p.years.length > 0 && (
-        <nav aria-label={t.readers.yearLinks} className="mb-10 flex flex-wrap gap-2">
-          {p.years.map((y) => (
-            <Link
-              key={y}
-              href={`/u/${p.reader.handle}/${y}`}
-              className="rounded-md border border-emerald-600 px-3 py-1.5 text-sm font-semibold text-emerald-400 hover:border-emerald-400 hover:text-emerald-300"
-            >
-              {t.readers.yearCard(y)}
-            </Link>
-          ))}
+        <nav aria-label={t.readers.yearLinks} className="mb-10">
+          {/* The latest year, big enough to be seen (Alex, 12-21: the small chips went unnoticed). */}
+          <Link
+            href={`/u/${p.reader.handle}/${p.years[0]}`}
+            className="flex items-center justify-between gap-4 rounded-lg border border-emerald-700 bg-zinc-900 px-5 py-4 hover:border-emerald-500 transition-colors"
+          >
+            <span>
+              <span className="block text-lg font-bold text-white">
+                {t.readers.yearTitle(p.reader.name, p.years[0], p.me)}
+              </span>
+              <span className="block text-sm text-zinc-400">{t.readers.yearCtaSub}</span>
+            </span>
+            <span aria-hidden="true" className="text-emerald-400 text-xl">
+              →
+            </span>
+          </Link>
+          {p.years.length > 1 && (
+            <p className="mt-3 flex flex-wrap items-center gap-2 text-sm text-zinc-400">
+              {t.readers.otherYears}
+              {p.years.slice(1).map((y) => (
+                <Link
+                  key={y}
+                  href={`/u/${p.reader.handle}/${y}`}
+                  className="rounded-md border border-zinc-700 px-2.5 py-1 text-zinc-300 hover:text-white hover:border-zinc-500"
+                >
+                  {y}
+                </Link>
+              ))}
+            </p>
+          )}
         </nav>
       )}
 

@@ -97,7 +97,8 @@ export default async function ReaderYear({ params }: Params) {
       : null,
   ].filter((x): x is { label: string; value: string } => !!x)
   const top = p.ratings ? s.top : []
-  const image = yearImageUrl(p.reader.handle, s.year, locale, true, `${s.finished}-${s.dropped}-${s.hours}`)
+  // Downloaded from our own domain (a link to the CMS only opened a tab).
+  const image = `/api/year-image?${new URLSearchParams({ handle: p.reader.handle, year: String(s.year), locale })}`
 
   return (
     <div className="max-w-5xl mx-auto px-4 py-12">

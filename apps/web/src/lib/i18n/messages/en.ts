@@ -332,6 +332,9 @@ export const en = {
     similarNone: 'No one yet: the more games in your backlog, the more matches.',
     shared: (n: number) => (n === 1 ? '1 game in common' : `${n} games in common`),
     findReaders: 'Find readers',
+    menuProfile: 'My profile',
+    menuYear: 'My year in games',
+    yearCtaSub: 'The numbers, the top 3, every game finished, and a picture to share',
   },
   games: {
     title: 'Games',

@@ -47,11 +47,21 @@ export default async function GameListPage({ params }: Params) {
       </Link>
       <div className="mt-3 flex flex-wrap items-baseline justify-between gap-3">
         <h1 className="text-3xl font-black tracking-tight text-white">{t.gameList.title}</h1>
-        {handle && (
-          <Link href={`/u/${handle}`} className="text-sm font-semibold text-emerald-400 hover:text-emerald-300">
-            {t.readers.seeProfile} →
+        <span className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+          {handle && (
+            <>
+              <Link href={`/u/${handle}`} className="font-semibold text-emerald-400 hover:text-emerald-300">
+                {t.readers.seeProfile} →
+              </Link>
+              <Link href="/account/year" className="font-semibold text-emerald-400 hover:text-emerald-300">
+                {t.readers.menuYear} →
+              </Link>
+            </>
+          )}
+          <Link href="/u" className="text-zinc-400 hover:text-white">
+            {t.readers.findReaders}
           </Link>
-        )}
+        </span>
       </div>
       <p className="mt-2 mb-8 text-zinc-400">{t.gameList.intro}</p>
       {data ? (

@@ -36,7 +36,7 @@ export function YearShare({ title, image }: { title: string; image: string }) {
       <button type="button" className={button} onClick={copy}>
         {copied ? t.readers.copied : t.readers.copyLink}
       </button>
-      <a href={image} target="_blank" rel="noopener" className={button}>
+      <a href={image} download className={button}>
         {t.readers.download}
       </a>
       <span role="status" className="sr-only">
