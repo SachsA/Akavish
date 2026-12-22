@@ -83,10 +83,17 @@ async function withArticles(
     .map((r) => ({ ...byId.get(Number(r.id))!, id: Number(r.id), score: Number(r.score) }))
 }
 
+/**
+ * `headersOnly`: the words must be in an article's header (title, excerpt,
+ * game, tags), or the header close to the query (typos). The site's fallback
+ * and suggestions use it: a word met in passing in a body ("recette" in
+ * "recettes", revenue) made off-topic queries list dozens of articles.
+ */
 export async function searchKeywords(
   payload: Payload,
   q: string,
   limit = 10,
+  opts: { headersOnly?: boolean } = {},
 ): Promise<SearchHitRow[]> {
   const words = anyWords(q)
   if (!words) return []
@@ -99,6 +106,7 @@ export async function searchKeywords(
         SELECT c."article_id", max(ts_rank_cd(c."fts", CASE WHEN c."locale" = 'fr' THEN tq.fr ELSE tq.en END)) AS rank
         FROM "article_chunks" c, tq
         WHERE c."fts" @@ (CASE WHEN c."locale" = 'fr' THEN tq.fr ELSE tq.en END)
+          AND (${!opts.headersOnly} OR c."position" = 0)
         GROUP BY c."article_id"
       ),
       fuzzy AS (
@@ -194,7 +202,10 @@ async function siteRanking(
       })
     }
   }
-  return { hits: await searchKeywords(payload, q, limit), engine: 'keywords' }
+  return {
+    hits: await searchKeywords(payload, q, limit, { headersOnly: true }),
+    engine: 'keywords',
+  }
 }
 
 export interface SiteSearchResult {
