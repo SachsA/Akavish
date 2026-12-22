@@ -275,8 +275,9 @@ export async function runSemanticIndex(
       embedded = await voyageEmbed(texts, 'document', { apiKey, fetch: deps.fetch })
     } catch (err) {
       run.stopped = err instanceof Error ? err.message : String(err)
-      if (!(err instanceof VoyageError && err.status === 429))
-        payload.logger.warn({ msg: '[search] embedding failed', error: run.stopped })
+      // Said every time, a 429 too (Voyage's rate limits): on 2026-12-22 the
+      // free tier's 10,000 tokens a minute stopped the indexing silently.
+      payload.logger.warn({ msg: '[search] embedding failed', error: run.stopped, tokens: planned })
       return run
     }
     let i = 0

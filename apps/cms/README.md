@@ -1416,6 +1416,30 @@ Voyage's free 200 million), outside the scout's budget. Bumping
 Check it in SQL: `SELECT locale, count(*), count(DISTINCT article_id) FROM
 article_chunks GROUP BY 1;`
 
+Voyage refusals (a 429 past its rate limits) are logged as
+`[search] embedding failed` since 2026-12-22: the free tier's limits had
+stopped the indexing silently for 40 minutes that morning (a payment method
+lifts them; the 200 million free tokens stay free).
+
+**Step 2, the three searches** (`src/search/semantic-search.ts`), over the
+published articles' passages:
+
+- *keywords*: Postgres full text with any of the query's words
+  (`to_tsquery`, `english` on English passages, `french` on French ones,
+  `ts_rank_cd`, the header weighing most) plus `word_similarity` of the
+  query to the headers above 0.3 (half its weight), for typos;
+- *semantic*: the query's Voyage vector (`input_type: query`) against every
+  passage, an article scoring its best one (an exact scan, a few
+  milliseconds for ~10,000 passages);
+- *hybrid*: both rankings fused by reciprocal rank (k = 60).
+
+`GET /api/search/articles?q=…&mode=keywords|semantic|hybrid&limit=10`
+(editors) answers one query with the slugs, titles, scores and time.
+`GET /api/search/eval` (editors) runs the 32 evaluation queries in the three
+modes: per mode, the share found first, in the top 3, in the top 10, the mean
+reciprocal rank, the median time, the top 3 by kind of query. A query's vector
+costs a few tokens: not logged.
+
 **The queries it will be judged on:** `src/search/eval-queries.ts`, 32
 queries written with Alex (exact, vague, typos, reworded, esport) and the
 production slugs a good search puts in its top 3.

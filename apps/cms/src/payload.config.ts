@@ -76,6 +76,7 @@ import { esportRetagHandler, runCompetitionSync } from './esport/competitions-sy
 import { esportRawHandler, runEsportSync } from './esport/sync'
 import { runEsportDescriptions } from './esport/descriptions'
 import { runSemanticIndex } from './search/semantic-index'
+import { searchArticlesHandler, searchEvalHandler } from './search/semantic-search'
 import { discordInteractionsHandler, runDraftJob, scoutReportHandler } from './scout/interactions'
 import { scoutConfig } from './scout/config'
 import { registerCommands } from './scout/discord-commands'
@@ -266,6 +267,9 @@ export default buildConfig({
     { path: '/social/post', method: 'post', handler: socialPostHandler },
     // Editors: what the jobs queue holds, and what's stuck (lib/job-watchdog.ts).
     { path: '/jobs/health', method: 'get', handler: jobsHealthHandler },
+    // Semantic search, step 2 (editors): one query, or the evaluation (src/search/semantic-search.ts).
+    { path: '/search/articles', method: 'get', handler: searchArticlesHandler },
+    { path: '/search/eval', method: 'get', handler: searchEvalHandler },
     // Reader accounts and saved articles, for the website (READER_API_SECRET)
     // and Clerk's webhook (signed). Details in src/lib/readers.ts.
     { path: '/reader-api/sync', method: 'post', handler: readerSyncHandler },
