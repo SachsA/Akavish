@@ -1,5 +1,5 @@
 // MCP tools for Akavish public articles: search_articles, get_article, list_latest_articles.
-import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
+import type { McpServer } from '@modelcontextprotocol/server'
 import { z } from 'zod'
 import { searchPublishedArticles } from '@/lib/article-search'
 import { isInLanguage } from '@/lib/i18n/content'

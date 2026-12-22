@@ -155,8 +155,11 @@ updated **root** `pnpm-lock.yaml` (CI uses `--frozen-lockfile` and will fail oth
 - **MCP server** (2026-12-21, in main): `POST /api/mcp`
   (`apps/web/src/app/api/mcp/route.ts`), public, read-only, stateless
   Streamable HTTP with JSON answers (no sessions, no SSE, no Redis), 60
-  requests a minute per IP. Tools in `apps/web/src/lib/mcp/` (articles,
-  games, events, esport; `server.ts` registers them): they read the CMS
+  requests a minute per IP. SDK v2 (`@modelcontextprotocol/server`, tests
+  with `@modelcontextprotocol/client`): the 2026-07-28 era through
+  `createMcpHandler`, the 2025 era (`initialize`) through our own stateless
+  transport (`isLegacyRequest` decides); `route.test.ts` checks both. Tools in `apps/web/src/lib/mcp/` (articles,
+  games, events; `server.ts` registers them): they read the CMS
   through `lib/payload.ts` like the public pages, never with a secret.
   Article search shares `lib/article-search.ts` with `/api/search`.
   No esport match tool, and never add one that returns PandaScore data

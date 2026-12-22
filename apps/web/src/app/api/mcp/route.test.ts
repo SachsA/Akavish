@@ -1,3 +1,4 @@
+import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { NextRequest } from 'next/server'
 import { resetRateLimits } from '@/lib/rate-limit'
@@ -71,6 +72,59 @@ describe('/api/mcp route', () => {
       'search_articles',
       'search_games',
     ])
+  })
+
+  it('serves a 2026-07-28 client (no handshake) through the SDK client', async () => {
+    const transport = new StreamableHTTPClientTransport(new URL('http://localhost:3000/api/mcp'), {
+      fetch: (url, init) => POST(new NextRequest(String(url), init as ConstructorParameters<typeof NextRequest>[1])),
+    })
+    const client = new Client(
+      { name: 'vitest-modern', version: '1.0.0' },
+      { versionNegotiation: { mode: { pin: '2026-07-28' } } }
+    )
+    await client.connect(transport)
+    try {
+      const { tools } = await client.listTools()
+      expect(tools.map((t) => t.name)).toContain('get_game')
+    } finally {
+      await client.close()
+    }
+  })
+
+  it('answers an unknown protocol version with an error, not a crash', async () => {
+    const res = await POST(
+      new NextRequest('http://localhost:3000/api/mcp', {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          accept: 'application/json, text/event-stream',
+          'mcp-protocol-version': '2099-01-01',
+          'mcp-method': 'tools/list',
+          'x-real-ip': '203.0.113.11',
+        },
+        body: JSON.stringify({
+          jsonrpc: '2.0',
+          id: 3,
+          method: 'tools/list',
+          params: { _meta: { 'io.modelcontextprotocol/protocolVersion': '2099-01-01' } },
+        }),
+      })
+    )
+    expect(res.status).toBeLessThan(500)
+    const body = (await res.json()) as { error?: { message: string } }
+    expect(body.error).toBeTruthy()
+  })
+
+  it('refuses subscriptions/listen (no stream on a serverless function)', async () => {
+    const res = await POST(
+      new NextRequest('http://localhost:3000/api/mcp', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'mcp-method': 'subscriptions/listen' },
+        body: JSON.stringify({ jsonrpc: '2.0', id: 4, method: 'subscriptions/listen', params: {} }),
+      })
+    )
+    const body = (await res.json()) as { error?: { code: number } }
+    expect(body.error?.code).toBe(-32601)
   })
 
   it('rate limits requests per IP', async () => {

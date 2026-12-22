@@ -1,5 +1,5 @@
 // MCP tools for Akavish games: search_games, get_game, list_upcoming_releases.
-import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
+import type { McpServer } from '@modelcontextprotocol/server'
 import { z } from 'zod'
 import { formatRelease, period, type Release } from '@/lib/game-library'
 import { matchGames } from '@/lib/game-match'

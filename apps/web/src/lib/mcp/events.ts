@@ -1,5 +1,5 @@
 // MCP tool for the Akavish events calendar: list_events.
-import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
+import type { McpServer } from '@modelcontextprotocol/server'
 import { z } from 'zod'
 import { splitEvents, type CalendarEvent } from '@/lib/events'
 import type { Locale } from '@/lib/i18n/config'

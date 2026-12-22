@@ -17,7 +17,7 @@
     "@akavish/ui": "workspace:*",
     "@clerk/localizations": "4.30.0",
     "@clerk/nextjs": "^6.39.12",
-    "@modelcontextprotocol/sdk": "^1.32.3",
+    "@modelcontextprotocol/server": "^2.6.0",
     "@sentry/nextjs": "^11.28.0",
     "@vercel/analytics": "^2.0.1",
     "clsx": "^2.1.1",
@@ -29,6 +29,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@modelcontextprotocol/client": "^2.6.0",
     "@playwright/test": "1.66.1",
     "@tailwindcss/postcss": "^4.3.5",
     "@types/node": "^22.20.8",

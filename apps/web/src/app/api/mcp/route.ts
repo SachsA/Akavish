@@ -1,6 +1,14 @@
 // Public, read-only, stateless MCP server endpoint (Streamable HTTP, JSON responses).
 // No session store, no SSE stream, no Redis, and no server secrets.
-import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js'
+// SDK v2 (2026-12-22): both eras of the protocol. The 2026-07-28 spec (no
+// handshake, the version on every request) goes to the SDK's handler; a
+// 2025-era request (initialize first) to a stateless transport of our own, so
+// that it answers in JSON too. Each request gets a fresh server.
+import {
+  createMcpHandler,
+  isLegacyRequest,
+  WebStandardStreamableHTTPServerTransport,
+} from '@modelcontextprotocol/server'
 import { NextResponse, type NextRequest } from 'next/server'
 import { log } from '@/lib/log'
 import { createMcpServer } from '@/lib/mcp/server'
@@ -16,9 +24,52 @@ const MAX_REQUEST_BODY_BYTES = 64 * 1024
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
-  'Access-Control-Allow-Headers': 'Content-Type, Accept, Mcp-Session-Id, MCP-Protocol-Version',
+  'Access-Control-Allow-Headers': 'Content-Type, Accept, Mcp-Session-Id, MCP-Protocol-Version, Mcp-Method, Mcp-Name',
   'Access-Control-Expose-Headers': 'Mcp-Session-Id, MCP-Protocol-Version',
 } as const
+
+// The 2026-07-28 leg. JSON answers, no keep-alive: nothing streams on a
+// serverless function.
+const modern = createMcpHandler(() => createMcpServer(), {
+  legacy: 'reject',
+  responseMode: 'json',
+  keepAliveMs: 0,
+  maxRequestBodySize: MAX_REQUEST_BODY_BYTES,
+  // A rejected request (an unknown protocol version, a bad body) is the
+  // client's: a warning, not an error for Sentry (AKAVISH-WEB-9).
+  onerror: (error) => log.warn('MCP request rejected', { route: '/api/mcp', error: error.message }),
+})
+
+/** A 2025-era request: a fresh server on a stateless transport, JSON answers. */
+async function legacy(req: Request, parsedBody: unknown): Promise<Response> {
+  const server = createMcpServer()
+  const transport = new WebStandardStreamableHTTPServerTransport({
+    sessionIdGenerator: undefined,
+    enableJsonResponse: true,
+    maxRequestBodySize: MAX_REQUEST_BODY_BYTES,
+  })
+  try {
+    await server.connect(transport)
+    return await transport.handleRequest(req, { parsedBody })
+  } finally {
+    await transport.close().catch(() => undefined)
+    await server.close().catch(() => undefined)
+  }
+}
+
+/** The body as JSON, or undefined when it isn't (the SDK then answers the error). */
+function parseBody(text: string): unknown {
+  try {
+    return JSON.parse(text)
+  } catch {
+    return undefined
+  }
+}
+
+/** `subscriptions/listen` holds a stream open: not on a serverless function (our tools never change). */
+function isListen(req: Request): boolean {
+  return (req.headers.get('mcp-method') ?? '').toLowerCase() === 'subscriptions/listen'
+}
 
 function withCors(response: Response): Response {
   const headers = new Headers(response.headers)
@@ -58,16 +109,27 @@ export async function POST(req: NextRequest) {
     return withCors(tooManyRequests(limited.retryAfter))
   }
 
-  const server = createMcpServer()
-  const transport = new WebStandardStreamableHTTPServerTransport({
-    sessionIdGenerator: undefined,
-    enableJsonResponse: true,
-    maxRequestBodySize: MAX_REQUEST_BODY_BYTES,
-  })
+  if (isListen(req)) {
+    return NextResponse.json(
+      { jsonrpc: '2.0', error: { code: -32601, message: 'subscriptions/listen is not supported here' }, id: null },
+      { headers: CORS_HEADERS }
+    )
+  }
 
   try {
-    await server.connect(transport)
-    const response = await transport.handleRequest(req)
+    const text = await req.text()
+    if (new TextEncoder().encode(text).length > MAX_REQUEST_BODY_BYTES) {
+      return NextResponse.json(
+        { jsonrpc: '2.0', error: { code: -32600, message: 'Request body too large' }, id: null },
+        { status: 413, headers: CORS_HEADERS }
+      )
+    }
+    const parsedBody = parseBody(text)
+    // The body is read: each leg gets a copy of the request and the parsed JSON.
+    const copy = () => new Request(req.url, { method: 'POST', headers: req.headers, body: text })
+    const response = (await isLegacyRequest(copy(), parsedBody, { maxRequestBodySize: MAX_REQUEST_BODY_BYTES }))
+      ? await legacy(copy(), parsedBody)
+      : await modern.fetch(copy(), parsedBody === undefined ? undefined : { parsedBody })
     return withCors(response)
   } catch (error) {
     log.error('MCP request failed', { route: '/api/mcp', error })
@@ -79,8 +141,5 @@ export async function POST(req: NextRequest) {
       },
       { status: 500, headers: { 'Cache-Control': 'no-store', ...CORS_HEADERS } }
     )
-  } finally {
-    await transport.close().catch(() => undefined)
-    await server.close().catch(() => undefined)
   }
 }

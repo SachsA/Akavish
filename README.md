@@ -313,7 +313,12 @@ directly through a public, read-only [MCP](https://modelcontextprotocol.io)
 server: `https://akavish.gg/api/mcp` (locally `http://localhost:3000/api/mcp`).
 Streamable HTTP, stateless, JSON answers; 60 requests a minute per IP. It
 only sees what the public pages see (published content, anonymous CMS
-reads), never a secret.
+reads), never a secret. Both protocol eras (SDK v2, `@modelcontextprotocol/server`,
+since 2026-12-22): the 2026-07-28 spec (no handshake, the version on each
+request) through the SDK's `createMcpHandler`, and the 2025 ones (`initialize`
+first) through a stateless transport of ours, both answering in JSON.
+`subscriptions/listen` is refused (a stream held open on a serverless
+function; our tools never change).
 
 | Tool | What it returns |
 | ---- | --------------- |
