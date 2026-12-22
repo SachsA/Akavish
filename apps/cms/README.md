@@ -1424,7 +1424,8 @@ lifts them; the 200 million free tokens stay free).
 **Step 2, the three searches** (`src/search/semantic-search.ts`), over the
 published articles' passages:
 
-- *keywords*: Postgres full text with any of the query's words
+- *keywords*: Postgres full text with any of the query's words (small words
+  of both languages left out: "de" would match English text and "the" French)
   (`to_tsquery`, `english` on English passages, `french` on French ones,
   `ts_rank_cd`, the header weighing most) plus `word_similarity` of the
   query to the headers above 0.3 (half its weight), for typos;

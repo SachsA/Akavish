@@ -41,9 +41,26 @@ const rowsOf = <T>(res: unknown): T[] =>
   (Array.isArray(res) ? res : ((res as { rows?: unknown[] }).rows ?? [])) as T[]
 const dbOf = (payload: Payload) => payload.db as unknown as Db
 
+/**
+ * Small words of either language, dropped from keyword queries: each passage
+ * is matched in its own language, so "de" (French) would match English text
+ * ("Rio de Janeiro") and "the" French text. On 2026-12-22 "recette de crêpes"
+ * found 60 articles through its "de".
+ */
+const STOPWORDS = new Set(
+  (
+    'a à au aux avec ce ces cet cette d dans de des du elle en est et il ils je l la le les leur lui ma mais me mes ' +
+    'mon ne nous on ou où par pas pour qu que qui sa se ses son sur ta te tes ton tu un une vos votre vous y ' +
+    'an and are as at be by for from has have in is it its of on or that the their this to was were what when ' +
+    'which who will with'
+  ).split(' '),
+)
+
 /** The query's words for to_tsquery, any of them: "zelda | movie". Empty: no word. Pure, tested. */
 export function anyWords(q: string): string {
-  const words = (q.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).slice(0, 16)
+  const words = (q.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [])
+    .filter((w) => !STOPWORDS.has(w))
+    .slice(0, 16)
   return [...new Set(words)].join(' | ')
 }
 

@@ -4,7 +4,9 @@ import { anyWords, keepRelevant, MIN_SCORE, scoreMode } from './semantic-search'
 describe('anyWords', () => {
   it('keeps letters and digits, any of them, once', () => {
     expect(anyWords('GTA 6 record speedrun')).toBe('gta | 6 | record | speedrun')
-    expect(anyWords("l'histoire & KOTOR? kotor")).toBe('l | histoire | kotor')
+    expect(anyWords("l'histoire & KOTOR? kotor")).toBe('histoire | kotor')
+    expect(anyWords('recette de crêpes')).toBe('recette | crêpes')
+    expect(anyWords('the witcher 4')).toBe('witcher | 4')
     expect(anyWords('!!!')).toBe('')
   })
 })
