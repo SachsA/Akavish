@@ -278,14 +278,18 @@ describe('listing, votes and moderation', () => {
     const top = await post(p, 'Opening', undefined, on)
     await voteComment(payload, q, top.id, 1)
     await post(q, 'Only reply', top.id, on)
-    // The reply's notification is made without waiting: let it land first.
+    // The like's and the reply's notifications are made without waiting: let
+    // both land first (one alone isn't enough, the other could arrive while
+    // the account is being deleted and fail it; flaky in CI, 2026-12-22).
     for (let i = 0; i < 50; i++) {
-      const { totalDocs } = await payload.count({
+      const { docs } = await payload.find({
         collection: 'reader-notifications' as never,
         where: { reader: { equals: p.id } },
+        depth: 0,
         overrideAccess: true,
       })
-      if (totalDocs > 0) break
+      const kinds = new Set(docs.map((d) => (d as unknown as { kind: string }).kind))
+      if (kinds.has('comment_reply') && kinds.has('comment_like')) break
       await new Promise((r) => setTimeout(r, 100))
     }
 
