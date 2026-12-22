@@ -9,7 +9,10 @@ import { log } from '@/lib/log'
 import type { Locale } from '@/lib/i18n/config'
 import { clientIp, publicCache, rateLimit, tooManyRequests } from '@/lib/rate-limit'
 
-// Site search, with two backends:
+// Site search. Since 2026-12-22 the CMS's own search answers first
+// (apps/cms/src/search/semantic-search.ts, through READER_API_SECRET): by
+// meaning on the results page, by keywords for the header's suggestions
+// (`suggest=1`, no AI call a keystroke). If it fails, the older backends:
 //
 //  1. **Meilisearch** when MEILISEARCH_HOST is set — typo-tolerant, ranked by
 //     relevance. Proxied server-side so the API key never reaches the browser.
@@ -93,6 +96,8 @@ export async function GET(req: NextRequest) {
       locale,
       withFacets,
       route: '/api/search',
+      // The header's suggestions (suggest=1): keywords, instant; the results page: meaning.
+      kind: searchParams.get('suggest') === '1' ? 'suggest' : 'full',
     })
     facets = searchResult.facets
     if (withFacets && !facets) {

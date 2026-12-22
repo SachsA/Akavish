@@ -212,6 +212,30 @@ export async function fetchCurrentSlugFor(oldSlug: string): Promise<string | nul
 }
 
 /**
+ * Published articles by id, in the order given (the semantic search's ranking,
+ * lib/article-search.ts). An id no longer published is left out.
+ */
+export async function fetchArticlesByIds(ids: number[], locale: Locale = 'en'): Promise<Article[]> {
+  if (!ids.length) return []
+  const qs = new URLSearchParams({
+    'where[id][in]': ids.join(','),
+    'where[status][equals]': 'published',
+    depth: '1',
+    limit: String(ids.length),
+  })
+  const res = await cmsFetch(`${CMS_URL}/api/articles?${qs.toString()}`, {
+    next: { revalidate: CACHE.lists, tags: [TAGS.articles] },
+  })
+  if (!res.ok) throw new Error(`CMS responded ${res.status}`)
+  const json = (await res.json()) as PayloadListResponse<PayloadArticle>
+  const byId = new Map(json.docs.map((d) => [Number(d.id), d]))
+  return ids.flatMap((id) => {
+    const doc = byId.get(id)
+    return doc ? [mapFor(locale)(doc)] : []
+  })
+}
+
+/**
  * Search published articles through the CMS (i.e. Postgres `ILIKE`).
  *
  * The **fallback** used by /api/search when Meilisearch isn't configured, so

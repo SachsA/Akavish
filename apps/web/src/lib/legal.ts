@@ -49,8 +49,9 @@ export type Processor = {
  * `lib/youtube.ts` (videos, loaded only on a click),
  * `apps/cms/src/payload.config.ts` (R2, Resend), `apps/cms/src/lib/game-create.ts`
  * (game searches sent to IGDB from the server), `apps/cms/src/lib/newsletter.ts`
- * (newsletter sign-ups, stored in Neon, emailed through Resend), and the
- * deployment setup.
+ * (newsletter sign-ups, stored in Neon, emailed through Resend),
+ * `apps/cms/src/search/semantic-search.ts` (search queries embedded by Voyage AI
+ * from the server, 2026-12-22), and the deployment setup.
  */
 export const PROCESSORS: Processor[] = [
   {
@@ -155,6 +156,19 @@ export const PROCESSORS: Processor[] = [
     purpose: {
       en: 'Finds games that are not on Akavish yet, and their facts (name, release, platforms, official image) when one is added.',
       fr: "Trouve les jeux pas encore sur Akavish, et leurs informations (nom, sortie, plateformes, image officielle) quand l'un d'eux est ajouté.",
+    },
+  },
+  {
+    name: 'Voyage AI',
+    url: 'https://www.voyageai.com/privacy',
+    region: 'US',
+    data: {
+      en: 'The words you type in a search on the results page or ask through our MCP server, sent from our server, never with your name, account or IP address.',
+      fr: "Les mots que vous tapez dans une recherche sur la page de résultats ou demandez via notre serveur MCP, envoyés depuis notre serveur, jamais avec votre nom, votre compte ou votre adresse IP.",
+    },
+    purpose: {
+      en: 'Turns the search into a vector so articles are found by meaning, not only by their exact words.',
+      fr: "Transforme la recherche en vecteur pour trouver les articles par leur sens, pas seulement par leurs mots exacts.",
     },
   },
   {

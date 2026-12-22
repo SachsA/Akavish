@@ -226,8 +226,17 @@ skipped unless you pass `pnpm seed --with-images`.
 
 #### Search
 
-The header search box and `/search` both hit `/api/search`, which has two
-backends and uses whichever is available:
+The header search box and `/search` both hit `/api/search`. Since
+2026-12-22 it asks the CMS's own search first (`apps/cms/src/search/`,
+needs `READER_API_SECRET` like the reader features): `/search` ranks the
+articles **by meaning** (Voyage vectors of every passage in pgvector: a
+question, a vague description, a typo or French for an English article all
+work), the header's suggestions **by keywords** (Postgres full text and
+trigrams, instant, `suggest=1`); a query too far from every article in
+meaning (below 0.42, "recette de crêpes") falls back to keywords. Measured on
+32 real queries: right article in the top 3 for 94 % of them, against 25 %
+before (`apps/cms/README.md` → Semantic search). If the CMS's search fails,
+the two older backends, whichever is available:
 
 - **No setup (default)** — queries the CMS, i.e. Postgres `ILIKE` on the title,
   the excerpt, the game's name and the tags' names (every word of the query must
@@ -322,7 +331,7 @@ function; our tools never change).
 
 | Tool | What it returns |
 | ---- | --------------- |
-| `search_articles` | Published articles matching a query (same search as `/api/search`), filter by section |
+| `search_articles` | Published articles for a query, by meaning (same search as `/search`), filter by section |
 | `get_article` | One article: text (Markdown, cut at ~8,000 characters), score, game, tags, spoiler warning |
 | `list_latest_articles` | The newest articles, by section |
 | `search_games` | Games by name or acronym ("GTA", "CS2"), DLC excluded |

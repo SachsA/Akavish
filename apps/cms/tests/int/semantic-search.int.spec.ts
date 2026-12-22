@@ -7,7 +7,7 @@
 import { getPayload, type Payload } from 'payload'
 import config from '@/payload.config'
 import { EMBED_DIMENSIONS, runSemanticIndex } from '@/search/semantic-index'
-import { searchHybrid, searchKeywords, searchSemantic } from '@/search/semantic-search'
+import { searchKeywords, searchSemantic, siteSearch } from '@/search/semantic-search'
 import type { FetchLike } from '@/scout/anthropic'
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -26,10 +26,16 @@ const topicVector = (text: string) => {
   v[EMBED_DIMENSIONS - 1] = 0.01
   return v
 }
+// A query about none of the topics points somewhere no passage does.
+const offTopic = () => Array.from({ length: EMBED_DIMENSIONS }, (_, i) => (i === 10 ? 1 : 0))
 const fakeVoyage: FetchLike = async (_url, init) => {
-  const req = JSON.parse(String(init.body)) as { input: string[] }
+  const req = JSON.parse(String(init.body)) as { input: string[]; input_type: string }
   return Response.json({
-    data: req.input.map((t, index) => ({ embedding: topicVector(t), index })),
+    data: req.input.map((t, index) => {
+      const v = topicVector(t)
+      const none = v.slice(0, TOPICS.length).every((x) => x === 0)
+      return { embedding: none && req.input_type === 'query' ? offTopic() : v, index }
+    }),
     usage: { total_tokens: 10 },
   })
 }
@@ -129,9 +135,41 @@ describe('semantic search', () => {
     expect(hits[0]?.id).toBe(ids.outage)
   })
 
-  it('hybrid: both, and never an unpublished article', async () => {
-    const hits = await searchHybrid(payload, `zelda ${RUN}`, topicVector('zelda'), 10)
-    expect(hits[0]?.id).toBe(ids.zelda)
-    expect(hits.map((h) => h.id)).not.toContain(ids.draft)
+  it('the site: the meaning, never an unpublished article, the filters', async () => {
+    const voyage = { apiKey: 'test', fetch: fakeVoyage }
+    const res = await siteSearch(payload, { q: 'panne', kind: 'full', facets: true }, voyage)
+    expect(res.engine).toBe('semantic')
+    expect(res.ids[0]).toBe(ids.outage)
+    expect(res.facets?.news).toBeGreaterThan(0)
+    const zelda = await siteSearch(payload, { q: 'zelda', kind: 'full' }, voyage)
+    expect(zelda.ids).toContain(ids.zelda)
+    expect(zelda.ids).not.toContain(ids.draft)
+    const filtered = await siteSearch(
+      payload,
+      { q: 'zelda', kind: 'full', category: 'review' },
+      voyage,
+    )
+    expect(filtered.ids).not.toContain(ids.zelda)
+  })
+
+  it('the site: keywords when the meaning finds nothing close, and for suggestions', async () => {
+    const voyage = { apiKey: 'test', fetch: fakeVoyage }
+    const none = await siteSearch(payload, { q: `geralt ${RUN}`, kind: 'full' }, voyage)
+    expect(none.engine).toBe('keywords')
+    expect(none.ids[0]).toBe(ids.witcher)
+    let called = false
+    const suggest = await siteSearch(
+      payload,
+      { q: `geralt ${RUN}`, kind: 'suggest' },
+      { apiKey: 'test', fetch: async (u, i) => ((called = true), fakeVoyage(u, i)) },
+    )
+    expect(called).toBe(false)
+    expect(suggest.ids[0]).toBe(ids.witcher)
+    const down = await siteSearch(
+      payload,
+      { q: `geralt ${RUN}`, kind: 'full' },
+      { apiKey: 'test', fetch: async () => new Response('down', { status: 503 }) },
+    )
+    expect(down.engine).toBe('keywords')
   })
 })

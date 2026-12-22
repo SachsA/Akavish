@@ -1440,6 +1440,25 @@ modes: per mode, the share found first, in the top 3, in the top 10, the mean
 reciprocal rank, the median time, the top 3 by kind of query. A query's vector
 costs a few tokens: not logged.
 
+**Step 3, the comparison (2026-12-22)**, `GET /api/search/eval`, 32 queries,
+the right article in the top 3: the old site search (ILIKE) 25 %, keywords
+72 %, semantic 94 % (first 72 %, MRR 0.83), hybrid (both fused) 91 %. The
+semantic misses had found other right answers. Hybrid was removed.
+
+**Step 4, on the site.** `siteSearch` behind
+`GET /api/reader-api/search/articles?q&kind=full|suggest&category&game&page&limit&facets=1`
+(READER_API_SECRET): `full` (the `/search` page, the MCP's `search_articles`)
+ranks by meaning and keeps the hits scoring at least `MIN_SCORE` (0.42) and
+within `SCORE_BAND` (0.15) of the best, calibrated on the evaluation's queries
+(their best hits 0.42 to 0.71) and off-topic ones ("recette de crêpes",
+"prix iphone 17", "transfert ZywOo": 0.22 to 0.40); none left, or Voyage down:
+keywords. `suggest` (the header, as you type) is keywords only: instant, no
+Voyage call a keystroke. Then the game filter (main game or *also covers*),
+the counts per category, the category filter and one page of ids, at most 60
+results. The website fetches the articles by id (`fetchArticlesByIds`) and
+keeps the older search as its fallback. `GET /api/search/eval` scores
+`keywords`, `semantic` and `site` (the threshold included).
+
 **The queries it will be judged on:** `src/search/eval-queries.ts`, 32
 queries written with Alex (exact, vague, typos, reworded, esport) and the
 production slugs a good search puts in its top 3.

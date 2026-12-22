@@ -53,7 +53,7 @@ export interface SearchResponse {
 }
 
 /** Which backend answered a query — surfaced by /api/search for debugging. */
-export type SearchEngine = 'cms' | 'meilisearch'
+export type SearchEngine = 'cms' | 'meilisearch' | 'semantic' | 'keywords'
 
 /**
  * Shape an article fetched from the CMS like a Meilisearch hit, so the client

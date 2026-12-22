@@ -76,7 +76,11 @@ import { esportRetagHandler, runCompetitionSync } from './esport/competitions-sy
 import { esportRawHandler, runEsportSync } from './esport/sync'
 import { runEsportDescriptions } from './esport/descriptions'
 import { runSemanticIndex } from './search/semantic-index'
-import { searchArticlesHandler, searchEvalHandler } from './search/semantic-search'
+import {
+  searchArticlesHandler,
+  searchEvalHandler,
+  siteSearchHandler,
+} from './search/semantic-search'
 import { discordInteractionsHandler, runDraftJob, scoutReportHandler } from './scout/interactions'
 import { scoutConfig } from './scout/config'
 import { registerCommands } from './scout/discord-commands'
@@ -270,6 +274,8 @@ export default buildConfig({
     // Semantic search, step 2 (editors): one query, or the evaluation (src/search/semantic-search.ts).
     { path: '/search/articles', method: 'get', handler: searchArticlesHandler },
     { path: '/search/eval', method: 'get', handler: searchEvalHandler },
+    // The website's article search (READER_API_SECRET, step 4).
+    { path: '/reader-api/search/articles', method: 'get', handler: siteSearchHandler },
     // Reader accounts and saved articles, for the website (READER_API_SECRET)
     // and Clerk's webhook (signed). Details in src/lib/readers.ts.
     { path: '/reader-api/sync', method: 'post', handler: readerSyncHandler },

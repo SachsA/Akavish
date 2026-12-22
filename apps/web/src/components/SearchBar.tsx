@@ -55,7 +55,7 @@ export function SearchBar() {
     if (!ready) return
     const controller = new AbortController()
     const timer = setTimeout(() => {
-      fetch(`/api/search?q=${encodeURIComponent(q)}&limit=${SUGGESTED_ARTICLES}&games=1&lang=${locale}`, {
+      fetch(`/api/search?q=${encodeURIComponent(q)}&limit=${SUGGESTED_ARTICLES}&games=1&suggest=1&lang=${locale}`, {
         signal: controller.signal,
       })
         .then((r) => (r.ok ? r.json() : Promise.reject(r)))

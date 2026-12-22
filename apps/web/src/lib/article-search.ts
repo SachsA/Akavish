@@ -1,7 +1,7 @@
 // Shared article search helper used by /api/search and the MCP `search_articles` tool.
 // Intentionally imports no reader/auth secrets (unlike /api/search's reader lookup).
 import { getSearchClient, articleToSearchHit, ARTICLES_INDEX, type SearchEngine, type SearchHit } from '@/lib/search'
-import { fetchAllGames, searchArticles } from '@/lib/payload'
+import { fetchAllGames, fetchArticlesByIds, searchArticles } from '@/lib/payload'
 import type { LibraryGame } from '@/lib/game-library'
 import { matchGames } from '@/lib/game-match'
 import type { SearchQuery } from '@/lib/search-query'
@@ -39,6 +39,54 @@ async function viaCms(
   }
 }
 
+const CMS_URL = process.env.CMS_URL ?? 'http://localhost:3001'
+
+/**
+ * The CMS's search (2026-12-22, apps/cms/src/search/semantic-search.ts): by
+ * meaning for a results page, by keywords for the as-you-type suggestions
+ * (and when nothing is close enough in meaning). Ids in rank order, then the
+ * articles fetched like any list. Null when READER_API_SECRET isn't set (a
+ * fresh clone): the old search answers.
+ */
+async function viaSemantic(
+  query: SearchQuery,
+  limit: number,
+  locale: Locale,
+  kind: 'full' | 'suggest',
+  withFacets: boolean
+): Promise<(ArticleSearchPage & { engine: SearchEngine; facets?: Record<string, number> }) | null> {
+  const secret = process.env.READER_API_SECRET
+  if (!secret) return null
+  const qs = new URLSearchParams({ q: query.q, kind, page: String(query.page), limit: String(limit) })
+  if (query.category) qs.set('category', query.category)
+  if (query.game) qs.set('game', query.game)
+  if (withFacets) qs.set('facets', '1')
+  const res = await fetch(`${CMS_URL}/api/reader-api/search/articles?${qs.toString()}`, {
+    headers: { authorization: `Bearer ${secret}` },
+    // Same query, same answer for a minute (the route's CDN cache does the rest).
+    next: { revalidate: 60 },
+    signal: AbortSignal.timeout(8_000),
+  })
+  if (!res.ok) throw new Error(`CMS search responded ${res.status}`)
+  const body = (await res.json()) as {
+    ids: number[]
+    total: number
+    page: number
+    totalPages: number
+    engine: 'semantic' | 'keywords'
+    facets?: Record<string, number>
+  }
+  const articles = await fetchArticlesByIds(body.ids, locale)
+  return {
+    hits: articles.map(articleToSearchHit),
+    total: body.total,
+    page: body.page,
+    totalPages: Math.max(1, body.totalPages),
+    engine: body.engine,
+    ...(body.facets ? { facets: body.facets } : {}),
+  }
+}
+
 async function viaMeilisearch(
   query: SearchQuery,
   limit: number,
@@ -70,8 +118,9 @@ async function viaMeilisearch(
 
 /**
  * Search published articles using the exact same backend resolution as /api/search:
- * Meilisearch when configured (EN, no game filter), falling back to the CMS (Postgres ILIKE
- * + matched game ids for acronym/title matching).
+ * the CMS's semantic search (`kind: 'full'`, the default) or keyword search
+ * (`'suggest'`, the header's suggestions); if it's unavailable, Meilisearch when
+ * configured (EN, no game filter), else the CMS's Postgres ILIKE + matched game ids.
  */
 export async function searchPublishedArticles(params: {
   query: SearchQuery
@@ -79,8 +128,9 @@ export async function searchPublishedArticles(params: {
   locale: Locale
   withFacets?: boolean
   route?: string
+  kind?: 'full' | 'suggest'
 }): Promise<ArticleSearchOutput> {
-  const { query, limit, locale, withFacets = false, route = '/api/search' } = params
+  const { query, limit, locale, withFacets = false, route = '/api/search', kind = 'full' } = params
 
   // Side lookup never breaks search itself.
   const matchedGames = await fetchAllGames()
@@ -95,7 +145,19 @@ export async function searchPublishedArticles(params: {
   let engine: SearchEngine = 'cms'
 
   try {
-    const meili = await viaMeilisearch(query, limit, withFacets, locale)
+    const semantic = await viaSemantic(query, limit, locale, kind, withFacets)
+    if (semantic) {
+      const { facets: distribution, engine: used, ...rest } = semantic
+      page = rest
+      facets = distribution
+      engine = used
+    }
+  } catch (error) {
+    log.warn('semantic search failed, falling back', { route, error })
+  }
+
+  try {
+    const meili = page ? null : await viaMeilisearch(query, limit, withFacets, locale)
     if (meili) {
       const { facets: distribution, ...rest } = meili
       page = rest

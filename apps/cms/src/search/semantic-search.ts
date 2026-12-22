@@ -8,19 +8,25 @@
 //   - semantic: the query's Voyage vector (`input_type: query`) against every
 //     passage, an article scoring its best passage (exact scan: ~10,000
 //     passages, a few milliseconds; no index needed at this size);
-//   - hybrid: both rankings fused (reciprocal rank fusion, k = 60).
-// GET /api/search/articles?q&mode&limit (editors, for now) answers one query;
-// GET /api/search/eval (editors) runs the 32 evaluation queries in the three
-// modes and scores them. A query vector costs a few tokens: not logged.
+//   - hybrid (removed 2026-12-22): both fused; it scored below semantic alone.
+// Step 3 (2026-12-22, PROGRESS): semantic found 94 % of the 32 queries in its
+// top 3, keywords 72 %, the old ILIKE 25 %. Step 4: the site's search uses
+// `siteSearch` below: semantic on the results page, keywords for the
+// as-you-type suggestions (no Voyage call a keystroke), keywords too when the
+// meaning finds nothing close enough or Voyage fails.
+// GET /api/search/articles?q&mode&limit and GET /api/search/eval (editors)
+// try one query and score the 32; /api/reader-api/search/articles is the
+// site's (READER_API_SECRET). A query vector costs a few tokens: not logged.
 
 import { sql } from '@payloadcms/db-postgres'
 import type { Payload, PayloadHandler } from 'payload'
 import { isEditorUser } from '../access/roles'
+import { checkSecret } from '../lib/readers'
 import type { FetchLike } from '../scout/anthropic'
 import { EVAL_QUERIES, type EvalKind } from './eval-queries'
 import { voyageEmbed } from './semantic-index'
 
-export const SEARCH_MODES = ['keywords', 'semantic', 'hybrid'] as const
+export const SEARCH_MODES = ['keywords', 'semantic', 'site'] as const
 export type SearchMode = (typeof SEARCH_MODES)[number]
 
 export interface SearchHitRow {
@@ -39,14 +45,6 @@ const dbOf = (payload: Payload) => payload.db as unknown as Db
 export function anyWords(q: string): string {
   const words = (q.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).slice(0, 16)
   return [...new Set(words)].join(' | ')
-}
-
-/** Reciprocal rank fusion of rankings (ids, best first). Pure, tested. */
-export function fuse(rankings: number[][], k = 60): Array<{ id: number; score: number }> {
-  const scores = new Map<number, number>()
-  for (const ranking of rankings)
-    ranking.forEach((id, i) => scores.set(id, (scores.get(id) ?? 0) + 1 / (k + i + 1)))
-  return [...scores].map(([id, score]) => ({ id, score })).sort((a, b) => b.score - a.score)
 }
 
 async function withArticles(
@@ -117,21 +115,6 @@ export async function searchSemantic(
   return withArticles(payload, ranked, limit)
 }
 
-export async function searchHybrid(
-  payload: Payload,
-  q: string,
-  vector: number[],
-  limit = 10,
-): Promise<SearchHitRow[]> {
-  const [kw, sem] = await Promise.all([
-    searchKeywords(payload, q, 50),
-    searchSemantic(payload, vector, 50),
-  ])
-  const fused = fuse([kw.map((h) => h.id), sem.map((h) => h.id)])
-  const byId = new Map([...kw, ...sem].map((h) => [h.id, h]))
-  return fused.slice(0, limit).map((f) => ({ ...byId.get(f.id)!, score: f.score }))
-}
-
 /** The query's vector (Voyage, `input_type: query`). */
 export async function queryVector(q: string, deps: { apiKey?: string; fetch?: FetchLike } = {}) {
   const apiKey = deps.apiKey ?? process.env.VOYAGE_API_KEY
@@ -147,10 +130,127 @@ export async function searchArticlesBy(
   deps: { apiKey?: string; fetch?: FetchLike; vector?: number[] } = {},
 ): Promise<SearchHitRow[]> {
   if (mode === 'keywords') return searchKeywords(payload, q, limit)
+  if (mode === 'site') return (await siteRanking(payload, q, 'full', { ...deps, limit })).hits
   const vector = deps.vector ?? (await queryVector(q, deps))
-  return mode === 'semantic'
-    ? searchSemantic(payload, vector, limit)
-    : searchHybrid(payload, q, vector, limit)
+  return searchSemantic(payload, vector, limit)
+}
+
+// ─── The site's search (step 4) ──────────────────────────────────────────────
+
+/**
+ * A meaning hit is shown when it scores at least this (cosine similarity),
+ * and within SCORE_BAND of the best. Calibrated on 2026-12-22: the evaluation
+ * queries' best hits score 0.42 to 0.71 (typos lower, rescued by keywords),
+ * off-topic queries ("recette de crêpes", "prix iphone 17", "transfert
+ * ZywOo": no such article) 0.22 to 0.40.
+ */
+export const MIN_SCORE = 0.42
+export const SCORE_BAND = 0.15
+/** At most this many results a query (pages of the site's search). */
+export const MAX_RESULTS = 60
+
+/** The meaning hits worth showing: above MIN_SCORE and close to the best. Pure, tested. */
+export function keepRelevant<T extends { score: number }>(hits: T[]): T[] {
+  const top = hits[0]?.score ?? 0
+  const floor = Math.max(MIN_SCORE, top - SCORE_BAND)
+  return hits.filter((h) => h.score >= floor)
+}
+
+export type SiteEngine = 'semantic' | 'keywords'
+
+async function siteRanking(
+  payload: Payload,
+  q: string,
+  kind: 'full' | 'suggest',
+  deps: { apiKey?: string; fetch?: FetchLike; vector?: number[]; limit?: number } = {},
+): Promise<{ hits: SearchHitRow[]; engine: SiteEngine }> {
+  const limit = deps.limit ?? MAX_RESULTS
+  if (kind === 'full') {
+    try {
+      const vector = deps.vector ?? (await queryVector(q, deps))
+      const hits = keepRelevant(await searchSemantic(payload, vector, limit))
+      if (hits.length) return { hits, engine: 'semantic' }
+    } catch (err) {
+      payload.logger.warn({
+        msg: '[search] semantic search failed, keywords instead',
+        error: String(err),
+      })
+    }
+  }
+  return { hits: await searchKeywords(payload, q, limit), engine: 'keywords' }
+}
+
+export interface SiteSearchResult {
+  ids: number[]
+  total: number
+  page: number
+  totalPages: number
+  engine: SiteEngine
+  /** Results per category before the category filter (the /search chips). */
+  facets?: Record<string, number>
+}
+
+/**
+ * The site's search: the ranked articles, filtered by category and game
+ * (main game or "also covers"), one page of ids. The website fetches the
+ * articles themselves like its other lists.
+ */
+export async function siteSearch(
+  payload: Payload,
+  params: {
+    q: string
+    kind: 'full' | 'suggest'
+    category?: string
+    game?: string
+    page?: number
+    limit?: number
+    facets?: boolean
+  },
+  deps: { apiKey?: string; fetch?: FetchLike } = {},
+): Promise<SiteSearchResult> {
+  const limit = params.limit ?? 20
+  const page = Math.max(1, params.page ?? 1)
+  const { hits, engine } = await siteRanking(payload, params.q, params.kind, deps)
+  const ids = hits.map((h) => h.id)
+  if (!ids.length)
+    return {
+      ids: [],
+      total: 0,
+      page,
+      totalPages: 0,
+      engine,
+      ...(params.facets ? { facets: {} } : {}),
+    }
+  const gameFilter = params.game
+    ? sql`AND (
+        a."game_id" IN (SELECT g."id" FROM "games" g WHERE g."slug" = ${params.game})
+        OR EXISTS (
+          SELECT 1 FROM "articles_rels" r JOIN "games" g ON g."id" = r."games_id"
+          WHERE r."parent_id" = a."id" AND r."path" = 'relatedGames' AND g."slug" = ${params.game}))`
+    : sql``
+  const rows = rowsOf<{ id: number; category: string | null }>(
+    await dbOf(payload).drizzle.execute(sql`
+      SELECT a."id", a."category"::text AS category FROM "articles" a
+      WHERE a."id" IN ${ids} ${gameFilter}`),
+  )
+  const category = new Map(rows.map((r) => [Number(r.id), r.category]))
+  const inGame = ids.filter((id) => category.has(id))
+  const facets: Record<string, number> = {}
+  for (const id of inGame) {
+    const c = category.get(id)
+    if (c) facets[c] = (facets[c] ?? 0) + 1
+  }
+  const matching = params.category
+    ? inGame.filter((id) => category.get(id) === params.category)
+    : inGame
+  return {
+    ids: matching.slice((page - 1) * limit, page * limit),
+    total: matching.length,
+    page,
+    totalPages: Math.ceil(matching.length / limit),
+    engine,
+    ...(params.facets ? { facets } : {}),
+  }
 }
 
 // ─── Scoring (step 3) ────────────────────────────────────────────────────────
@@ -236,7 +336,7 @@ export const searchArticlesHandler: PayloadHandler = async (req) => {
   if (!isEditorUser(req.user)) return Response.json({ error: 'editors only' }, { status: 403 })
   const url = new URL(req.url ?? '', 'http://x')
   const q = (url.searchParams.get('q') ?? '').trim().slice(0, 200)
-  const mode = (url.searchParams.get('mode') ?? 'hybrid') as SearchMode
+  const mode = (url.searchParams.get('mode') ?? 'site') as SearchMode
   const limit = Math.min(Math.max(Number(url.searchParams.get('limit')) || 10, 1), 50)
   if (!q) return Response.json({ error: 'q is required' }, { status: 400 })
   if (!SEARCH_MODES.includes(mode))
@@ -249,4 +349,26 @@ export const searchArticlesHandler: PayloadHandler = async (req) => {
 export const searchEvalHandler: PayloadHandler = async (req) => {
   if (!isEditorUser(req.user)) return Response.json({ error: 'editors only' }, { status: 403 })
   return Response.json({ modes: await runEval(req.payload) })
+}
+
+/**
+ * GET /api/reader-api/search/articles?q&kind=full|suggest&category&game&page&limit&facets=1
+ * (READER_API_SECRET): the website's search, ids in rank order.
+ */
+export const siteSearchHandler: PayloadHandler = async (req) => {
+  const denied = checkSecret(req.headers)
+  if (denied) return denied
+  const url = new URL(req.url ?? '', 'http://x')
+  const q = (url.searchParams.get('q') ?? '').trim().slice(0, 200)
+  if (!q) return Response.json({ ids: [], total: 0, page: 1, totalPages: 0, engine: 'keywords' })
+  const result = await siteSearch(req.payload, {
+    q,
+    kind: url.searchParams.get('kind') === 'suggest' ? 'suggest' : 'full',
+    category: url.searchParams.get('category') || undefined,
+    game: url.searchParams.get('game') || undefined,
+    page: Number(url.searchParams.get('page')) || 1,
+    limit: Math.min(Math.max(Number(url.searchParams.get('limit')) || 20, 1), 50),
+    facets: url.searchParams.get('facets') === '1',
+  })
+  return Response.json(result)
 }

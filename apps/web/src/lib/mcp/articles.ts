@@ -89,7 +89,7 @@ export function registerArticleTools(server: McpServer): void {
     {
       title: 'Search articles',
       description:
-        'Full-text search across published articles on akavish.gg (news, leaks, reviews, previews, conferences, esport). Also matches game titles and acronyms (e.g. "GTA" matches Grand Theft Auto VI articles). Read-only.',
+        'Search published articles on akavish.gg (news, leaks, reviews, previews, conferences, esport) by meaning: a question or a vague description works ("the new FromSoftware game", "studios with layoffs"), in English or French, typos included; keyword matching when nothing is close in meaning. Read-only.',
       inputSchema: {
         query: z.string().trim().min(1).max(100).describe('Search query (keywords or game name/acronym).'),
         category: categorySchema.optional(),
