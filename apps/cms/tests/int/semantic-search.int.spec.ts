@@ -7,7 +7,7 @@
 import { getPayload, type Payload } from 'payload'
 import config from '@/payload.config'
 import { EMBED_DIMENSIONS, runSemanticIndex } from '@/search/semantic-index'
-import { searchKeywords, searchSemantic, siteSearch } from '@/search/semantic-search'
+import { indexReady, searchKeywords, searchSemantic, siteSearch } from '@/search/semantic-search'
 import type { FetchLike } from '@/scout/anthropic'
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -136,6 +136,7 @@ describe('semantic search', () => {
   })
 
   it('the site: the meaning, never an unpublished article, the filters', async () => {
+    expect(await indexReady(payload)).toBe(true)
     const voyage = { apiKey: 'test', fetch: fakeVoyage }
     const res = await siteSearch(payload, { q: 'panne', kind: 'full', facets: true }, voyage)
     expect(res.engine).toBe('semantic')

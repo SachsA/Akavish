@@ -87,7 +87,7 @@ test('search from the header finds an article', async ({ page, request }) => {
   await expect(page.getByRole('link', { name: /Neon Drift/ }).first()).toBeVisible()
 
   const api = await (await request.get('/api/search?q=neon')).json()
-  expect(api.engine).toBe('cms') // no Meilisearch in CI: the Postgres fallback answered
+  expect(api.engine).toBe('cms') // no Meilisearch and no passages indexed in CI (no Voyage key): the Postgres fallback answered
   expect(api.hits.length).toBeGreaterThan(0)
 })
 

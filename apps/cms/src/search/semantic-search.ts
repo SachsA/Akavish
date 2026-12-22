@@ -351,6 +351,16 @@ export const searchEvalHandler: PayloadHandler = async (req) => {
   return Response.json({ modes: await runEval(req.payload) })
 }
 
+/** Whether any passage is indexed. */
+export async function indexReady(payload: Payload): Promise<boolean> {
+  const rows = rowsOf<{ ready: boolean }>(
+    await dbOf(payload).drizzle.execute(
+      sql`SELECT EXISTS (SELECT 1 FROM "article_chunks") AS ready`,
+    ),
+  )
+  return Boolean(rows[0]?.ready)
+}
+
 /**
  * GET /api/reader-api/search/articles?q&kind=full|suggest&category&game&page&limit&facets=1
  * (READER_API_SECRET): the website's search, ids in rank order.
@@ -358,6 +368,10 @@ export const searchEvalHandler: PayloadHandler = async (req) => {
 export const siteSearchHandler: PayloadHandler = async (req) => {
   const denied = checkSecret(req.headers)
   if (denied) return denied
+  // Nothing indexed yet (a fresh clone, CI: no VOYAGE_API_KEY): the website
+  // falls back to its older search rather than finding nothing.
+  if (!(await indexReady(req.payload)))
+    return Response.json({ error: 'search index empty' }, { status: 503 })
   const url = new URL(req.url ?? '', 'http://x')
   const q = (url.searchParams.get('q') ?? '').trim().slice(0, 200)
   if (!q) return Response.json({ ids: [], total: 0, page: 1, totalPages: 0, engine: 'keywords' })

@@ -1456,7 +1456,8 @@ keywords. `suggest` (the header, as you type) is keywords only: instant, no
 Voyage call a keystroke. Then the game filter (main game or *also covers*),
 the counts per category, the category filter and one page of ids, at most 60
 results. The website fetches the articles by id (`fetchArticlesByIds`) and
-keeps the older search as its fallback. `GET /api/search/eval` scores
+keeps the older search as its fallback, also used while nothing is indexed
+(the endpoint answers 503: a fresh clone, the CI, no `VOYAGE_API_KEY`). `GET /api/search/eval` scores
 `keywords`, `semantic` and `site` (the threshold included).
 
 **The queries it will be judged on:** `src/search/eval-queries.ts`, 32
