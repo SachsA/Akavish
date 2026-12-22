@@ -1454,8 +1454,9 @@ within `SCORE_BAND` (0.15) of the best, calibrated on the evaluation's queries
 (their best hits 0.42 to 0.71) and off-topic ones ("recette de crêpes",
 "prix iphone 17", "transfert ZywOo": 0.22 to 0.40); none left, or Voyage down:
 keywords, matched on the headers only (title, excerpt, game, tags, or a
-header close to the query for typos): a word met in passing in a body made
-off-topic queries list dozens of articles. `suggest` (the header, as you type) is the same header-only keywords: instant, no
+header close to the query for typos, `KEYWORD_MIN_SCORE`: a header word, or a
+trigram similarity of 0.5): a word met in passing in a body, or a header
+vaguely like the query, made off-topic queries list dozens of articles. `suggest` (the header, as you type) is the same header-only keywords: instant, no
 Voyage call a keystroke. Then the game filter (main game or *also covers*),
 the counts per category, the category filter and one page of ids, at most 60
 results. The website fetches the articles by id (`fetchArticlesByIds`) and

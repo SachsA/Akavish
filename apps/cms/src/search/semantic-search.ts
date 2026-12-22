@@ -84,6 +84,14 @@ async function withArticles(
 }
 
 /**
+ * The site's keywords keep a result scoring at least this: any word in a
+ * header scores 1 or more, a header only close to the query (a typo) needs a
+ * trigram similarity of 0.5 ("recette de crêpes" met headers at 0.33 to 0.42,
+ * 2026-12-22).
+ */
+export const KEYWORD_MIN_SCORE = 0.25
+
+/**
  * `headersOnly`: the words must be in an article's header (title, excerpt,
  * game, tags), or the header close to the query (typos). The site's fallback
  * and suggestions use it: a word met in passing in a body ("recette" in
@@ -118,6 +126,7 @@ export async function searchKeywords(
       SELECT coalesce(h."article_id", f."article_id") AS id,
         coalesce(h.rank, 0) + 0.5 * coalesce(f.sim, 0) AS score
       FROM hits h FULL JOIN fuzzy f ON f."article_id" = h."article_id"
+      WHERE coalesce(h.rank, 0) + 0.5 * coalesce(f.sim, 0) >= ${opts.headersOnly ? KEYWORD_MIN_SCORE : 0}
       ORDER BY score DESC
       LIMIT ${Math.max(limit * 3, 50)}`),
   )
