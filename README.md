@@ -336,6 +336,31 @@ transport *Streamable HTTP*, URL above). In Claude: Settings → Connectors →
 add a custom connector with the URL. In Cursor: `.cursor/mcp.json` →
 `{ "mcpServers": { "akavish": { "url": "https://akavish.gg/api/mcp" } } }`.
 
+**Public page:** `akavish.gg/mcp` (and `/fr/mcp`) explains it to readers: the
+address, how to connect Claude, Claude Code, ChatGPT, Cursor and VS Code, the
+tools, example questions (`apps/web/src/app/[locale]/mcp/page.tsx`, linked in
+the footer, in the sitemap). A new or changed tool goes in its `TOOLS` list too.
+
+**Registry:** listed in the official MCP Registry
+(`registry.modelcontextprotocol.io`) as `gg.akavish/akavish`, from
+`apps/web/server.json`. Ownership of akavish.gg is proved over HTTP:
+`/.well-known/mcp-registry-auth` (`app/.well-known/mcp-registry-auth/route.ts`)
+serves the public half of an Ed25519 key whose private half is
+`.mcp-registry-key.pem` at the repo root on Alex's Mac (gitignored, never
+printed). To publish a new version (bump `version` in `server.json` first):
+
+```bash
+cd apps/web   # with mcp-publisher installed (github.com/modelcontextprotocol/registry releases)
+mcp-publisher login http --domain akavish.gg \
+  --private-key "$(openssl pkey -in ../../.mcp-registry-key.pem -noout -text | grep -A3 'priv:' | tail -n +2 | tr -d ' :\n')"
+mcp-publisher publish
+```
+
+Lost key: make a new pair (`openssl genpkey -algorithm Ed25519`), put the new
+public half in the route, deploy, then log in again. Other directories
+(Smithery, Glama, mcp.so, PulseMCP) read the official registry or take a
+submission by hand.
+
 ## CI
 
 GitHub Actions runs on every push to `main` and every pull request

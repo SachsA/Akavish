@@ -37,6 +37,7 @@ export const fr: Messages = {
     about: 'À propos',
     contact: 'Contact',
     rss: 'Flux RSS',
+    mcp: 'Pour les assistants IA (MCP)',
     privacy: 'Confidentialité',
     terms: 'Conditions',
     legalNotice: 'Mentions légales',

@@ -83,7 +83,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ]).flatMap((p) =>
       bothLanguages(p, { lastModified: now, changeFrequency: 'daily', priority: 0.5 }),
     ),
-    ...['/about', '/contact', '/privacy', '/terms', '/legal'].flatMap((p) =>
+    ...['/about', '/contact', '/mcp', '/privacy', '/terms', '/legal'].flatMap((p) =>
       bothLanguages(p, { lastModified: now, changeFrequency: 'yearly', priority: 0.3 }),
     ),
   ]

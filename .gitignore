@@ -30,6 +30,8 @@ out
 .github-token
 # PandaScore token the assistant reads to test the esport sync locally — never commit it.
 .pandascore-token
+# The MCP registry's signing key (PROGRESS → MCP server; its public half is served at /.well-known/mcp-registry-auth)
+.mcp-registry-key.pem
 # State file of Claude's scheduled maintenance task (local bookkeeping).
 .claude-maintenance.json
 # Files the Claude desktop app saves into the folder (screenshots, exports).

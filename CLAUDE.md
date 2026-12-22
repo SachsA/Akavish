@@ -165,7 +165,10 @@ updated **root** `pnpm-lock.yaml` (CI uses `--frozen-lockfile` and will fail oth
   keep that line. Release
   dates are credited "Akavish (official announcements) + IGDB.com"
   (`RELEASE_SOURCE`), output text without em dashes. A new tool: its file, `server.ts`, the list in
-  `route.test.ts` and the README's MCP section.
+  `route.test.ts`, the README's MCP section and the public page
+  (`app/[locale]/mcp/page.tsx`, `TOOLS`). Listed in the official MCP
+  Registry as `gg.akavish/akavish` (`apps/web/server.json`): README → MCP
+  server → Registry.
 - **SEO:** `/sitemap.xml` (every page, both languages) and `/news-sitemap.xml`
   (Google News: articles of the last 48 hours, `lib/news-sitemap.ts`), both in
   `robots.txt`; `NewsArticle` JSON-LD on articles, large image previews.

@@ -203,6 +203,7 @@ function Footer() {
         { label: t.footer.about, href: '/about' },
         { label: t.footer.contact, href: '/contact' },
         { label: t.footer.rss, href: feedPath(getLocale()) },
+        { label: t.footer.mcp, href: '/mcp' },
       ],
     },
     {

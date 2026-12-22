@@ -38,6 +38,7 @@ export const en = {
     about: 'About',
     contact: 'Contact',
     rss: 'RSS feed',
+    mcp: 'For AI assistants (MCP)',
     privacy: 'Privacy',
     terms: 'Terms',
     legalNotice: 'Legal notice',
