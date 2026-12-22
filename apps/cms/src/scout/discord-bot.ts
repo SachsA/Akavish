@@ -103,6 +103,8 @@ export interface DraftCard {
   gameFacts?: string[]
   /** TikTok's block (src/social/tiktok-block.ts) and the URL of its image. */
   tiktok?: { choice: TikTokChoice; previewUrl: string }
+  /** The published article closest in meaning, when very close (search/semantic-search.ts). */
+  similar?: { title: string; url: string; score: number } | null
 }
 
 const NO_IMAGE =
@@ -171,6 +173,17 @@ export function draftMessage(card: DraftCard): BotMessage {
           ...(videos ? [{ name: 'Vidéos', value: clip(videos, 1024) }] : []),
           ...(sources ? [{ name: 'Sources', value: clip(sources, 1024) }] : []),
           ...(card.tiktok ? [tiktokField(card.tiktok.choice)] : []),
+          ...(card.similar
+            ? [
+                {
+                  name: '🔁 Déjà traité ?',
+                  value: clip(
+                    `Proche de [${card.similar.title}](<${card.similar.url}>) (${Math.round(card.similar.score * 100)} %)`,
+                    1024,
+                  ),
+                },
+              ]
+            : []),
         ],
         ...(card.image?.url ? { image: { url: card.image.url } } : {}),
         footer: { text: 'Brouillon du scout · rien n’est publié sans ton clic' },

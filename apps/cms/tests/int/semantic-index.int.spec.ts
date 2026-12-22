@@ -11,6 +11,7 @@ import { getPayload, type Payload } from 'payload'
 import config from '@/payload.config'
 import { EMBED_DIMENSIONS, EMBED_PURPOSE, runSemanticIndex } from '@/search/semantic-index'
 import {
+  closestPublished,
   indexReady,
   relatedArticles,
   searchKeywords,
@@ -394,5 +395,15 @@ describe('semantic search (search.ts)', () => {
     expect(related).toContain(ids2.zeldaTwo)
     expect(related).not.toContain(ids2.draft)
     expect(related).not.toContain(ids2.witcher)
+  })
+
+  it("the scout's hint: the published article closest to a draft, when very close", async () => {
+    const close = await closestPublished(payload, 'Steam outage hits the store', {
+      apiKey: 'test',
+      fetch: topicVoyage,
+    })
+    expect(close?.id).toBe(ids2.outage)
+    expect(close?.score).toBeGreaterThan(0.75)
+    expect(await closestPublished(payload, 'anything', { apiKey: '' })).toBeNull()
   })
 })

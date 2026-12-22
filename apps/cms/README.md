@@ -1471,7 +1471,12 @@ the site: the MCP's `semantic_search` tool. `relatedArticles` behind
 `/api/reader-api/search/related?article&limit`: the published articles whose
 English header is closest to this one's, at least `RELATED_MIN_SCORE` (0.5),
 no Voyage call: the website's "Read next" shows them first, then the same
-game, then the same category as before.
+game, then the same category as before. `closestPublished`: a scout draft's
+title and excerpt (one Voyage call) against every published header; at
+`SIMILAR_MIN_SCORE` (0.75) or closer the Discord card gets a "🔁 Déjà
+traité ?" field naming that article with its similarity. A hint only: the
+draft is made and published as before; nothing on any doubt (no key, Voyage
+down). The threshold is a first guess, to adjust from what the cards show.
 
 **The queries it will be judged on:** `src/search/eval-queries.ts`, 32
 queries written with Alex (exact, vague, typos, reworded, esport) and the

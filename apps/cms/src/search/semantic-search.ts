@@ -525,3 +525,42 @@ export const relatedHandler: PayloadHandler = async (req) => {
   const limit = Math.min(Math.max(Number(url.searchParams.get('limit')) || 3, 1), 12)
   return Response.json({ related: await relatedArticles(req.payload, articleId, limit) })
 }
+
+// ─── Step 5: the scout's duplicates, as a hint (2026-12-22) ──────────────────
+
+/** A draft this close to a published article's header gets a "Déjà traité ?" line on its card. */
+export const SIMILAR_MIN_SCORE = 0.75
+
+/**
+ * The published article closest in meaning to a draft (its title and
+ * excerpt against every published header), when it is SIMILAR_MIN_SCORE or
+ * closer. A hint on the Discord card, never a decision: null on any doubt
+ * (no key, Voyage down, nothing indexed, nothing close).
+ */
+export async function closestPublished(
+  payload: Payload,
+  text: string,
+  deps: { apiKey?: string; fetch?: FetchLike } = {},
+): Promise<{ id: number; slug: string; title: string; score: number } | null> {
+  const apiKey = deps.apiKey ?? process.env.VOYAGE_API_KEY
+  if (!apiKey || !text.trim()) return null
+  try {
+    const [vector] = (await voyageEmbed([text], 'document', { apiKey, fetch: deps.fetch })).vectors
+    const v = `[${vector.join(',')}]`
+    const rows = rowsOf<{ id: number; slug: string; title: string; score: number }>(
+      await dbOf(payload).drizzle.execute(sql`
+        SELECT a."id", a."slug", a."title", 1 - (c."embedding" <=> ${v}::vector) AS score
+        FROM "article_chunks" c JOIN "articles" a ON a."id" = c."article_id"
+        WHERE c."position" = 0 AND a."status" = 'published'
+        ORDER BY c."embedding" <=> ${v}::vector
+        LIMIT 1`),
+    )
+    const best = rows[0]
+    return best && Number(best.score) >= SIMILAR_MIN_SCORE
+      ? { ...best, id: Number(best.id), score: Number(best.score) }
+      : null
+  } catch (err) {
+    payload.logger.warn({ msg: '[search] closest published article skipped', error: String(err) })
+    return null
+  }
+}

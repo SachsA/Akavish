@@ -9,6 +9,7 @@ import { thresholdFor } from './score'
 import { checkBudget, recordUsage } from './budget'
 import type { ItemDoc, ScoutContext, SettingsDoc, SourceDoc, StoryDoc } from './context'
 import { draftMessage, sendBotMessage, type DraftCard } from './discord-bot'
+import { closestPublished } from '../search/semantic-search'
 import { socialConfig } from '../social/config'
 import { cardUrl, prepareTikTok } from '../social/post'
 import {
@@ -697,6 +698,20 @@ async function postCard(
     photoHint: c.photoHint,
     gameFacts: c.gameFacts,
     tiktok,
+    // A published article very close in meaning: maybe old news (a hint, 2026-12-22).
+    similar: ctx.config.dryRun
+      ? null
+      : await closestPublished(ctx.payload, `${c.title}\n${c.excerpt ?? ''}`, {
+          fetch: ctx.fetch,
+        }).then((s) =>
+          s
+            ? {
+                title: s.title,
+                url: `${(process.env.WEB_URL || 'https://akavish.gg').replace(/\/+$/, '')}/article/${s.slug}`,
+                score: s.score,
+              }
+            : null,
+        ),
   }
   if (ctx.config.bot && !ctx.config.dryRun) {
     messageId = await sendBotMessage(
