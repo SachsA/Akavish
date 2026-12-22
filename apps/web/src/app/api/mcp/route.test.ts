@@ -71,6 +71,7 @@ describe('/api/mcp route', () => {
       'list_upcoming_releases',
       'search_articles',
       'search_games',
+      'semantic_search',
     ])
   })
 

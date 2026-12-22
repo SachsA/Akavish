@@ -10,7 +10,14 @@ import { sql } from '@payloadcms/db-postgres'
 import { getPayload, type Payload } from 'payload'
 import config from '@/payload.config'
 import { EMBED_DIMENSIONS, EMBED_PURPOSE, runSemanticIndex } from '@/search/semantic-index'
-import { indexReady, searchKeywords, searchSemantic, siteSearch } from '@/search/semantic-search'
+import {
+  indexReady,
+  relatedArticles,
+  searchKeywords,
+  searchPassages,
+  searchSemantic,
+  siteSearch,
+} from '@/search/semantic-search'
 import type { FetchLike } from '@/scout/anthropic'
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -300,6 +307,7 @@ describe('semantic search (search.ts)', () => {
       'The store went down during the sale.',
     )
     await make('draft', 'Zelda draft never published', 'Zelda again.', 'draft')
+    await make('zeldaTwo', 'Ocarina of Time remake sells millions', 'The Zelda remake is a hit.')
     for (let i = 0; i < 10; i++) {
       const out = await runSemanticIndex(payload, {
         apiKey: 'test',
@@ -371,5 +379,20 @@ describe('semantic search (search.ts)', () => {
       { apiKey: 'test', fetch: async () => new Response('down', { status: 503 }) },
     )
     expect(down.engine).toBe('keywords')
+  })
+
+  it('passages: the best one of each article close in meaning, nothing when none is', async () => {
+    const voyage = { apiKey: 'test', fetch: topicVoyage }
+    const hits = await searchPassages(payload, 'panne', 5, voyage)
+    expect(hits[0]?.id).toBe(ids2.outage)
+    expect(hits[0]?.text).toBeTruthy()
+    expect(await searchPassages(payload, `geralt ${RUN2}`, 5, voyage)).toEqual([])
+  })
+
+  it('read next: the published articles close in meaning, never the far ones', async () => {
+    const related = (await relatedArticles(payload, ids2.zelda, 5)).map((r) => r.id)
+    expect(related).toContain(ids2.zeldaTwo)
+    expect(related).not.toContain(ids2.draft)
+    expect(related).not.toContain(ids2.witcher)
   })
 })

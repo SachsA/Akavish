@@ -1464,6 +1464,15 @@ keeps the older search as its fallback, also used while nothing is indexed
 (the endpoint answers 503: a fresh clone, the CI, no `VOYAGE_API_KEY`). `GET /api/search/eval` scores
 `keywords`, `semantic` and `site` (the threshold included).
 
+**Step 5, more uses (2026-12-22).** `searchPassages` behind
+`/api/reader-api/search/passages?q&limit` (READER_API_SECRET): the articles
+closest in meaning, each with its best passage (any language), same floor as
+the site: the MCP's `semantic_search` tool. `relatedArticles` behind
+`/api/reader-api/search/related?article&limit`: the published articles whose
+English header is closest to this one's, at least `RELATED_MIN_SCORE` (0.5),
+no Voyage call: the website's "Read next" shows them first, then the same
+game, then the same category as before.
+
 **The queries it will be judged on:** `src/search/eval-queries.ts`, 32
 queries written with Alex (exact, vague, typos, reworded, esport) and the
 production slugs a good search puts in its top 3.

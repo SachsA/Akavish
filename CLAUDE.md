@@ -144,7 +144,9 @@ updated **root** `pnpm-lock.yaml` (CI uses `--frozen-lockfile` and will fail oth
   slugs export `generateStaticParams() { return [] }`.
 - **Search:** since 2026-12-22 `/api/search` asks the CMS's search first
   (`/api/reader-api/search/articles`, `apps/cms/src/search/semantic-search.ts`):
-  by meaning on `/search` and for the MCP, by keywords for the header's
+  by meaning on `/search` and for the MCP (`search_articles`, and
+  `semantic_search` with passages), "Read next" closest in meaning first, by
+  keywords for the header's
   suggestions (`suggest=1`) and when nothing is close in meaning (`MIN_SCORE`).
   If it fails, the older path: the CMS (Postgres `ILIKE`) by default and
   switches to Meilisearch when `MEILISEARCH_HOST` is set (indexing hooks in the

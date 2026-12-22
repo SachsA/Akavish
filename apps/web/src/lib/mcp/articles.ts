@@ -1,7 +1,7 @@
 // MCP tools for Akavish public articles: search_articles, get_article, list_latest_articles.
 import type { McpServer } from '@modelcontextprotocol/server'
 import { z } from 'zod'
-import { searchPublishedArticles } from '@/lib/article-search'
+import { searchPassages, searchPublishedArticles } from '@/lib/article-search'
 import { isInLanguage } from '@/lib/i18n/content'
 import { log } from '@/lib/log'
 import { fetchArticleBySlug, fetchArticles } from '@/lib/payload'
@@ -32,11 +32,26 @@ export const articleSummarySchema = z.object({
 
 export type ArticleSummary = z.infer<typeof articleSummarySchema>
 
+export const semanticSearchOutputSchema = z.object({
+  query: z.string(),
+  lang: z.enum(['en', 'fr']),
+  results: z.array(
+    z.object({
+      slug: z.string(),
+      title: z.string(),
+      url: z.string(),
+      passage: z.string(),
+      passageLang: z.enum(['en', 'fr']),
+      score: z.number(),
+    })
+  ),
+})
+
 export const searchArticlesOutputSchema = z.object({
   query: z.string(),
   lang: z.enum(['en', 'fr']),
   total: z.number(),
-  engine: z.enum(['cms', 'meilisearch']),
+  engine: z.enum(['cms', 'meilisearch', 'semantic', 'keywords']),
   articles: z.array(articleSummarySchema),
 })
 
@@ -136,6 +151,45 @@ export function registerArticleTools(server: McpServer): void {
       } catch (error) {
         log.error('MCP tool failed', { tool: 'search_articles', error })
         return toolError('Unable to search articles right now. Please try again later.')
+      }
+    }
+  )
+
+  server.registerTool(
+    'semantic_search',
+    {
+      title: 'Semantic search with passages',
+      description:
+        'Find the akavish.gg articles closest in meaning to a question or topic, each with its most relevant passage (about 300 words, English or French) to quote or answer from, plus its URL. Returns nothing when no article is close enough. Use get_article for the full text. Read-only.',
+      inputSchema: {
+        query: z.string().trim().min(1).max(300).describe('A question or topic, in English or French.'),
+        limit: z.number().int().min(1).max(10).default(5).describe('Maximum number of articles (default 5, max 10).'),
+        lang: langSchema,
+      },
+      outputSchema: semanticSearchOutputSchema,
+      annotations: READ_ONLY_ANNOTATIONS,
+    },
+    async ({ query, limit, lang }) => {
+      try {
+        const hits = await searchPassages(query, limit)
+        const results = hits.map((h) => ({
+          slug: h.slug,
+          title: h.title,
+          url: publicUrl(lang, `/article/${h.slug}`),
+          passage: h.text,
+          passageLang: h.locale === 'fr' ? ('fr' as const) : ('en' as const),
+          score: Math.round(h.score * 1000) / 1000,
+        }))
+        const text = results.length
+          ? [
+              `${results.length} article(s) close in meaning to "${query}":`,
+              ...results.map((r, i) => `\n${i + 1}. ${r.title}\n   URL: ${r.url}\n   Passage: ${r.passage}`),
+            ].join('\n')
+          : `No article on akavish.gg is close enough in meaning to "${query}".`
+        return toolSuccess(text, { query, lang, results })
+      } catch (error) {
+        log.error('MCP tool failed', { tool: 'semantic_search', error })
+        return toolError('Semantic search is unavailable right now. Try search_articles instead.')
       }
     }
   )

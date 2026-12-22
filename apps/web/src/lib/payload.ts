@@ -738,12 +738,25 @@ function baseParams(excludeId: string): URLSearchParams {
   return qs
 }
 
+/** The published articles closest in meaning to this one (CMS, READER_API_SECRET), in order. */
+async function fetchRelatedByMeaning(articleId: string, limit: number): Promise<Article[]> {
+  const secret = process.env.READER_API_SECRET
+  if (!secret) return []
+  const qs = new URLSearchParams({ article: articleId, limit: String(limit) })
+  const res = await cmsFetch(`${CMS_URL}/api/reader-api/search/related?${qs.toString()}`, {
+    headers: { authorization: `Bearer ${secret}` },
+    next: { revalidate: CACHE.lists, tags: [TAGS.articles] },
+  })
+  if (!res.ok) return []
+  const { related } = (await res.json()) as { related: Array<{ id: number }> }
+  return fetchArticlesByIds(related.map((r) => r.id))
+}
+
 /**
  * Articles to suggest at the end of `article`.
  *
- * Same game first (the strongest signal a reader cares about), then topped up
- * with the same category so the section is never half-empty on a game with only
- * one article. Returns fewer than `limit` — or nothing — rather than padding
+ * Closest in meaning first (since 2026-12-22), then the same game, then
+ * topped up with the same category so the section is never half-empty. Returns fewer than `limit` — or nothing — rather than padding
  * with unrelated content.
  */
 export async function fetchRelatedArticles(article: Article, limit = 3): Promise<Article[]> {
@@ -759,7 +772,12 @@ export async function fetchRelatedArticles(article: Article, limit = 3): Promise
     }
   }
 
-  if (article.game?.id) {
+  // Closest in meaning first (2026-12-22, the CMS's article vectors: no AI
+  // call, apps/cms/src/search/semantic-search.ts). Then the same game, then
+  // the same category, as before, for an article not indexed yet.
+  push(await fetchRelatedByMeaning(article.id, limit).catch(() => []))
+
+  if (collected.length < limit && article.game?.id) {
     const qs = baseParams(article.id)
     qs.set('where[and][2][game][equals]', article.game.id)
     qs.set('sort', '-publishedAt')

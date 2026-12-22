@@ -77,6 +77,8 @@ import { esportRawHandler, runEsportSync } from './esport/sync'
 import { runEsportDescriptions } from './esport/descriptions'
 import { runSemanticIndex } from './search/semantic-index'
 import {
+  passagesHandler,
+  relatedHandler,
   searchArticlesHandler,
   searchEvalHandler,
   siteSearchHandler,
@@ -276,6 +278,9 @@ export default buildConfig({
     { path: '/search/eval', method: 'get', handler: searchEvalHandler },
     // The website's article search (READER_API_SECRET, step 4).
     { path: '/reader-api/search/articles', method: 'get', handler: siteSearchHandler },
+    // Step 5: passages for the MCP's semantic_search, "Read next" by meaning.
+    { path: '/reader-api/search/passages', method: 'get', handler: passagesHandler },
+    { path: '/reader-api/search/related', method: 'get', handler: relatedHandler },
     // Reader accounts and saved articles, for the website (READER_API_SECRET)
     // and Clerk's webhook (signed). Details in src/lib/readers.ts.
     { path: '/reader-api/sync', method: 'post', handler: readerSyncHandler },

@@ -7,8 +7,10 @@ const mockSearchPublishedArticles = vi.fn()
 const mockFetchArticleBySlug = vi.fn()
 const mockFetchArticles = vi.fn()
 
+const mockSearchPassages = vi.fn()
 vi.mock('@/lib/article-search', () => ({
   searchPublishedArticles: (...args: unknown[]) => mockSearchPublishedArticles(...args),
+  searchPassages: (...args: unknown[]) => mockSearchPassages(...args),
 }))
 
 vi.mock('@/lib/payload', () => ({
@@ -115,6 +117,39 @@ describe('MCP article tools', () => {
       expect(structured.lang).toBe('fr')
       expect(structured.articles[0].url).toBe('http://localhost:3000/fr/article/gta-vi-review')
       expect(structured.articles[0].game).toBe('Grand Theft Auto VI')
+    })
+  })
+
+  it('semantic_search returns each article with its passage, or says none is close', async () => {
+    mockSearchPassages.mockResolvedValueOnce([
+      {
+        id: 1,
+        slug: 'witcher-4',
+        title: 'The Witcher 4',
+        locale: 'en',
+        position: 2,
+        text: 'Ciri leads.',
+        score: 0.71234,
+      },
+    ])
+    await withClient(async (client) => {
+      const result = await client.callTool({
+        name: 'semantic_search',
+        arguments: { query: 'who is the hero', lang: 'en' },
+      })
+      expect(result.isError).toBeFalsy()
+      const structured = result.structuredContent as { results: Array<{ passage: string; url: string; score: number }> }
+      expect(structured.results[0]).toMatchObject({
+        passage: 'Ciri leads.',
+        url: 'http://localhost:3000/article/witcher-4',
+        score: 0.712,
+      })
+    })
+    mockSearchPassages.mockResolvedValueOnce([])
+    await withClient(async (client) => {
+      const result = await client.callTool({ name: 'semantic_search', arguments: { query: 'crêpes' } })
+      expect(result.isError).toBeFalsy()
+      expect(JSON.stringify(result.content)).toContain('No article')
     })
   })
 

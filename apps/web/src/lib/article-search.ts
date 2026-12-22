@@ -87,6 +87,35 @@ async function viaSemantic(
   }
 }
 
+/** One article and its passage closest in meaning to a query (the MCP's semantic_search). */
+export interface PassageHit {
+  id: number
+  slug: string
+  title: string
+  locale: string
+  position: number
+  text: string
+  score: number
+}
+
+/**
+ * The articles closest in meaning to `q`, each with its best passage (the
+ * CMS's /reader-api/search/passages). Throws when the CMS's search is
+ * unavailable (no READER_API_SECRET, nothing indexed, Voyage down).
+ */
+export async function searchPassages(q: string, limit = 5): Promise<PassageHit[]> {
+  const secret = process.env.READER_API_SECRET
+  if (!secret) throw new Error('READER_API_SECRET is not set')
+  const qs = new URLSearchParams({ q, limit: String(limit) })
+  const res = await fetch(`${CMS_URL}/api/reader-api/search/passages?${qs.toString()}`, {
+    headers: { authorization: `Bearer ${secret}` },
+    next: { revalidate: 60 },
+    signal: AbortSignal.timeout(8_000),
+  })
+  if (!res.ok) throw new Error(`CMS passages responded ${res.status}`)
+  return ((await res.json()) as { hits: PassageHit[] }).hits
+}
+
 async function viaMeilisearch(
   query: SearchQuery,
   limit: number,

@@ -15,8 +15,13 @@ const ENDPOINT = `${SITE_URL}/api/mcp`
 const TOOLS = [
   {
     name: 'search_articles',
-    en: 'Search the published articles, by section if you like',
-    fr: 'Cherche dans les articles publiés, par rubrique si besoin',
+    en: 'Search the published articles by meaning, by section if you like',
+    fr: 'Cherche dans les articles publiés par le sens, par rubrique si besoin',
+  },
+  {
+    name: 'semantic_search',
+    en: 'The articles closest in meaning to a question, each with the passage that answers it',
+    fr: 'Les articles les plus proches d’une question par le sens, chacun avec le passage qui y répond',
   },
   {
     name: 'get_article',

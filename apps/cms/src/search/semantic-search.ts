@@ -423,3 +423,105 @@ export const siteSearchHandler: PayloadHandler = async (req) => {
   })
   return Response.json(result)
 }
+
+// ─── Step 5: passages for the MCP, "Read next" (2026-12-22) ──────────────────
+
+export interface PassageHit {
+  id: number
+  slug: string
+  title: string
+  locale: string
+  /** 0 the header, 1… the body's passages. */
+  position: number
+  text: string
+  score: number
+}
+
+/**
+ * The articles closest in meaning to a query, each with its best passage
+ * (the MCP's `semantic_search`, for assistants to quote). Same floor as the
+ * site (`keepRelevant`): nothing when nothing is close.
+ */
+export async function searchPassages(
+  payload: Payload,
+  q: string,
+  limit = 5,
+  deps: { apiKey?: string; fetch?: FetchLike; vector?: number[] } = {},
+): Promise<PassageHit[]> {
+  const vector = deps.vector ?? (await queryVector(q, deps))
+  const v = `[${vector.join(',')}]`
+  const rows = rowsOf<PassageHit>(
+    await dbOf(payload).drizzle.execute(sql`
+      SELECT * FROM (
+        SELECT DISTINCT ON (c."article_id")
+          c."article_id" AS id, a."slug", a."title", c."locale", c."position", c."text",
+          1 - (c."embedding" <=> ${v}::vector) AS score
+        FROM "article_chunks" c JOIN "articles" a ON a."id" = c."article_id"
+        WHERE a."status" = 'published'
+        ORDER BY c."article_id", c."embedding" <=> ${v}::vector
+      ) best
+      ORDER BY score DESC
+      LIMIT ${Math.min(limit, 20) * 3}`),
+  )
+  return keepRelevant(rows.map((r) => ({ ...r, id: Number(r.id), score: Number(r.score) }))).slice(
+    0,
+    limit,
+  )
+}
+
+/** "Read next" by meaning: at least this close (headers), calibrated by eye on 2026-12-22. */
+export const RELATED_MIN_SCORE = 0.5
+
+/**
+ * The published articles whose header is closest in meaning to this one's
+ * (English headers, the French when it has no English one). No Voyage call:
+ * the vectors are already there.
+ */
+export async function relatedArticles(
+  payload: Payload,
+  articleId: number,
+  limit = 3,
+): Promise<Array<{ id: number; score: number }>> {
+  const rows = rowsOf<{ id: number; score: number }>(
+    await dbOf(payload).drizzle.execute(sql`
+      WITH me AS (
+        SELECT "embedding" FROM "article_chunks"
+        WHERE "article_id" = ${articleId} AND "position" = 0
+        ORDER BY ("locale" = 'en') DESC LIMIT 1
+      )
+      SELECT c."article_id" AS id, 1 - (c."embedding" <=> me."embedding") AS score
+      FROM "article_chunks" c JOIN "articles" a ON a."id" = c."article_id", me
+      WHERE c."position" = 0 AND c."locale" = 'en' AND c."article_id" <> ${articleId}
+        AND a."status" = 'published'
+      ORDER BY c."embedding" <=> me."embedding"
+      LIMIT ${Math.min(limit, 12)}`),
+  )
+  return rows
+    .map((r) => ({ id: Number(r.id), score: Number(r.score) }))
+    .filter((r) => r.score >= RELATED_MIN_SCORE)
+}
+
+/** GET /api/reader-api/search/passages?q&limit (READER_API_SECRET): the MCP's semantic_search. */
+export const passagesHandler: PayloadHandler = async (req) => {
+  const denied = checkSecret(req.headers)
+  if (denied) return denied
+  const url = new URL(req.url ?? '', 'http://x')
+  const q = (url.searchParams.get('q') ?? '').trim().slice(0, 300)
+  if (!q) return Response.json({ error: 'q is required' }, { status: 400 })
+  if (!(await indexReady(req.payload)))
+    return Response.json({ error: 'search index empty' }, { status: 503 })
+  const limit = Math.min(Math.max(Number(url.searchParams.get('limit')) || 5, 1), 10)
+  return Response.json({ hits: await searchPassages(req.payload, q, limit) })
+}
+
+/** GET /api/reader-api/search/related?article&limit (READER_API_SECRET): "Read next". */
+export const relatedHandler: PayloadHandler = async (req) => {
+  const denied = checkSecret(req.headers)
+  if (denied) return denied
+  const url = new URL(req.url ?? '', 'http://x')
+  const articleId = Number(url.searchParams.get('article'))
+  if (!Number.isInteger(articleId) || articleId <= 0)
+    return Response.json({ error: 'article id' }, { status: 400 })
+  const limit = Math.min(Math.max(Number(url.searchParams.get('limit')) || 3, 1), 12)
+  return Response.json({ related: await relatedArticles(req.payload, articleId, limit) })
+}

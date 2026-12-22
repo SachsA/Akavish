@@ -332,6 +332,7 @@ function; our tools never change).
 | Tool | What it returns |
 | ---- | --------------- |
 | `search_articles` | Published articles for a query, by meaning (same search as `/search`), filter by section |
+| `semantic_search` | The articles closest in meaning to a question, each with its most relevant passage (~300 words) to quote; nothing when none is close |
 | `get_article` | One article: text (Markdown, cut at ~8,000 characters), score, game, tags, spoiler warning |
 | `list_latest_articles` | The newest articles, by section |
 | `search_games` | Games by name or acronym ("GTA", "CS2"), DLC excluded |
