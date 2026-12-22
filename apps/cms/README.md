@@ -1239,7 +1239,12 @@ fallback says it next time.
 the post's URL, or the error. A failure is reported and kept, never retried on
 its own: `POST /api/social/post {"article": <id or slug>, "networks"?: [...]}`
 (editors) tries again. The job reports one line per article in the scout's
-Discord channel ("📣 Réseaux · …").
+Discord channel ("📣 Réseaux · …"). Since 2026-12-22 a failed network gets a
+"🔁 Relancer <network>" button under that line, one per failed network
+(`soc:retry:<article>:<network>`, `retryButtons` / `handleRetryInteraction`,
+bot only): a click queues that network alone now and greys the button out
+("⏳ TikTok relancé"); the run reports in a new line, with a button again if it
+fails again. Already posted: it says so and does nothing.
 
 **Never twice** (2026-12-15, the Luminosity article went out twice on Discord,
 Facebook and Instagram: two jobs for the same article ran in the same second

@@ -42,6 +42,7 @@ import {
 import { gatherReport, reportText } from './report'
 import { makeContext } from './run'
 import { handleTikTokInteraction, tiktokOnPublish } from '../social/tiktok-interactions'
+import { handleRetryInteraction } from '../social/post'
 
 interface Interaction {
   type: number
@@ -149,6 +150,20 @@ export async function handleInteraction(
       return await handleTikTokInteraction(payload, i as never)
     } catch (err) {
       payload.logger.error({ msg: '[social] tiktok interaction failed', error: String(err) })
+      return json(
+        ephemeral(`Ça n’a pas marché : ${err instanceof Error ? err.message : String(err)}`),
+      )
+    }
+  }
+
+  // "🔁 Relancer <network>" under a 📣 Réseaux line (src/social/post.ts).
+  if ((i.data?.custom_id ?? '').startsWith('soc:retry:')) {
+    try {
+      return json(
+        await handleRetryInteraction(payload, i.data?.custom_id ?? '', i.message as never),
+      )
+    } catch (err) {
+      payload.logger.error({ msg: '[social] retry click failed', error: String(err) })
       return json(
         ephemeral(`Ça n’a pas marché : ${err instanceof Error ? err.message : String(err)}`),
       )

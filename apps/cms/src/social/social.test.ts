@@ -11,6 +11,8 @@ import {
   networkOn,
   reportLine,
   encodedUrl,
+  retryButtons,
+  retryClicked,
 } from './post'
 import {
   discordAnnouncement,
@@ -471,5 +473,42 @@ describe('encodedUrl', () => {
       'https://media.akavish.gg/a%20b.png',
     )
     expect(encodedUrl('not a url')).toBeNull()
+  })
+})
+
+describe('retry buttons', () => {
+  it('adds one button per failed network, none when nothing failed', () => {
+    expect(retryButtons([{ network: 'discord', status: 'posted' }], 7)).toEqual([])
+    const rows = retryButtons(
+      [
+        { network: 'discord', status: 'posted' },
+        { network: 'facebook', status: 'failed', detail: 'x' },
+        { network: 'tiktok', status: 'failed', detail: 'y' },
+        { network: 'instagram', status: 'queued', detail: 'dans 5 min' },
+      ],
+      7,
+    ) as Array<{ components: Array<{ label: string; custom_id: string }> }>
+    expect(rows[0].components.map((b) => [b.label, b.custom_id])).toEqual([
+      ['🔁 Relancer Facebook', 'soc:retry:7:facebook'],
+      ['🔁 Relancer TikTok', 'soc:retry:7:tiktok'],
+    ])
+  })
+
+  it('greys out the clicked button only', () => {
+    const rows = retryButtons(
+      [
+        { network: 'facebook', status: 'failed' },
+        { network: 'tiktok', status: 'failed' },
+      ],
+      7,
+    )
+    const after = retryClicked(rows, 'soc:retry:7:tiktok') as Array<{
+      components: Array<{ label: string; disabled?: boolean }>
+    }>
+    expect(after[0].components).toMatchObject([
+      { label: '🔁 Relancer Facebook' },
+      { label: '⏳ TikTok relancé', disabled: true },
+    ])
+    expect(after[0].components[0].disabled).toBeUndefined()
   })
 })

@@ -758,12 +758,82 @@ export function reportLine(results: NetworkResult[], title: string): string {
   return `📣 **Réseaux** · « ${title} » : ${parts.join(' · ')}`.slice(0, 1900)
 }
 
+/**
+ * One "🔁 Relancer <network>" button per failed network under the report line
+ * (`soc:retry:<articleId>:<network>`, scout/interactions.ts), each on its own.
+ * None when nothing failed. Pure, tested.
+ */
+export function retryButtons(results: NetworkResult[], articleId: number): unknown[] {
+  const failed = [...new Set(results.filter((r) => r.status === 'failed').map((r) => r.network))]
+  if (!failed.length) return []
+  return [
+    {
+      type: 1,
+      components: failed.slice(0, 5).map((network) => ({
+        type: 2,
+        style: 2,
+        label: `🔁 Relancer ${NAME[network]}`,
+        custom_id: `soc:retry:${articleId}:${network}`,
+      })),
+    },
+  ]
+}
+
 function reportToDiscord(payload: Payload) {
   return async (results: NetworkResult[], a: SocialArticle) => {
-    await makeContext(payload)
-      .notify({ content: reportLine(results, a.title) })
+    const ctx = makeContext(payload)
+    // Buttons need the bot (a plain webhook can't carry them).
+    const components = ctx.config.bot ? retryButtons(results, Number(a.id)) : []
+    await ctx
+      .notify({
+        content: reportLine(results, a.title),
+        ...(components.length ? { components } : {}),
+      } as never)
       .catch(() => undefined)
   }
+}
+
+/**
+ * A click on "🔁 Relancer <network>" (scout/interactions.ts, owner checked):
+ * that network alone goes back in the queue now, the button turns into
+ * "relancé". The run reports in a new line, with a button again if it fails.
+ */
+export async function handleRetryInteraction(
+  payload: Payload,
+  customId: string,
+  message: { components?: unknown[] } = {},
+): Promise<Record<string, unknown>> {
+  const [, , idRaw, net] = customId.split(':')
+  const articleId = Number(idRaw)
+  const network = net as Network
+  const say = (content: string) => ({
+    type: 4,
+    data: { content, flags: 64, allowed_mentions: { parse: [] } },
+  })
+  if (!Number.isFinite(articleId) || !NETWORKS.includes(network)) return say('Bouton inconnu.')
+  const row = await getRow(payload, articleId, network)
+  if (row?.status === 'posted') return say(`Déjà publié sur ${NAME[network]}.`)
+  await queueSocialPost(payload, articleId, { delayMs: 0, networks: [network], retryFailed: true })
+  return { type: 7, data: { components: retryClicked(message.components, customId) } }
+}
+
+/** The clicked button greyed out as "relancé", the others left as they are. Pure, tested. */
+export function retryClicked(components: unknown[] | undefined, customId: string): unknown[] {
+  return (components ?? []).map((row) => {
+    const r = row as { components?: Array<Record<string, unknown>> }
+    return {
+      ...r,
+      components: (r.components ?? []).map((b) =>
+        b.custom_id === customId
+          ? {
+              ...b,
+              label: `⏳ ${String(b.label ?? '').replace(/^🔁 Relancer /, '')} relancé`,
+              disabled: true,
+            }
+          : b,
+      ),
+    }
+  })
 }
 
 // ─── Endpoint ────────────────────────────────────────────────────────────────
