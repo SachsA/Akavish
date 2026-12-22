@@ -53,6 +53,7 @@ import * as migration_20261216_110000_game_stats_backfill from './20261216_11000
 import * as migration_20261216_130653_drop_list_before from './20261216_130653_drop_list_before'
 import * as migration_20261216_154312_runs_with_dlc from './20261216_154312_runs_with_dlc'
 import * as migration_20261217_113652_reader_profiles from './20261217_113652_reader_profiles'
+import * as migration_20261222_104805_semantic_search from './20261222_104805_semantic_search'
 
 export const migrations = [
   {
@@ -329,5 +330,10 @@ export const migrations = [
     up: migration_20261217_113652_reader_profiles.up,
     down: migration_20261217_113652_reader_profiles.down,
     name: '20261217_113652_reader_profiles',
+  },
+  {
+    up: migration_20261222_104805_semantic_search.up,
+    down: migration_20261222_104805_semantic_search.down,
+    name: '20261222_104805_semantic_search',
   },
 ]

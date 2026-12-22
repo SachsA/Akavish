@@ -1206,7 +1206,10 @@ recover from a mistake noticed days later.
 
 **Drill: check a dump without touching anything.** Restore into a throwaway
 `akavish_restore` database in the local Docker Postgres (your seeded `akavish`
-DB is left alone), check it, drop it. Worth repeating every few months.
+DB is left alone), check it, drop it. Worth repeating every few months. The
+dump holds the `vector` and `pg_trgm` extensions since 2026-12-22 (semantic
+search): restore into the `pgvector/pgvector:pg17` image of
+`docker-compose.yml`, not a plain `postgres` one.
 
 ```bash
 docker compose up -d
@@ -1829,6 +1832,8 @@ account (GTA 6 radio song, Helldivers 2 from the demo), kept until then.
 | `SCOUT_DISCORD_WEBHOOK_URL` | `https://discord.com/api/webhooks/…` | AI scout digests (§11) |
 | `SCOUT_MONTHLY_BUDGET_USD` / `SCOUT_DAILY_BUDGET_USD` | `50` / `5` | Optional caps (§11) |
 | `TRANSLATE_MONTHLY_BUDGET_USD` | `30` | Optional cap for the French translations (§12) and the cards' hook lines (`hookArticle`, 2026-12-10), separate from the scout's |
+| `VOYAGE_API_KEY` | `pa-…` | **Secret.** Voyage AI embeddings of the articles for the search (`semanticIndex` job, since 2026-12-22, `apps/cms/README.md` → Semantic search). Unset → nothing embedded |
+| `SEMANTIC_INDEX_TOKENS_PER_RUN` | `9000` | Optional: tokens the indexing sends a minute. 9,000 fits Voyage's limits without a payment method (3 requests, 10,000 tokens a minute); with one, 200000 indexes everything in minutes |
 | `ESPORT_DESC_MONTHLY_BUDGET_USD` | `10` | Optional cap for the esport descriptions (`esportDescriptions` job, since 2026-12-02), separate from the scout's. `ESPORT_DESCRIPTIONS=off` stops the job |
 | `DISCORD_BOT_TOKEN`   | `…`                              | **Secret**, scout bot (§11)         |
 | `DISCORD_APPLICATION_ID` / `DISCORD_PUBLIC_KEY` | `…` | Scout bot, developer portal (§11) |

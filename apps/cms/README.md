@@ -1382,6 +1382,44 @@ through that file; if it's stale the admin panel fails to boot and renders a
 **blank page** (the server still returns HTML, so it looks like the site is up).
 Same goes for `pnpm generate:types` if you changed collections.
 
+## Semantic search (`src/search/`, 2026-12-22)
+
+Being built in steps (PROGRESS → Semantic search): the same search three
+ways, keywords, meaning and both, compared on real queries, the winner kept.
+
+**Step 1, the index.** Every published article, in English and in French
+once translated (`fr.status` auto or edited), is cut into passages: a header
+(title, excerpt, game, tags) and ~300-word chunks of its text, 50 words
+shared between neighbours. Each passage gets a vector from Voyage AI
+(`voyage-4`, 1024 dimensions, multilingual, `input_type: document`) and a
+full-text vector (`english` or `french`, the header's words weighted A), both
+in `article_chunks` (migration `20261222_104805_semantic_search`: the
+`vector` and `pg_trgm` extensions, an HNSW index on the vectors, GIN on the
+full text and on the headers' trigrams for typos). The table is ours, not a
+Payload collection: read and written in SQL; deleting an article deletes its
+passages.
+
+The `semanticIndex` task runs every minute (queue `search`): it deletes the
+passages of articles no longer published, then takes the published ones
+whose passages are missing, older than the article (`checked_at` <
+`updated_at`) or from another model. A language whose text didn't change
+(same `source_hash`) is only stamped as checked, no call; a changed one is
+cut and embedded again. One Voyage request a run, at most
+`SEMANTIC_INDEX_TOKENS_PER_RUN` estimated tokens (9,000 by default: Voyage
+allows 3 requests and 10,000 tokens a minute without a payment method; with
+one, raise it to index everything at once). A 429 or an error stops the run;
+the next one takes over. Nothing without `VOYAGE_API_KEY`. Each request is
+logged in Scout usage (purpose `embeddings`, 0.06 $ per million tokens after
+Voyage's free 200 million), outside the scout's budget. Bumping
+`CHUNKER_VERSION` or `EMBED_MODEL` re-embeds everything.
+
+Check it in SQL: `SELECT locale, count(*), count(DISTINCT article_id) FROM
+article_chunks GROUP BY 1;`
+
+**The queries it will be judged on:** `src/search/eval-queries.ts`, 32
+queries written with Alex (exact, vague, typos, reworded, esport) and the
+production slugs a good search puts in its top 3.
+
 ## Search indexing (Meilisearch)
 
 The CMS keeps a Meilisearch `articles` index in sync with published content:

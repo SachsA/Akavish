@@ -13,8 +13,9 @@ services:
   postgres:
     # Keep the major version in step with production (shown in the Neon
     # console) and with PG_MAJOR in .github/workflows/backup.yml, so a prod
-    # dump restores cleanly here.
-    image: postgres:17
+    # dump restores cleanly here. With pgvector (the search's vectors,
+    # 2026-12-22): Neon has it built in, the plain postgres image doesn't.
+    image: pgvector/pgvector:pg17
     container_name: akavish-postgres
     ports:
       # Override if a locally installed Postgres already holds 5432, e.g.

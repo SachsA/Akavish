@@ -36,6 +36,7 @@ VAT, on the 29th), used to build the site.
 | UptimeRobot | Uptime checks (web + CMS) | Free plan |
 | GitHub | Code, CI, backup workflow | Free. Private since 2026-12-01 (it was public: prospecting emails quoted it): Actions count then, 2,000 free minutes a month; November used ~1,800 (218 CI pushes of ~5-7 min, Dependabot, the nightly backup), ~1,450 once docs-only pushes skip CI. Watch Settings → Billing → Actions if pushes pile up |
 | Discord | Scout bot, channels, new articles on the public channel (webhook) | Free |
+| Voyage AI | Embeddings of the articles for the semantic search (since 2026-12-22, voyage-4) | 200 million free tokens, then 0.06 $ per million: the ~800 articles in two languages are ~3 million tokens, each new article a few thousand. Logged in Scout usage (purpose `embeddings`), outside the scout's budget. Without a payment method Voyage allows 3 requests and 10,000 tokens a minute (the indexing stays under it) |
 | Meta Graph API | New articles on the Facebook Page and Instagram (since 2026-12-08) | Free; Instagram: 100 API posts a day per account |
 | TikTok Content Posting API | New articles on TikTok when picked on the Discord card (since 2026-12-08) | Free; about 15 posts a day per account |
 

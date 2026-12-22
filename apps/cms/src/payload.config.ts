@@ -75,6 +75,7 @@ import { EsportPlayers } from './collections/esport/EsportPlayers'
 import { esportRetagHandler, runCompetitionSync } from './esport/competitions-sync'
 import { esportRawHandler, runEsportSync } from './esport/sync'
 import { runEsportDescriptions } from './esport/descriptions'
+import { runSemanticIndex } from './search/semantic-index'
 import { discordInteractionsHandler, runDraftJob, scoutReportHandler } from './scout/interactions'
 import { scoutConfig } from './scout/config'
 import { registerCommands } from './scout/discord-commands'
@@ -352,6 +353,8 @@ export default buildConfig({
       { cron: '* * * * *', queue: 'hooks', limit: 10 },
       // Game pages (lib/game-details.ts).
       { cron: '* * * * *', queue: 'games' },
+      // Articles as passages and vectors for the search (src/search/semantic-index.ts).
+      { cron: '* * * * *', queue: 'search' },
     ],
     tasks: [
       {
@@ -484,6 +487,18 @@ export default buildConfig({
         retries: 0,
         handler: async ({ req }) => {
           const run = await runGameDetails(req.payload)
+          return { output: { run } }
+        },
+      },
+      {
+        // Every minute: published articles cut into passages and embedded
+        // (Voyage), passages of unpublished ones dropped
+        // (src/search/semantic-index.ts). Nothing without VOYAGE_API_KEY.
+        slug: 'semanticIndex',
+        schedule: [{ cron: '20 * * * * *', queue: 'search', hooks: releaseFirst }],
+        retries: 0,
+        handler: async ({ req }) => {
+          const run = await runSemanticIndex(req.payload)
           return { output: { run } }
         },
       },

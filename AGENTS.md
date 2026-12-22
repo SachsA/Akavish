@@ -172,6 +172,12 @@ updated **root** `pnpm-lock.yaml` (CI uses `--frozen-lockfile` and will fail oth
   (`app/[locale]/mcp/page.tsx`, `TOOLS`). Listed in the official MCP
   Registry as `gg.akavish/akavish` (`apps/web/server.json`): README → MCP
   server → Registry.
+- **Semantic search** (being built since 2026-12-22, PROGRESS → Semantic
+  search): `article_chunks` (pgvector + full text, our own table, written in
+  SQL) filled every minute by the `semanticIndex` job
+  (`apps/cms/src/search/semantic-index.ts`, Voyage `voyage-4`, EN and FR
+  passages). Local and CI Postgres must be `pgvector/pgvector:pg17`. The
+  queries the searches are judged on: `src/search/eval-queries.ts`.
 - **SEO:** `/sitemap.xml` (every page, both languages) and `/news-sitemap.xml`
   (Google News: articles of the last 48 hours, `lib/news-sitemap.ts`), both in
   `robots.txt`; `NewsArticle` JSON-LD on articles, large image previews.
