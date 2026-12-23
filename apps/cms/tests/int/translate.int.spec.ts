@@ -222,6 +222,75 @@ describe('French version', () => {
     )
   })
 
+  it('a whole answer with the wrong count: the segments again, a few at a time', async () => {
+    const doc = await payload.create({
+      collection: 'articles',
+      data: {
+        title: `${RUN} Stubborn count`,
+        excerpt: 'Counts.',
+        content: body('Stubborn one'),
+        category: 'news',
+        status: 'published',
+        _status: 'published',
+        author: authorId,
+      } as never,
+      overrideAccess: true,
+    })
+    created.push({ collection: 'articles', id: doc.id })
+    // The whole article: one segment short, every time; a few segments: right.
+    const seen: string[] = []
+    const shortWhole: FetchLike = async (url, init) => {
+      const req = JSON.parse(String(init.body)) as {
+        tools: Array<{ name: string }>
+        messages: Array<{ content: string }>
+      }
+      seen.push(req.tools[0].name)
+      if (req.tools[0].name === 'french_segments') {
+        const { segments } = JSON.parse(req.messages[0].content) as { segments: string[] }
+        return Response.json({
+          content: [
+            {
+              type: 'tool_use',
+              name: 'french_segments',
+              input: { segments: segments.map((x) => `FR ${x}`) },
+            },
+          ],
+          usage: { input_tokens: 100, output_tokens: 50 },
+        })
+      }
+      const res = await fakeClaude(url, init)
+      const data = (await res.json()) as { content: Array<{ input: { segments: string[] } }> }
+      data.content[0].input.segments.pop()
+      return Response.json(data)
+    }
+    expect(await translateArticle(payload, doc.id, { fetchImpl: shortWhole, apiKey: 'test' })).toBe(
+      'translated',
+    )
+    expect(seen.slice(0, 3)).toEqual(['french_version', 'french_version', 'french_segments'])
+    const fr = await article(doc.id)
+    expect(fr.fr?.title).toBe(`FR ${RUN} Stubborn count`)
+    expect(fr.fr?.status).toBe('auto')
+    expect(JSON.stringify(fr.fr?.content)).toContain('FR ')
+
+    // And when even a few at a time won't do: the job fails, saying the counts.
+    const never: FetchLike = async (url, init) => {
+      const res = await shortWhole(url, init)
+      if (seen[seen.length - 1] !== 'french_segments') return res
+      const data = (await res.json()) as { content: Array<{ input: { segments: string[] } }> }
+      data.content[0].input.segments.push('extra')
+      return Response.json(data)
+    }
+    await payload.update({
+      collection: 'articles',
+      id: doc.id,
+      data: { excerpt: 'Counts again.' } as never,
+      overrideAccess: true,
+    })
+    await expect(
+      translateArticle(payload, doc.id, { fetchImpl: never, apiKey: 'test' }),
+    ).rejects.toThrow(/wrong number of segments \(\d+ expected, got \d+ then \d+\)/)
+  })
+
   it('a hand edit of the French sticks until the English changes', async () => {
     const id = created.find((c) => c.collection === 'articles')!.id
     const before = await article(id)

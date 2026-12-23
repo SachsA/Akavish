@@ -774,8 +774,12 @@ whole text is the credit.
   one segment per paragraph / heading / list item, in small markup (`<b>`,
   `<i>`, `<a n="0">`, `<br/>`) so bold, italics and links survive; the answer is
   rebuilt into Lexical nodes (`applyTranslation`), a segment that doesn't parse
-  keeps its text without formatting. Wrong segment count: one retry, then
-  "failed". The cover's French alt comes in the same call.
+  keeps its text without formatting. Wrong segment count: one retry; then
+  (2026-12-23, article 846 failed twice that way) the title, excerpt… of
+  that answer are kept and the segments are asked again three at a time
+  (`translateSegmentsInChunks`, tool `french_segments`, each chunk tried
+  twice); only if a chunk still miscounts, "failed", the error giving the
+  counts. The cover's French alt comes in the same call.
 - **By hand:** editing the French in /admin marks it "edited" and records the
   English it matches: it stays until the English changes (English wins).
 - **Live pages:** the article of a scout event that is "live" or "ending"

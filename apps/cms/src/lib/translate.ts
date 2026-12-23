@@ -395,6 +395,10 @@ export async function translateArticle(
   const cover = doc.coverImage && typeof doc.coverImage === 'object' ? doc.coverImage : null
 
   let answer: TranslateAnswer | null = null
+  // A whole answer with the wrong number of segments: its title, excerpt…
+  // are kept, the segments are then asked a few at a time (below).
+  let partial: TranslateAnswer | null = null
+  const counts: Array<number | null> = []
   for (let attempt = 0; attempt < 2 && !answer; attempt++) {
     const result = await callTool<TranslateAnswer>({
       apiKey: key,
@@ -408,19 +412,9 @@ export async function translateArticle(
       cache: '5m',
       fetchImpl,
     })
-    await payload.create({
-      collection: 'scout-usage',
-      data: {
-        kind: 'llm',
-        purpose: 'translate',
-        model: result.model,
-        inputTokens: result.inputTokens,
-        outputTokens: result.outputTokens,
-        costUsd: costUsd(result.model, result.inputTokens, result.outputTokens, result.cache),
-      },
-      overrideAccess: true,
-    })
+    await recordTranslateUsage(payload, result)
     const a = result.input
+    counts.push(Array.isArray(a?.segments) ? a.segments.length : null)
     if (
       a &&
       typeof a.title === 'string' &&
@@ -429,6 +423,7 @@ export async function translateArticle(
     ) {
       answer = a
     } else {
+      if (a && typeof a.title === 'string' && Array.isArray(a.segments)) partial = a
       payload.logger.warn({
         msg: '[translate] segment count mismatch, retrying',
         article: articleId,
@@ -437,8 +432,26 @@ export async function translateArticle(
       })
     }
   }
+  // 2026-12-23 (article 846, twice): the whole article kept coming back with
+  // a segment too many or too few. A few segments at a time, it can't.
+  if (!answer && partial) {
+    const parts = await translateSegmentsInChunks(payload, segments, {
+      apiKey: key,
+      model: config.draftModel,
+      fetchImpl,
+    })
+    if (parts) {
+      payload.logger.info({
+        msg: '[translate] segments translated a few at a time',
+        article: articleId,
+      })
+      answer = { ...partial, segments: parts }
+    }
+  }
   if (!answer)
-    throw new Error(`Translation of article ${articleId} failed: wrong number of segments`)
+    throw new Error(
+      `Translation of article ${articleId} failed: wrong number of segments (${segments.length} expected, got ${counts.map((c) => c ?? 'none').join(' then ')})`,
+    )
 
   await payload.update({
     collection: 'articles',
@@ -469,6 +482,76 @@ export async function translateArticle(
     })
   }
   return 'translated'
+}
+
+async function recordTranslateUsage(
+  payload: Payload,
+  result: {
+    model: string
+    inputTokens: number
+    outputTokens: number
+    cache?: Parameters<typeof costUsd>[3]
+  },
+) {
+  await payload.create({
+    collection: 'scout-usage',
+    data: {
+      kind: 'llm',
+      purpose: 'translate',
+      model: result.model,
+      inputTokens: result.inputTokens,
+      outputTokens: result.outputTokens,
+      costUsd: costUsd(result.model, result.inputTokens, result.outputTokens, result.cache),
+    },
+    overrideAccess: true,
+  })
+}
+
+export const SEGMENTS_TOOL = {
+  name: 'french_segments',
+  description: 'The French version of each segment: exactly as many, in the same order.',
+  input_schema: {
+    type: 'object',
+    properties: { segments: { type: 'array', items: { type: 'string' } } },
+    required: ['segments'],
+  },
+} as const
+
+/** Segments per call when the whole article's count goes wrong. */
+export const SEGMENT_CHUNK = 3
+
+/**
+ * The article's segments, translated SEGMENT_CHUNK at a time (each chunk tried
+ * twice), or null when a chunk still comes back with the wrong count.
+ */
+export async function translateSegmentsInChunks(
+  payload: Payload,
+  segments: string[],
+  opts: { apiKey: string; model: string; fetchImpl?: FetchLike },
+): Promise<string[] | null> {
+  const out: string[] = []
+  for (let i = 0; i < segments.length; i += SEGMENT_CHUNK) {
+    const chunk = segments.slice(i, i + SEGMENT_CHUNK)
+    let got: string[] | null = null
+    for (let attempt = 0; attempt < 2 && !got; attempt++) {
+      const result = await callTool<{ segments: string[] }>({
+        apiKey: opts.apiKey,
+        model: opts.model,
+        system: `${TRANSLATE_SYSTEM}\n\nHere you get only some segments of an article: translate each one on its own, exactly ${chunk.length}, in the same order.`,
+        prompt: JSON.stringify({ segments: chunk }, null, 1),
+        tool: SEGMENTS_TOOL as unknown as Parameters<typeof callTool>[0]['tool'],
+        maxTokens: 8000,
+        timeoutMs: 120_000,
+        fetchImpl: opts.fetchImpl,
+      })
+      await recordTranslateUsage(payload, result)
+      const s = result.input?.segments
+      if (Array.isArray(s) && s.length === chunk.length) got = s.map(String)
+    }
+    if (!got) return null
+    out.push(...got)
+  }
+  return out
 }
 
 // ─── Short texts: tag names, author bios ─────────────────────────────────────
