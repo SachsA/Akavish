@@ -916,9 +916,11 @@ in the Pro plan we pay).
 2. **Your account**: Clerk → Configure → Multi-factor: turn on an
    authenticator app (TOTP); then on akavish.gg → /account → Security, add it
    to your own account. The MCP is as safe as the account that signs in to it.
-3. **Railway** (CMS) → Variables: `CLERK_SECRET_KEY` and
-   `CLERK_PUBLISHABLE_KEY` = the same values as Vercel's production ones,
-   and `MCP_OWNER_CLERK_ID` = your Clerk user id (`user_…`, Clerk → Users →
+3. **Railway** (CMS) → Variables: `CLERK_SECRET_KEY` = a secret key of its
+   own (Clerk, production instance → Configure → API keys → Secret keys →
+   Add new key, named `cms-mcp`: shown once; revoked alone, the site's
+   sign-in untouched), `CLERK_PUBLISHABLE_KEY` = the `pk_live_…` on the same
+   page, and `MCP_OWNER_CLERK_ID` = your Clerk user id (`user_…`, Clerk → Users →
    you). Deploy.
 4. Check: `curl -i -X POST https://cms.akavish.gg/mcp` answers **401** with a
    `WWW-Authenticate` naming the metadata URL;
@@ -1881,7 +1883,7 @@ account (GTA 6 radio song, Helldivers 2 from the demo), kept until then.
 | `MODERATION_DISCORD_WEBHOOK_URL` | `https://discord.com/api/webhooks/…` | **Secret**, comment reports (§6.5c) |
 | `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` | `npx web-push generate-vapid-keys` | Web push; the private one is a **Secret** (§6.5d). Unset → no push, the bell still works |
 | `VAPID_SUBJECT`       | `mailto:hello@akavish.gg`        | Web push contact for the push services (§6.5d) |
-| `CLERK_SECRET_KEY` / `CLERK_PUBLISHABLE_KEY` | same as Vercel's production ones | The secret key is a **Secret**: checks the private MCP's tokens (§6.5e). Unset → `/mcp` off (404) |
+| `CLERK_SECRET_KEY` / `CLERK_PUBLISHABLE_KEY` | `sk_live_…` of its own (`cms-mcp`) / `pk_live_…` | The secret key is a **Secret**: checks the private MCP's tokens (§6.5e). Unset → `/mcp` off (404) |
 | `MCP_OWNER_CLERK_ID`  | `user_…` (Clerk → Users)         | The only account the private MCP lets in (§6.5e). Unset → `/mcp` off (404) |
 | `MCP_RESOURCE_URL`    | (optional)                       | The MCP's own URL as registered in Clerk; default `${SERVER_URL}/mcp` |
 | `SOCIAL_DISCORD_WEBHOOK_URL` | `https://discord.com/api/webhooks/…` | **Secret**, new articles on the public Discord channel (§13) |
