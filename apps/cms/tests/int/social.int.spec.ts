@@ -535,7 +535,7 @@ describe('social networks', () => {
     const results = await runSocialPost(
       payload,
       { articleId: id, networks: ['tiktok'] },
-      { ...deps, cfg: draftCfg },
+      { ...deps, cfg: draftCfg, tiktokGapMs: 0 },
     )
     expect(results[0]).toMatchObject({ network: 'tiktok', status: 'posted' })
     expect(calls.some((c) => c.url.includes('/creator_info/'))).toBe(false)
@@ -552,6 +552,44 @@ describe('social networks', () => {
       { ...deps, cfg: draftCfg },
     )
     expect(calls.some((c) => c.url.includes('/content/init/'))).toBe(false)
+  })
+
+  it('TikTok draft mode: 5 minutes between two drafts, the second one put off', async () => {
+    const draftCfg: SocialConfig = { ...cfg, tiktok: { ...cfg.tiktok!, mode: 'draft' } }
+    const first = await newArticle('TikTok burst one')
+    const second = await newArticle('TikTok burst two')
+    await publish(first)
+    await publish(second)
+    const run = (id: number, gap?: number) =>
+      runSocialPost(
+        payload,
+        { articleId: id, networks: ['tiktok'] },
+        { ...deps, cfg: draftCfg, ...(gap === undefined ? {} : { tiktokGapMs: gap }) },
+      )
+    expect((await run(first, 0))[0]).toMatchObject({ network: 'tiktok', status: 'posted' })
+    calls.length = 0
+    const later = await run(second)
+    expect(later[0]).toMatchObject({ network: 'tiktok', status: 'queued' })
+    expect(later[0].detail).toMatch(/^dans [45] min$/)
+    expect(calls.some((c) => c.url.includes('/content/init/'))).toBe(false)
+    expect((await rows(second)).tiktok.status).toBe('queued')
+    const { docs } = await payload.find({
+      collection: 'payload-jobs',
+      where: { taskSlug: { equals: 'socialPost' } },
+      limit: 200,
+      overrideAccess: true,
+    })
+    const job = docs.find(
+      (j) =>
+        (j.input as { articleId?: number }).articleId === second &&
+        (j.input as { networks?: string }).networks === 'tiktok',
+    )
+    expect(job).toBeTruthy()
+    const wait = Date.parse(String(job!.waitUntil)) - Date.now()
+    expect(wait).toBeGreaterThan(4 * 60_000)
+    expect(wait).toBeLessThanOrEqual(5 * 60_000)
+    // Its slot has come: the queued draft goes.
+    expect((await run(second, 0))[0]).toMatchObject({ network: 'tiktok', status: 'posted' })
   })
 
   it('esport results stay off', async () => {

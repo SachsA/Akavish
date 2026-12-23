@@ -1203,6 +1203,10 @@ round-up). In English. Setup and variables: DEPLOYMENT.md §13.
   "Instagram ⏳ (dans N min, pour espacer)" in the report. One at a time in
   the server, so each sees the one before.
 - **TikTok**: the card image, as a draft in the Akavish account's TikTok app (default, since 2026-12-21 automatic like the others; below).
+  **5 minutes at least between two drafts** too (`TIKTOK_GAP_MS`, 2026-12-23:
+  drafts sent back to back failed on TikTok's side), put off the same way as
+  Instagram's (row `queued`, a TikTok-only job, "TikTok ⏳ (dans N min, pour
+  espacer)" in the report).
 - **X**: headline and link; off by default (*Social settings*), scout stories
   at or above `xMinScore` (80), under `xMonthlyCapUsd` (20 $, counted in
   `scout-usage` as `social-x`, outside the scout's own budget).

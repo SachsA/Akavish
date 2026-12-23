@@ -60,6 +60,12 @@ export const SOCIAL_DELAY_MS = 150_000
  * its slot (its row "queued", an Instagram-only job then).
  */
 export const INSTAGRAM_GAP_MS = 5 * 60_000
+/**
+ * Between two TikTok drafts (12-23): the same pace as Instagram. Drafts sent
+ * back to back (several articles published in a row) failed on TikTok's side;
+ * one too soon is put off to its slot the same way ("queued", a TikTok-only job).
+ */
+export const TIKTOK_GAP_MS = 5 * 60_000
 /** What X charges for a post with a link (2026). */
 export const X_POST_COST_USD = 0.2
 
@@ -282,9 +288,9 @@ export function excluded(story: { esportKind?: string | null } | null): string |
   return story?.esportKind === 'result' ? 'esport results' : null
 }
 
-// ─── Instagram's pace ────────────────────────────────────────────────────────
+// ─── Instagram's and TikTok's pace ───────────────────────────────────────────
 
-/** When the next Instagram post may go, or null for now. Pure, tested. */
+/** When the next post on a paced network may go, or null for now. Pure, tested. */
 export function instagramSlot(
   lastPostedAt: string | null | undefined,
   now: Date,
@@ -295,12 +301,12 @@ export function instagramSlot(
   return Number.isFinite(at) && at > now.getTime() ? new Date(at) : null
 }
 
-async function lastInstagramPost(payload: Payload): Promise<string | null> {
+async function lastPost(payload: Payload, network: 'instagram' | 'tiktok'): Promise<string | null> {
   const { docs } = await payload.find({
     collection: 'social-posts' as never,
     where: {
       and: [
-        { network: { equals: 'instagram' } },
+        { network: { equals: network } },
         { status: { equals: 'posted' } },
         { postedAt: { exists: true } },
       ],
@@ -313,14 +319,36 @@ async function lastInstagramPost(payload: Payload): Promise<string | null> {
   return (docs[0] as unknown as { postedAt?: string } | undefined)?.postedAt ?? null
 }
 
-// The social queue runs its jobs side by side: one Instagram post at a time in
-// this server, so each one sees the one before.
-let instagramTurn: Promise<unknown> = Promise.resolve()
-function oneAtATime<T>(fn: () => Promise<T>): Promise<T> {
-  const run = instagramTurn.then(fn, fn)
-  instagramTurn = run.catch(() => undefined)
+// The social queue runs its jobs side by side: one post at a time per paced
+// network in this server, so each one sees the one before.
+const turns: Record<'instagram' | 'tiktok', Promise<unknown>> = {
+  instagram: Promise.resolve(),
+  tiktok: Promise.resolve(),
+}
+function oneAtATime<T>(network: 'instagram' | 'tiktok', fn: () => Promise<T>): Promise<T> {
+  const run = turns[network].then(fn, fn)
+  turns[network] = run.catch(() => undefined)
   return run
 }
+
+/** A slot later than now: the row "queued" and a job of its own for then. */
+async function putOff(
+  payload: Payload,
+  articleId: number,
+  network: 'instagram' | 'tiktok',
+  at: Date,
+  retryFailed?: boolean,
+) {
+  await saveRow(payload, articleId, network, { status: 'queued', error: null })
+  await queueSocialPost(payload, articleId, {
+    networks: [network],
+    delayMs: at.getTime() - Date.now(),
+    ...(retryFailed ? { retryFailed: true } : {}),
+  })
+}
+
+const inMinutes = (at: Date) =>
+  `dans ${Math.max(1, Math.round((at.getTime() - Date.now()) / 60_000))} min`
 
 // ─── Queue ───────────────────────────────────────────────────────────────────
 
@@ -551,6 +579,7 @@ export async function runSocialPost(
     now?: Date
     report?: (results: NetworkResult[], a: SocialArticle) => Promise<void>
     instagramGapMs?: number
+    tiktokGapMs?: number
   } = {},
 ): Promise<NetworkResult[]> {
   const cfg = deps.cfg ?? socialConfig()
@@ -571,7 +600,7 @@ export async function runSocialPost(
     const row = await getRow(payload, doc.id, network)
     // A manual retry: a failed post, or one cut mid-way (claimRow checks it's stale).
     const redo = input.retryFailed && (row?.status === 'failed' || row?.status === 'processing')
-    // "queued": an Instagram post put off to its slot (instagramSlot).
+    // "queued": an Instagram post or a TikTok draft put off to its slot (instagramSlot).
     if (row && row.status !== 'offered' && row.status !== 'queued' && !redo) continue
     // TikTok has its own steps (its card, its button); every other network is
     // taken by this run before anything is sent, or left to the run that has it.
@@ -604,40 +633,37 @@ export async function runSocialPost(
       } else if (network === 'instagram') {
         const meta = cfg.meta
         if (!meta) continue
-        const turn = await oneAtATime(async (): Promise<{ at: Date } | { done: Posted }> => {
-          const at = instagramSlot(
-            await lastInstagramPost(payload),
-            new Date(),
-            deps.instagramGapMs ?? INSTAGRAM_GAP_MS,
-          )
-          if (at) {
-            await saveRow(payload, doc.id, 'instagram', { status: 'queued', error: null })
-            await queueSocialPost(payload, doc.id, {
-              networks: ['instagram'],
-              delayMs: at.getTime() - Date.now(),
-              ...(input.retryFailed ? { retryFailed: true } : {}),
+        const turn = await oneAtATime(
+          'instagram',
+          async (): Promise<{ at: Date } | { done: Posted }> => {
+            const at = instagramSlot(
+              await lastPost(payload, 'instagram'),
+              new Date(),
+              deps.instagramGapMs ?? INSTAGRAM_GAP_MS,
+            )
+            if (at) {
+              await putOff(payload, doc.id, 'instagram', at, input.retryFailed)
+              return { at }
+            }
+            const done = await postInstagram(
+              meta,
+              { imageUrl: cardUrl(cfg, doc.id, 'ig', v), caption: instagramCaption(a) },
+              fetchImpl,
+              wait,
+            )
+            // Saved before the next one looks at the last post.
+            await saveRow(payload, doc.id, network, {
+              status: 'posted',
+              externalId: done.id,
+              ...(done.url ? { url: done.url } : {}),
+              error: null,
+              postedAt: new Date().toISOString(),
             })
-            return { at }
-          }
-          const done = await postInstagram(
-            meta,
-            { imageUrl: cardUrl(cfg, doc.id, 'ig', v), caption: instagramCaption(a) },
-            fetchImpl,
-            wait,
-          )
-          // Saved before the next one looks at the last post.
-          await saveRow(payload, doc.id, network, {
-            status: 'posted',
-            externalId: done.id,
-            ...(done.url ? { url: done.url } : {}),
-            error: null,
-            postedAt: new Date().toISOString(),
-          })
-          return { done }
-        })
+            return { done }
+          },
+        )
         if ('at' in turn) {
-          const min = Math.max(1, Math.round((turn.at.getTime() - Date.now()) / 60_000))
-          results.push({ network, status: 'queued', detail: `dans ${min} min` })
+          results.push({ network, status: 'queued', detail: inMinutes(turn.at) })
           continue
         }
         posted = turn.done
@@ -668,17 +694,35 @@ export async function runSocialPost(
         if (!cfg.tiktok) continue
         // Draft mode: sent with the other networks, the article's own text;
         // the editor posts it from the TikTok app (it can take a while to open).
+        // One draft every TIKTOK_GAP_MS, like Instagram.
         if (cfg.tiktok.mode === 'draft') {
+          const turn = await oneAtATime(
+            'tiktok',
+            async (): Promise<{ at: Date } | { done: NetworkResult }> => {
+              const at = instagramSlot(
+                await lastPost(payload, 'tiktok'),
+                new Date(),
+                deps.tiktokGapMs ?? TIKTOK_GAP_MS,
+              )
+              if (at) {
+                await putOff(payload, doc.id, 'tiktok', at, input.retryFailed)
+                return { at }
+              }
+              return {
+                done: await postTikTok(
+                  payload,
+                  cfg,
+                  a,
+                  { ...tiktokText(a), privacy: 'DRAFT' },
+                  v,
+                  fetchImpl,
+                  wait,
+                ),
+              }
+            },
+          )
           results.push(
-            await postTikTok(
-              payload,
-              cfg,
-              a,
-              { ...tiktokText(a), privacy: 'DRAFT' },
-              v,
-              fetchImpl,
-              wait,
-            ),
+            'at' in turn ? { network, status: 'queued', detail: inMinutes(turn.at) } : turn.done,
           )
           continue
         }
