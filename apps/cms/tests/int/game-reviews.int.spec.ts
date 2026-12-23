@@ -198,9 +198,11 @@ describe('backlog alerts', () => {
       } as never,
       overrideAccess: true,
     })
-    // The hook doesn't wait: give it a moment.
-    for (let i = 0; i < 20 && !(await notes(todo.id, 'game_date')).length; i++)
-      await new Promise((r) => setTimeout(r, 100))
+    // The hook doesn't wait: give it a moment, for both readers (it writes
+    // them one after the other: waiting for one only failed the CI on 12-23).
+    const both = async () =>
+      (await notes(todo.id, 'game_date')).length && (await notes(wish.id, 'game_date')).length
+    for (let i = 0; i < 40 && !(await both()); i++) await new Promise((r) => setTimeout(r, 100))
     const [n] = await notes(wish.id, 'game_date')
     expect(n.data).toMatchObject({
       gameId: g,
