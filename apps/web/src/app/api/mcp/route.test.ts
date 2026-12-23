@@ -128,6 +128,24 @@ describe('/api/mcp route', () => {
     expect(body.error?.code).toBe(-32601)
   })
 
+  it('serves a client that only accepts JSON (or says nothing)', async () => {
+    for (const accept of ['application/json', '*/*', '']) {
+      const res = await POST(
+        new NextRequest('http://localhost:3000/api/mcp', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', 'x-real-ip': '203.0.113.12', ...(accept ? { accept } : {}) },
+          body: JSON.stringify({
+            jsonrpc: '2.0',
+            id: 9,
+            method: 'initialize',
+            params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'curl', version: '1' } },
+          }),
+        })
+      )
+      expect(res.status).toBe(200)
+    }
+  })
+
   it('rate limits requests per IP', async () => {
     let lastStatus = 200
     let retryAfter: string | null = null

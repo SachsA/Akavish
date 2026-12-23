@@ -87,4 +87,10 @@ export const IGNORED_ERRORS = [
   // it (409). Only a stale tab, a reload fixes it; nothing of ours to fix.
   /UnrecognizedActionError/,
   /Server Action "[0-9a-f]+" was not found on the server/,
+  // An MCP client's own mistake on /api/mcp (AKAVISH-WEB-9 and -A,
+  // 2026-12-22/23): it gets its 4xx answer; Sentry's MCP integration reported
+  // each one as a crash. Our own failures still show ("MCP request failed").
+  /Not Acceptable: Client must accept/,
+  /Unsupported protocol version/,
+  /Invalid _meta envelope/,
 ]

@@ -66,6 +66,21 @@ function parseBody(text: string): unknown {
   }
 }
 
+/**
+ * The SDK refuses (406) a client whose Accept doesn't name both
+ * application/json and text/event-stream, as the spec asks. We only answer
+ * JSON: a client that takes JSON (or anything, or says nothing) is served
+ * (AKAVISH-WEB-A, 2026-12-23: a client sent Accept without the stream type).
+ */
+function acceptBoth(headers: Headers): Headers {
+  const accept = (headers.get('accept') ?? '').toLowerCase()
+  const takesJson = !accept || accept.includes('application/json') || accept.includes('*/*')
+  if (!takesJson || accept.includes('text/event-stream')) return headers
+  const out = new Headers(headers)
+  out.set('accept', 'application/json, text/event-stream')
+  return out
+}
+
 /** `subscriptions/listen` holds a stream open: not on a serverless function (our tools never change). */
 function isListen(req: Request): boolean {
   return (req.headers.get('mcp-method') ?? '').toLowerCase() === 'subscriptions/listen'
@@ -126,7 +141,8 @@ export async function POST(req: NextRequest) {
     }
     const parsedBody = parseBody(text)
     // The body is read: each leg gets a copy of the request and the parsed JSON.
-    const copy = () => new Request(req.url, { method: 'POST', headers: req.headers, body: text })
+    const headers = acceptBoth(req.headers)
+    const copy = () => new Request(req.url, { method: 'POST', headers, body: text })
     const response = (await isLegacyRequest(copy(), parsedBody, { maxRequestBodySize: MAX_REQUEST_BODY_BYTES }))
       ? await legacy(copy(), parsedBody)
       : await modern.fetch(copy(), parsedBody === undefined ? undefined : { parsedBody })

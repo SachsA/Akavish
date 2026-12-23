@@ -327,7 +327,9 @@ since 2026-12-22): the 2026-07-28 spec (no handshake, the version on each
 request) through the SDK's `createMcpHandler`, and the 2025 ones (`initialize`
 first) through a stateless transport of ours, both answering in JSON.
 `subscriptions/listen` is refused (a stream held open on a serverless
-function; our tools never change).
+function; our tools never change). A client whose Accept names JSON but not
+`text/event-stream` (or nothing) is served anyway (we only answer JSON), and
+clients' protocol mistakes are kept out of Sentry (`lib/sentry-shared.ts`).
 
 | Tool | What it returns |
 | ---- | --------------- |
