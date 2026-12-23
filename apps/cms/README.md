@@ -779,7 +779,9 @@ whole text is the credit.
   that answer are kept and the segments are asked again three at a time
   (`translateSegmentsInChunks`, tool `french_segments`, each chunk tried
   twice); only if a chunk still miscounts, "failed", the error giving the
-  counts. The cover's French alt comes in the same call.
+  counts and what came instead of a list. A list the model sends as JSON
+  text is read as a list (`coerceSegments`); a missing one also goes three
+  at a time. The cover's French alt comes in the same call.
 - **By hand:** editing the French in /admin marks it "edited" and records the
   English it matches: it stays until the English changes (English wins).
 - **Live pages:** the article of a scout event that is "live" or "ending"

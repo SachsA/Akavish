@@ -272,6 +272,27 @@ describe('French version', () => {
     expect(fr.fr?.status).toBe('auto')
     expect(JSON.stringify(fr.fr?.content)).toContain('FR ')
 
+    // The list sent as JSON text: taken as it is, in one call.
+    seen.length = 0
+    const asText: FetchLike = async (url, init) => {
+      const res = await fakeClaude(url, init)
+      const data = (await res.json()) as { content: Array<{ input: { segments: unknown } }> }
+      data.content[0].input.segments = JSON.stringify(data.content[0].input.segments)
+      seen.push('french_version')
+      return Response.json(data)
+    }
+    await payload.update({
+      collection: 'articles',
+      id: doc.id,
+      data: { excerpt: 'Counts, as text.' } as never,
+      overrideAccess: true,
+    })
+    expect(await translateArticle(payload, doc.id, { fetchImpl: asText, apiKey: 'test' })).toBe(
+      'translated',
+    )
+    expect(seen).toEqual(['french_version'])
+    expect((await article(doc.id)).fr?.excerpt).toBe('FR Counts, as text.')
+
     // And when even a few at a time won't do: the job fails, saying the counts.
     const never: FetchLike = async (url, init) => {
       const res = await shortWhole(url, init)

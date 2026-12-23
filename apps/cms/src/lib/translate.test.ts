@@ -6,6 +6,8 @@ import {
   plainText,
   sourceHash,
   toMarkup,
+  coerceSegments,
+  shapeOf,
 } from './translate'
 
 const text = (t: string, format = 0) => ({
@@ -123,5 +125,21 @@ describe('sourceHash', () => {
     const a = sourceHash({ title: 'A', excerpt: 'B', content: doc, seo: { title: 'S' } })
     expect(sourceHash({ title: 'A', excerpt: 'B', content: doc, seo: { title: 'S' } })).toBe(a)
     expect(sourceHash({ title: 'A!', excerpt: 'B', content: doc, seo: { title: 'S' } })).not.toBe(a)
+  })
+})
+
+describe('coerceSegments', () => {
+  it('a list, or a list sent as JSON text; anything else is nothing', () => {
+    expect(coerceSegments(['a', 'b'])).toEqual(['a', 'b'])
+    expect(coerceSegments('["a","b \\"c\\""]')).toEqual(['a', 'b "c"'])
+    expect(coerceSegments('not json')).toBeNull()
+    expect(coerceSegments('{"a":1}')).toBeNull()
+    expect(coerceSegments(undefined)).toBeNull()
+    expect([shapeOf(undefined), shapeOf('x'), shapeOf({}), shapeOf([])]).toEqual([
+      'missing',
+      'string',
+      'object',
+      'array',
+    ])
   })
 })

@@ -398,7 +398,7 @@ export async function translateArticle(
   // A whole answer with the wrong number of segments: its title, excerpt…
   // are kept, the segments are then asked a few at a time (below).
   let partial: TranslateAnswer | null = null
-  const counts: Array<number | null> = []
+  const counts: string[] = []
   for (let attempt = 0; attempt < 2 && !answer; attempt++) {
     const result = await callTool<TranslateAnswer>({
       apiKey: key,
@@ -414,26 +414,23 @@ export async function translateArticle(
     })
     await recordTranslateUsage(payload, result)
     const a = result.input
-    counts.push(Array.isArray(a?.segments) ? a.segments.length : null)
-    if (
-      a &&
-      typeof a.title === 'string' &&
-      Array.isArray(a.segments) &&
-      a.segments.length === segments.length
-    ) {
-      answer = a
+    const got = coerceSegments(a?.segments)
+    counts.push(got ? String(got.length) : `none (${shapeOf(a?.segments)})`)
+    if (a && typeof a.title === 'string' && got && got.length === segments.length) {
+      answer = { ...a, segments: got }
     } else {
-      if (a && typeof a.title === 'string' && Array.isArray(a.segments)) partial = a
+      // Its other fields are fine: kept for the segments asked a few at a time.
+      if (a && typeof a.title === 'string') partial = { ...a, segments: got ?? [] }
       payload.logger.warn({
         msg: '[translate] segment count mismatch, retrying',
         article: articleId,
         expected: segments.length,
-        got: Array.isArray(a?.segments) ? a.segments.length : null,
+        got: counts[counts.length - 1],
       })
     }
   }
-  // 2026-12-23 (article 846, twice): the whole article kept coming back with
-  // a segment too many or too few. A few segments at a time, it can't.
+  // 2026-12-23 (article 846, again and again): the whole article came back
+  // without a usable list of segments. A few segments at a time, it can't.
   if (!answer && partial) {
     const parts = await translateSegmentsInChunks(payload, segments, {
       apiKey: key,
@@ -450,7 +447,7 @@ export async function translateArticle(
   }
   if (!answer)
     throw new Error(
-      `Translation of article ${articleId} failed: wrong number of segments (${segments.length} expected, got ${counts.map((c) => c ?? 'none').join(' then ')})`,
+      `Translation of article ${articleId} failed: wrong number of segments (${segments.length} expected, got ${counts.join(' then ')})`,
     )
 
   await payload.update({
@@ -482,6 +479,29 @@ export async function translateArticle(
     })
   }
   return 'translated'
+}
+
+/**
+ * The segments as a list of strings: as given, or a list the model sent as
+ * JSON text (it happens with long lists of quotes). Null otherwise. Pure, tested.
+ */
+export function coerceSegments(v: unknown): string[] | null {
+  if (Array.isArray(v)) return v.map((x) => String(x ?? ''))
+  if (typeof v === 'string') {
+    try {
+      const parsed = JSON.parse(v)
+      if (Array.isArray(parsed)) return parsed.map((x) => String(x ?? ''))
+    } catch {
+      // not JSON
+    }
+  }
+  return null
+}
+
+/** What came instead of a list, for the logs: "missing", "string", "object". Pure. */
+export function shapeOf(v: unknown): string {
+  if (v === undefined || v === null) return 'missing'
+  return Array.isArray(v) ? 'array' : typeof v
 }
 
 async function recordTranslateUsage(
@@ -545,8 +565,8 @@ export async function translateSegmentsInChunks(
         fetchImpl: opts.fetchImpl,
       })
       await recordTranslateUsage(payload, result)
-      const s = result.input?.segments
-      if (Array.isArray(s) && s.length === chunk.length) got = s.map(String)
+      const s = coerceSegments(result.input?.segments)
+      if (s && s.length === chunk.length) got = s
     }
     if (!got) return null
     out.push(...got)
