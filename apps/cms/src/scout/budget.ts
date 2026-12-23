@@ -85,9 +85,10 @@ export async function checkBudget(
   const sent = (settings.lastBudgetAlert ?? '').split(',').filter(Boolean)
   const alertOnce = async (key: string, text: string) => {
     if (sent.includes(key)) return
-    // Its own channel when SCOUT_DISCORD_BUDGET_CHANNEL_ID is set.
+    // Its own channel when SCOUT_DISCORD_BUDGET_CHANNEL_ID is set, else the
+    // monitoring channel (SCOUT_DISCORD_MONITORING_CHANNEL_ID), else the scout's.
     const bot = ctx.config.bot
-    if (bot?.budgetChannelId && !ctx.config.dryRun)
+    if ((bot?.budgetChannelId || bot?.monitoringChannelId) && !ctx.config.dryRun)
       await sendBotMessage(botIn(bot, 'budget'), { content: text }, ctx.fetch)
     else await ctx.notify({ content: text })
     sent.push(key)

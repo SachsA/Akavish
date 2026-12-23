@@ -12,7 +12,7 @@ const BOT = {
 describe('Discord channels', () => {
   it('posts in the scout channel when no other is set', () => {
     const bot = scoutConfig(BOT).bot!
-    for (const c of ['live', 'budget', 'report'] as const)
+    for (const c of ['live', 'budget', 'report', 'monitoring'] as const)
       expect(botIn(bot, c).channelId).toBe('10')
   })
 
@@ -27,5 +27,18 @@ describe('Discord channels', () => {
     expect(botIn(bot, 'live').channelId).toBe('20')
     expect(botIn(bot, 'budget').channelId).toBe('30')
     expect(botIn(bot, 'report').channelId).toBe('40')
+  })
+
+  it('the monitoring channel takes the budget alerts unless they have their own', () => {
+    const bot = scoutConfig({ ...BOT, SCOUT_DISCORD_MONITORING_CHANNEL_ID: '50' }).bot!
+    expect(botIn(bot, 'monitoring').channelId).toBe('50')
+    expect(botIn(bot, 'budget').channelId).toBe('50')
+    expect(botIn(bot, 'live').channelId).toBe('10')
+    const own = scoutConfig({
+      ...BOT,
+      SCOUT_DISCORD_MONITORING_CHANNEL_ID: '50',
+      SCOUT_DISCORD_BUDGET_CHANNEL_ID: '30',
+    }).bot!
+    expect(botIn(own, 'budget').channelId).toBe('30')
   })
 })

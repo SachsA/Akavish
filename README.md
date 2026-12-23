@@ -398,8 +398,8 @@ their audience, one day long, revocable); then only the owner's Clerk account
 (`MCP_OWNER_CLERK_ID`) gets through, since any reader can sign in to Clerk (a
 valid token of another account gets a 403 and a 🚨 on Discord); nothing
 without a token, not even the tool list; 60 calls a minute; no activity sent
-to Clerk. Every write (draft, revision, translation) is told on the scout's
-Discord channel (`🤖 MCP : …`). Outside text (the scout's items) comes back
+to Clerk. Every write (draft, revision, translation) is told in the private
+Discord channel `#monitoring` (`🤖 MCP : …`). Outside text (the scout's items) comes back
 under `untrusted`, flagged as data, never instructions. Off (404) unless
 `CLERK_SECRET_KEY`, `CLERK_PUBLISHABLE_KEY` and `MCP_OWNER_CLERK_ID` are set on
 Railway. Setup: DEPLOYMENT → 6.5e. Code: `apps/cms/src/mcp/` (`studio.ts`
@@ -410,6 +410,19 @@ Connect: Claude (Settings → Connectors → add a custom connector with the URL
 or Claude Code (`claude mcp add --transport http akavish-studio
 https://cms.akavish.gg/mcp`, then `/mcp` to sign in). The client opens the
 Akavish sign-in, then Clerk's consent page.
+
+## Monitoring
+
+Errors go to Sentry, downtime to UptimeRobot. What stops without an error
+(the scout silent, a source dead, the index or the French late, a job stuck
+in its queue, a social post stuck, a scheduled task silent, the AI spend
+doubling, a deploy that didn't happen) is checked every 5 minutes by the CMS
+and said in the private Discord channel `#monitoring`, once, then every 6 hours
+while it lasts, then when it's fixed; Monday morning, the week's health. Each
+run pings healthchecks.io, which tells when the CMS or its jobs stop. Code:
+`apps/cms/src/monitoring/` (apps/cms/README → Monitoring); setup and the alert
+list: DEPLOYMENT → 4d → Monitoring alerts. The site's `/api/version` gives the
+commit it runs, for the deploy check.
 
 ## CI
 

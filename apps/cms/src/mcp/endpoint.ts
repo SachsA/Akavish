@@ -12,7 +12,7 @@
 import { type ClerkEnv, clerkInstrumentHandler, isClerkAuthInfo } from '@clerk/mcp-tools/fetch'
 import { type AuthInfo, createMcpHandler } from '@modelcontextprotocol/server'
 import type { Payload } from 'payload'
-import { makeContext } from '../scout/run'
+import { notifyOps } from '../monitoring/notify'
 import { createStudioServer, quote } from './studio'
 
 export const MCP_PATH = '/mcp'
@@ -84,9 +84,7 @@ export function makeStudioEndpoint(
 
   const audit = async (payload: Payload, text: string) => {
     payload.logger.info({ msg: '[mcp] write', text })
-    await makeContext(payload)
-      .notify({ content: `🤖 **MCP** : ${text}` })
-      .catch(() => undefined)
+    await notifyOps(payload, `🤖 **MCP** : ${text}`).catch(() => undefined)
   }
 
   const mcp = createMcpHandler(
@@ -108,11 +106,10 @@ export function makeStudioEndpoint(
       payload.logger.warn({ msg: '[mcp] token of another account refused' })
       if (Date.now() - lastStrangerAlert > 10 * 60_000) {
         lastStrangerAlert = Date.now()
-        await makeContext(payload)
-          .notify({
-            content: `🚨 **MCP** : un autre compte Clerk${userId ? ` (${quote(userId, 40)})` : ''} a présenté un jeton valide. Refusé. Révoque son accès dans Clerk si ce n'est pas toi.`,
-          })
-          .catch(() => undefined)
+        await notifyOps(
+          payload,
+          `🚨 **MCP** : un autre compte Clerk${userId ? ` (${quote(userId, 40)})` : ''} a présenté un jeton valide. Refusé. Révoque son accès dans Clerk si ce n'est pas toi.`,
+        ).catch(() => undefined)
       }
       return json({ error: 'forbidden', error_description: 'This MCP server is private.' }, 403)
     }

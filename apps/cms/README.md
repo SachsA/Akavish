@@ -1326,8 +1326,8 @@ at its time, a false alarm); only a scheduled run still waiting 20 minutes
 over (2026-12-21: after a run longer than its period, Payload makes the next
 one for the slot after the last, already past, and it runs at the next
 minute; counted from its time only, it was dropped as "en retard" several
-times a day). Each release is logged and said in the scout channel ("🔧
-Jobs") with why (`reasonOf`, 2026-12-18: every release used to say "coupés
+times a day). Each release is logged and said in `#monitoring` (the scout
+channel without it, 2026-12-23; "🔧 Jobs") with why (`reasonOf`, 2026-12-18: every release used to say "coupés
 par un redéploiement", dozens a day without a redeploy): *coupé par un
 redéploiement* (the server restarted since: always said), *a échoué* with
 the job's error (`errorText`), *trop long (bloqué ?)* or *en retard*, these
@@ -1486,6 +1486,37 @@ down). The threshold is a first guess, to adjust from what the cards show.
 queries written with Alex (exact, vague, typos, reworded, esport) and the
 production slugs a good search puts in its top 3.
 
+## Monitoring (`src/monitoring/`, 2026-12-23)
+
+The `monitoring` task, every 5 minutes (queue `default`), `run.ts`: each
+check (`checks.ts`, `deploy.ts`) returns its findings, or null when it can't
+judge this time (quiet hours, not its turn, GitHub down): then its open
+alerts stay. `diffAlerts` (pure) turns findings into lines: new 🔴, still
+open after 6 h "🔴 Toujours", gone "✅ Rétabli"; the open alerts and the
+week's counts live in Payload's key-value store (`payload.kv`,
+`monitoring:state`, no table of ours). One message (split under 2,000
+characters) in `#monitoring` through `notifyOps` (`notify.ts`: the bot in
+`SCOUT_DISCORD_MONITORING_CHANNEL_ID`, else the scout's `notify`). Then a ping
+to `HEALTHCHECK_JOBS_URL` (healthchecks.io), and on Monday from 9:00 in Paris
+the week's health (`summary.ts`).
+
+The checks: `scoutQuiet` (no `scout-items` for 2 h, 7:00 to 23:00 Paris),
+`sourcesDown` (5 failures in a row, or not read for 24/48 h), `indexLate`
+(the semantic index's own "due" query, 15 min), `translationsLate` (last
+week's articles, 30 min, live pages left out), `queuesLate` (non-scheduled
+jobs 15 min past their time, per task), `socialStuck`, `tasksSilent` (each
+scheduled task's last good run, `monitoring:ok:<task>`, written by its
+`onSuccess`: `withLastRun` in `payload.config.ts` adds it to every scheduled
+task; limits in `TASK_SILENT_MS`, counted from the boot when never seen),
+`spend` (`scout_usage` per UTC day, `spendSpike`), `deployDrift` (every 10
+min: the last CI run on main green for 15 min, then GitHub's compare from
+what each app runs to that commit, files filtered by `deploys()`, the same
+paths as `apps/web/scripts/vercel-ignore.sh` for the site; the site's commit
+from its `/api/version`). A new check: a function returning a `CheckResult`
+with stable keys, listed in `runMonitoring`, a line in DEPLOYMENT → 4d.
+`GET /api/monitoring` (editors): open alerts, last runs, the commit. Tests:
+`src/monitoring/monitoring.test.ts`, `tests/int/monitoring.int.spec.ts`.
+
 ## Private MCP server (`src/mcp/`, 2026-12-23)
 
 `/mcp` (and its OAuth metadata at
@@ -1498,7 +1529,7 @@ protocol eras). `studio.ts`: the tools as plain functions (tested in
 `tests/int/`) and `createStudioServer`. Writes go through the existing paths:
 `queueDraft` (the Discord buttons' scout job), `toLexical` + `authorId` for a
 draft from text, the `translateArticle` job (`force` input). Each write calls
-`audit` (a `🤖 MCP` line on the scout channel). Rules: no tool publishes,
+`audit` (a `🤖 MCP` line in `#monitoring`, `notifyOps`). Rules: no tool publishes,
 deletes or edits a published article; outside text goes under `untrusted`.
 Setup and env: DEPLOYMENT → 6.5e; tool list: root README → Private MCP
 server.

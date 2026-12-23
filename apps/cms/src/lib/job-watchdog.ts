@@ -40,6 +40,7 @@ export const SCHEDULED_TASKS = [
   'esportCompetitions',
   'gameDetails',
   'semanticIndex',
+  'monitoring',
 ] as const
 
 /** How long a run may last while this server still holds it. */

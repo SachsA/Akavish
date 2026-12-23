@@ -184,8 +184,17 @@ updated **root** `pnpm-lock.yaml` (CI uses `--frozen-lockfile` and will fail oth
   Clerk (`@clerk/mcp-tools/fetch`, audience-bound tokens), then only
   `MCP_OWNER_CLERK_ID`; off (404) without its env vars. Never add a tool that
   publishes, deletes or edits a published article; every write calls
-  `audit` (Discord); outside text goes under `untrusted`. README → Private
-  MCP server.
+  `audit` (Discord, `#monitoring`); outside text goes under `untrusted`.
+  README → Private MCP server.
+- **Monitoring** (2026-12-23): the CMS task `monitoring` every 5 min
+  (`apps/cms/src/monitoring/`): checks for what stops without an error (scout
+  silent, sources, index, French, queues, social posts, silent scheduled
+  tasks, spend, a skipped deploy), alerts in `#monitoring`
+  (`notifyOps`, `SCOUT_DISCORD_MONITORING_CHANNEL_ID`) said once, every 6 h,
+  and when fixed; Monday health summary; a healthchecks.io ping each run. A
+  new scheduled task gets its last good run recorded on its own
+  (`withLastRun`): give it a limit in `TASK_SILENT_MS`. Ops messages (jobs,
+  audits) go through `notifyOps`, not the scout's `notify`.
 - **Semantic search** (being built since 2026-12-22, PROGRESS → Semantic
   search): `article_chunks` (pgvector + full text, our own table, written in
   SQL) filled every minute by the `semanticIndex` job

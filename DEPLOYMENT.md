@@ -548,6 +548,59 @@ The probe sees no visitor data, so it isn't listed in `lib/legal.ts`.
 Planned maintenance (a risky migration, a DB restore): pause the monitors in
 the dashboard first, or you'll get "Down" emails.
 
+### Monitoring alerts (`#monitoring`, since 2026-12-23)
+
+What stops **without an error** (Sentry sees nothing, the site is up): the CMS
+task `monitoring` checks every 5 minutes and says it in the private Discord
+channel `#monitoring`, with the bot (`apps/cms/README.md` → Monitoring):
+
+| Alert | When |
+| --- | --- |
+| Scout muet | no new item collected for 2 h, between 7:00 and 23:00 in Paris (scout on, not paused) |
+| Source | a source failing 5 reads in a row, or not read for 24 h (48 h for the slow ones) |
+| Recherche sémantique | a published article not indexed 15 min after its last change (Voyage: key, quota, card) |
+| Traduction FR | an article published in the last week still without its French 30 min after (failed, pending) |
+| File bloquée | a queued job (scheduled publication, translation, social post, draft…) 15 min past its time |
+| Réseaux | a social post stuck `processing` for 20 min or `queued` for 30 |
+| Tâche muette | a scheduled task without a good run for too long (scout 30 min, index 15 min, esport sync 40 min, …: `TASK_SILENT_MS`) |
+| Dépense | today's AI spend (UTC) at least 2 $ and over twice the 7-day average |
+| Déploiement | 15 min after a green CI on `main`, the CMS (`RAILWAY_GIT_COMMIT_SHA`) or the site (`/api/version`) still runs older code of its own app (docs and the other app's files don't count) |
+| Jeton GitHub | GitHub refuses `GITHUB_MONITOR_TOKEN` (expired) |
+
+Each problem is said once (🔴), again every 6 hours while it lasts (🔴
+Toujours), and once fixed (✅ Rétabli). Monday from 9:00 in Paris: the week's
+health (articles, French and index coverage, scout, social posts, the month's
+AI spend, the alerts). The jobs watchdog (🔧 Jobs) and the private MCP's audit
+(🤖 / 🚨 MCP) go there too; the budget alerts keep `#scout-alert-budget`
+(without `SCOUT_DISCORD_BUDGET_CHANNEL_ID`, `#monitoring`). Without
+`SCOUT_DISCORD_MONITORING_CHANNEL_ID` all of it goes to `#scout-news`. Open
+alerts and the tasks' last good runs: `GET /api/monitoring` (logged into
+/admin).
+
+**And if the CMS itself stops?** It can't say so: each run pings
+healthchecks.io (`HEALTHCHECK_JOBS_URL`), which tells you when the pings stop
+(the CMS down, or its jobs stuck).
+
+Setup (once):
+
+1. **Discord**: create the private channel `#monitoring` → its settings →
+   *Permissions* → add the bot's role with *View Channel*, *Send Messages*,
+   *Embed Links*, *Read Message History* → right-click the channel → *Copy
+   Channel ID* → Railway → CMS → `SCOUT_DISCORD_MONITORING_CHANNEL_ID`.
+2. **healthchecks.io** (the account of the backups, §9): *Add Check*, name
+   `akavish-cms-jobs`, *Period* 5 minutes, *Grace* 10 minutes → copy its ping
+   URL → Railway → `HEALTHCHECK_JOBS_URL`. Then *Integrations* → *Discord* →
+   add it on `#monitoring` and tick it for this check and the backup one (the
+   e-mail stays too).
+3. **GitHub**: Settings → Developer settings → *Fine-grained tokens* →
+   *Generate new token*: name `akavish-monitoring`, expiration 1 year,
+   *Only select repositories* → `SachsA/Akavish`, permissions *Contents* and
+   *Actions*: **Read-only** (*Metadata* comes with them). Copy it → Railway →
+   `GITHUB_MONITOR_TOKEN`. It only reads. When it expires, the "Jeton GitHub"
+   alert says so: make a new one the same way.
+4. Railway redeploys. Within 5 minutes: `GET /api/monitoring` shows the
+   tasks' last runs, and healthchecks.io the check *up*.
+
 ---
 
 ## 4e. Rate limiting, caching, logs
@@ -930,7 +983,7 @@ in the Pro plan we pay).
 
 Revoke a client: Clerk → Users → you → the OAuth grants (or remove the OAuth
 application Clerk created for it). Kill switch: delete `MCP_OWNER_CLERK_ID`
-on Railway (404 at once after the deploy). A 🚨 *MCP* message on Discord
+on Railway (404 at once after the deploy). A 🚨 *MCP* message on Discord (`#monitoring`)
 means another account presented a valid token: it was refused, but revoke it.
 
 ### 6.6 Email on the domain (free, via Cloudflare)
@@ -1401,6 +1454,7 @@ Automatic drafts are **off** until you tick *Scout settings → draftsEnabled*.
 | `SCOUT_DISCORD_OWNER_ID` | — | Your user ID: only your clicks count. |
 | `SCOUT_DISCORD_LIVE_CHANNEL_ID` | the scout channel | Optional: a channel for event mode only (`#scout-conferences`): live cards, live updates, recaps, failed-update alerts. |
 | `SCOUT_DISCORD_BUDGET_CHANNEL_ID` | the scout channel | Optional: a channel for the budget alerts (`#scout-alert-budget`): 80 % of the month, daily cap reached, scout paused. |
+| `SCOUT_DISCORD_MONITORING_CHANNEL_ID` | the scout channel | Optional: `#monitoring`, the monitoring alerts, 🔧 Jobs, the MCP's audit, and the budget alerts when they have no channel of their own (§4d) |
 | `SCOUT_DISCORD_REPORT_CHANNEL_ID` | the scout channel | Optional: a channel for the weekly report (`#scout-weekly-report`), Saturday morning. |
 
 **Step 2, the Discord bot (once).** A webhook can only post; buttons need a
@@ -1633,7 +1687,7 @@ big show: about 20 minutes and well under 1 $.
    🎮 Fiches jeux. **Publier le résumé** lists what it would change; check the
    recap in /admin.
 5. **Supprimer la répétition**. /admin → *Scout events* is empty of it.
-**Discord channels (set up 2026-11-18).** Five private channels:
+**Discord channels (set up 2026-11-18; `#monitoring` 2026-12-23).** Six private channels:
 
 | Channel | What goes there | Set by |
 | --- | --- | --- |
@@ -1641,6 +1695,7 @@ big show: about 20 minutes and well under 1 $.
 | `#scout-conferences` | Event mode: live card, "MAJ live" + undo, recap card, failed live updates; type `/live` here | `SCOUT_DISCORD_LIVE_CHANNEL_ID` |
 | `#scout-alert-budget` | Budget alerts: 80 % of the month, daily cap reached, scout paused | `SCOUT_DISCORD_BUDGET_CHANNEL_ID` |
 | `#scout-weekly-report` | The weekly report, Saturday morning | `SCOUT_DISCORD_REPORT_CHANNEL_ID` |
+| `#monitoring` | Monitoring alerts and the Monday health (§4d), 🔧 Jobs, the private MCP's audit | `SCOUT_DISCORD_MONITORING_CHANNEL_ID` |
 | `#moderation` | Comment reports | `MODERATION_DISCORD_WEBHOOK_URL` (a webhook, not the bot) |
 
 For each bot channel: create it (private) → its settings → *Permissions* →
@@ -1872,6 +1927,9 @@ account (GTA 6 radio song, Helldivers 2 from the demo), kept until then.
 | `DISCORD_BOT_TOKEN`   | `…`                              | **Secret**, scout bot (§11)         |
 | `DISCORD_APPLICATION_ID` / `DISCORD_PUBLIC_KEY` | `…` | Scout bot, developer portal (§11) |
 | `SCOUT_DISCORD_CHANNEL_ID` / `SCOUT_DISCORD_OWNER_ID` | `…` | Scout bot channel and the only allowed clicker (§11) |
+| `SCOUT_DISCORD_MONITORING_CHANNEL_ID` | `…` (optional) | `#monitoring`: the monitoring alerts (§4d), 🔧 Jobs, the MCP's audit |
+| `HEALTHCHECK_JOBS_URL` | healthchecks.io ping URL | Pinged by every monitoring run (5 min); unset = no ping (§4d) |
+| `GITHUB_MONITOR_TOKEN` | fine-grained token, read-only (contents, actions) | **Secret**, the deploy check (§4d); unset = no deploy check. `GITHUB_REPO` defaults to `SachsA/Akavish` |
 | `SCOUT_DISCORD_LIVE_CHANNEL_ID` / `_BUDGET_` / `_REPORT_` | `…` (optional) | Channels of their own for `/live`, the budget alerts and the weekly report; unset = the scout channel (§11) |
 | `REVALIDATE_SECRET`   | same as the web's                | **Secret**, pings the site after a change (§4e) |
 | `IGDB_CLIENT_ID` / `IGDB_CLIENT_SECRET` | Twitch app (§11, *IGDB keys*) | The secret is a **Secret**: official images of the games in the news (scout covers), the game pages' summary and time to beat (`gameDetails`, 2026-12-10), and the game lists' search of any game and new game pages (2026-12-16); unset = Steam only, and the game lists search our library only |

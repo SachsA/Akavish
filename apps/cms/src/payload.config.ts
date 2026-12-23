@@ -86,7 +86,7 @@ import {
 import { discordInteractionsHandler, runDraftJob, scoutReportHandler } from './scout/interactions'
 import { scoutConfig } from './scout/config'
 import { registerCommands } from './scout/discord-commands'
-import { makeContext, runScout } from './scout/run'
+import { runScout } from './scout/run'
 import { jobsHealthHandler, releaseCutJobs } from './lib/job-watchdog'
 import type { TaskConfig } from 'payload'
 import { confirmHandler, subscribeHandler, unsubscribeHandler } from './lib/newsletter'
@@ -121,6 +121,8 @@ import { runSocialPost, socialPostHandler } from './social/post'
 import { tiktokCallbackHandler, tiktokConnectHandler } from './social/tiktok'
 import type { Network } from './social/config'
 import { revalidateAllHandler } from './lib/revalidate-web'
+import { notifyOps } from './monitoring/notify'
+import { markOk, monitoringHandler, runMonitoring } from './monitoring/run'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -133,10 +135,17 @@ const dirname = path.dirname(filename)
 type BeforeSchedule = NonNullable<
   NonNullable<NonNullable<TaskConfig['schedule']>[number]['hooks']>['beforeSchedule']
 >
+/** A scheduled task's `onSuccess` records its last good run (src/monitoring/). */
+function withLastRun(tasks: TaskConfig[]): TaskConfig[] {
+  return tasks.map((t) =>
+    t.schedule?.length && !t.onSuccess ? { ...t, onSuccess: markOk(t.slug) as never } : t,
+  )
+}
+
 const releaseFirst: { beforeSchedule: BeforeSchedule } = {
   beforeSchedule: async (args) => {
     await releaseCutJobs(args.req.payload, {
-      notify: (content) => makeContext(args.req.payload).notify({ content }),
+      notify: (content) => notifyOps(args.req.payload, content),
     }).catch((err) =>
       args.req.payload.logger.error({ msg: '[jobs] release check failed', error: String(err) }),
     )
@@ -273,6 +282,8 @@ export default buildConfig({
     { path: '/social/post', method: 'post', handler: socialPostHandler },
     // Editors: what the jobs queue holds, and what's stuck (lib/job-watchdog.ts).
     { path: '/jobs/health', method: 'get', handler: jobsHealthHandler },
+    // The monitoring's open alerts and the tasks' last good runs (editors).
+    { path: '/monitoring', method: 'get', handler: monitoringHandler },
     // Semantic search, step 2 (editors): one query, or the evaluation (src/search/semantic-search.ts).
     { path: '/search/articles', method: 'get', handler: searchArticlesHandler },
     { path: '/search/eval', method: 'get', handler: searchEvalHandler },
@@ -371,7 +382,9 @@ export default buildConfig({
       // Articles as passages and vectors for the search (src/search/semantic-index.ts).
       { cron: '* * * * *', queue: 'search' },
     ],
-    tasks: [
+    // Each scheduled task notes its last good run (src/monitoring/: a task
+    // silent for too long is an alert).
+    tasks: withLastRun([
       {
         // The hook line of one article, English and French (lib/hook.ts),
         // queued when it's published without one and by the backfill.
@@ -628,7 +641,19 @@ export default buildConfig({
           return { output: {} }
         },
       },
-    ],
+      {
+        // Every 5 minutes: the monitoring checks, alerts in the monitoring
+        // channel, the Monday health summary, a ping to healthchecks.io
+        // (src/monitoring/run.ts).
+        slug: 'monitoring',
+        schedule: [{ cron: '40 */5 * * * *', queue: 'default', hooks: releaseFirst }],
+        retries: 0,
+        handler: async ({ req }) => {
+          const run = await runMonitoring(req.payload)
+          return { output: { run } }
+        },
+      },
+    ]),
   },
   editor: lexicalEditor(),
   secret: process.env.PAYLOAD_SECRET || '',

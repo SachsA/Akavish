@@ -15,6 +15,8 @@ export interface DiscordBotConfig {
   budgetChannelId?: string
   /** Optional: a channel of its own for the weekly report. */
   reportChannelId?: string
+  /** Optional: the monitoring channel (alerts, jobs, budget, MCP audit, Monday health). */
+  monitoringChannelId?: string
   /** The only Discord user whose clicks are accepted. */
   ownerId: string
 }
@@ -40,16 +42,20 @@ export interface ScoutConfig {
 
 /**
  * The bot posting in a channel of its own when one is set: `live` (event
- * mode), `budget` (budget alerts), `report` (weekly report). Else the scout
+ * mode), `budget` (budget alerts: their own channel, else monitoring),
+ * `report` (weekly report), `monitoring` (src/monitoring/). Else the scout
  * channel, where digests and drafts go.
  */
 export function botIn(
   bot: DiscordBotConfig,
-  channel: 'live' | 'budget' | 'report',
+  channel: 'live' | 'budget' | 'report' | 'monitoring',
 ): DiscordBotConfig {
-  const id = { live: bot.liveChannelId, budget: bot.budgetChannelId, report: bot.reportChannelId }[
-    channel
-  ]
+  const id = {
+    live: bot.liveChannelId,
+    budget: bot.budgetChannelId ?? bot.monitoringChannelId,
+    report: bot.reportChannelId,
+    monitoring: bot.monitoringChannelId,
+  }[channel]
   return id ? { ...bot, channelId: id } : bot
 }
 
@@ -80,6 +86,9 @@ export function scoutConfig(env: Record<string, string | undefined> = process.en
             : {}),
           ...(env.SCOUT_DISCORD_REPORT_CHANNEL_ID
             ? { reportChannelId: env.SCOUT_DISCORD_REPORT_CHANNEL_ID }
+            : {}),
+          ...(env.SCOUT_DISCORD_MONITORING_CHANNEL_ID
+            ? { monitoringChannelId: env.SCOUT_DISCORD_MONITORING_CHANNEL_ID }
             : {}),
         }
       : undefined
