@@ -899,6 +899,38 @@ Changing the keys later cuts every existing subscription (readers turn push
 on again). Without the keys nothing breaks: the switch says "Coming soon", the
 bell works.
 
+### 6.5e Private MCP server (owner only)
+
+`https://cms.akavish.gg/mcp`: the owner's newsroom tools for Claude (README →
+Private MCP server). Clerk is the authorization server; the CMS only checks
+the tokens. Off (404) until step 3 is done. Free (Clerk's OAuth and MFA are
+in the Pro plan we pay).
+
+1. **Clerk dashboard**, the **production** instance → Agents → MCP servers →
+   Add MCP server: MCP URL `https://cms.akavish.gg/mcp` (exactly, no trailing
+   slash). It turns on *Allow public clients to connect* (Client ID Metadata
+   Documents) and the audience claim. Leave dynamic client registration
+   **off** (an open registration endpoint; turn it on only for a client that
+   can't do without it). Then OAuth applications → Settings: check
+   *Include Audience* is on.
+2. **Your account**: Clerk → Configure → Multi-factor: turn on an
+   authenticator app (TOTP); then on akavish.gg → /account → Security, add it
+   to your own account. The MCP is as safe as the account that signs in to it.
+3. **Railway** (CMS) → Variables: `CLERK_SECRET_KEY` and
+   `CLERK_PUBLISHABLE_KEY` = the same values as Vercel's production ones,
+   and `MCP_OWNER_CLERK_ID` = your Clerk user id (`user_…`, Clerk → Users →
+   you). Deploy.
+4. Check: `curl -i -X POST https://cms.akavish.gg/mcp` answers **401** with a
+   `WWW-Authenticate` naming the metadata URL;
+   `https://cms.akavish.gg/.well-known/oauth-protected-resource/mcp` answers
+   the JSON with Clerk as `authorization_servers`. Then connect Claude (README)
+   and call `list_drafts`.
+
+Revoke a client: Clerk → Users → you → the OAuth grants (or remove the OAuth
+application Clerk created for it). Kill switch: delete `MCP_OWNER_CLERK_ID`
+on Railway (404 at once after the deploy). A 🚨 *MCP* message on Discord
+means another account presented a valid token: it was refused, but revoke it.
+
 ### 6.6 Email on the domain (free, via Cloudflare)
 
 Cloudflare **Email Routing** forwards `@akavish.gg` mail to a personal inbox, for
@@ -1849,6 +1881,9 @@ account (GTA 6 radio song, Helldivers 2 from the demo), kept until then.
 | `MODERATION_DISCORD_WEBHOOK_URL` | `https://discord.com/api/webhooks/…` | **Secret**, comment reports (§6.5c) |
 | `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` | `npx web-push generate-vapid-keys` | Web push; the private one is a **Secret** (§6.5d). Unset → no push, the bell still works |
 | `VAPID_SUBJECT`       | `mailto:hello@akavish.gg`        | Web push contact for the push services (§6.5d) |
+| `CLERK_SECRET_KEY` / `CLERK_PUBLISHABLE_KEY` | same as Vercel's production ones | The secret key is a **Secret**: checks the private MCP's tokens (§6.5e). Unset → `/mcp` off (404) |
+| `MCP_OWNER_CLERK_ID`  | `user_…` (Clerk → Users)         | The only account the private MCP lets in (§6.5e). Unset → `/mcp` off (404) |
+| `MCP_RESOURCE_URL`    | (optional)                       | The MCP's own URL as registered in Clerk; default `${SERVER_URL}/mcp` |
 | `SOCIAL_DISCORD_WEBHOOK_URL` | `https://discord.com/api/webhooks/…` | **Secret**, new articles on the public Discord channel (§13) |
 | `META_SYSTEM_TOKEN`   | system user token (Meta business portfolio) | **Secret**, new articles on Facebook and Instagram (§13) |
 | `META_PAGE_ID` / `INSTAGRAM_ACCOUNT_ID` / `META_GRAPH_VERSION` | (optional) | Found from the token / from the Page / `v24.0` (§13) |

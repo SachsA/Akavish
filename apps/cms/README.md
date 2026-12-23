@@ -1482,6 +1482,23 @@ down). The threshold is a first guess, to adjust from what the cards show.
 queries written with Alex (exact, vague, typos, reworded, esport) and the
 production slugs a good search puts in its top 3.
 
+## Private MCP server (`src/mcp/`, 2026-12-23)
+
+`/mcp` (and its OAuth metadata at
+`/.well-known/oauth-protected-resource/mcp`), Next routes in `src/app/`, not
+Payload endpoints. `endpoint.ts`: Clerk OAuth through
+`@clerk/mcp-tools/fetch` (`clerkInstrumentHandler`, `discoverable: false`,
+`reporting: false`), then the owner check (`MCP_OWNER_CLERK_ID`) and a
+per-account rate limit, then `createMcpHandler` (SDK v2, JSON answers, both
+protocol eras). `studio.ts`: the tools as plain functions (tested in
+`tests/int/`) and `createStudioServer`. Writes go through the existing paths:
+`queueDraft` (the Discord buttons' scout job), `toLexical` + `authorId` for a
+draft from text, the `translateArticle` job (`force` input). Each write calls
+`audit` (a `🤖 MCP` line on the scout channel). Rules: no tool publishes,
+deletes or edits a published article; outside text goes under `untrusted`.
+Setup and env: DEPLOYMENT → 6.5e; tool list: root README → Private MCP
+server.
+
 ## Search indexing (Meilisearch)
 
 The CMS keeps a Meilisearch `articles` index in sync with published content:

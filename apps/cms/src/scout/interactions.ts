@@ -63,7 +63,7 @@ const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
 
 /** Queue a draft or a revision and start it now rather than at the next minute's tick. */
-async function queueDraft(
+export async function queueDraft(
   payload: Payload,
   storyId: number,
   feedback?: string,

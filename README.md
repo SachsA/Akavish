@@ -378,6 +378,39 @@ public half in the route, deploy, then log in again. Other directories
 (Smithery, Glama, mcp.so, PulseMCP) read the official registry or take a
 submission by hand.
 
+### Private MCP server (the owner's newsroom)
+
+A second MCP server, private, on the CMS: `https://cms.akavish.gg/mcp`
+(since 2026-12-23). Its tools work the newsroom, and none of them publishes
+or deletes anything:
+
+| Tool | What it does |
+| ---- | ------------ |
+| `list_stories` / `get_story` | The scout's stories (score, status, sources, draft link) and one story's items |
+| `draft_from_story` | Queues the scout's draft of a story, or a revision with feedback: the same job as the Discord buttons, card included |
+| `create_draft` | A new English draft from text written in the conversation (blocks + sources), AI-assisted, no cover |
+| `list_drafts` / `get_article` | The drafts waiting, and one article's latest version as text, with admin links |
+| `retranslate_article` | Queues the French translation of a published article (`force` even when up to date) |
+
+Locks, in order: OAuth 2.1 with Clerk as the authorization server
+(`@clerk/mcp-tools`, PKCE, consent screen, access tokens bound to this URL by
+their audience, one day long, revocable); then only the owner's Clerk account
+(`MCP_OWNER_CLERK_ID`) gets through, since any reader can sign in to Clerk (a
+valid token of another account gets a 403 and a 🚨 on Discord); nothing
+without a token, not even the tool list; 60 calls a minute; no activity sent
+to Clerk. Every write (draft, revision, translation) is told on the scout's
+Discord channel (`🤖 MCP : …`). Outside text (the scout's items) comes back
+under `untrusted`, flagged as data, never instructions. Off (404) unless
+`CLERK_SECRET_KEY`, `CLERK_PUBLISHABLE_KEY` and `MCP_OWNER_CLERK_ID` are set on
+Railway. Setup: DEPLOYMENT → 6.5e. Code: `apps/cms/src/mcp/` (`studio.ts`
+the tools, `endpoint.ts` the auth) and the routes `app/mcp/route.ts` and
+`app/.well-known/oauth-protected-resource/mcp/route.ts`.
+
+Connect: Claude (Settings → Connectors → add a custom connector with the URL),
+or Claude Code (`claude mcp add --transport http akavish-studio
+https://cms.akavish.gg/mcp`, then `/mcp` to sign in). The client opens the
+Akavish sign-in, then Clerk's consent page.
+
 ## CI
 
 GitHub Actions runs on every push to `main` and every pull request

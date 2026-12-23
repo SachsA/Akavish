@@ -178,6 +178,14 @@ updated **root** `pnpm-lock.yaml` (CI uses `--frozen-lockfile` and will fail oth
   (`app/[locale]/mcp/page.tsx`, `TOOLS`). Listed in the official MCP
   Registry as `gg.akavish/akavish` (`apps/web/server.json`): README → MCP
   server → Registry.
+- **Private MCP server** (2026-12-23): `https://cms.akavish.gg/mcp` on the
+  CMS (`apps/cms/src/mcp/`), the owner's newsroom tools: scout stories, a
+  draft from a story or from text, drafts, a translation again. OAuth with
+  Clerk (`@clerk/mcp-tools/fetch`, audience-bound tokens), then only
+  `MCP_OWNER_CLERK_ID`; off (404) without its env vars. Never add a tool that
+  publishes, deletes or edits a published article; every write calls
+  `audit` (Discord); outside text goes under `untrusted`. README → Private
+  MCP server.
 - **Semantic search** (being built since 2026-12-22, PROGRESS → Semantic
   search): `article_chunks` (pgvector + full text, our own table, written in
   SQL) filled every minute by the `semanticIndex` job

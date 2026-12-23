@@ -392,11 +392,16 @@ export default buildConfig({
         // it's published or its English changes. One retry; then "failed".
         slug: 'translateArticle',
         retries: 1,
-        inputSchema: [{ name: 'articleId', type: 'number', required: true }],
+        // `force`: translate even when the French looks up to date (the
+        // private MCP's retranslate_article).
+        inputSchema: [
+          { name: 'articleId', type: 'number', required: true },
+          { name: 'force', type: 'checkbox' },
+        ],
         handler: async ({ input, req }) => {
-          const id = (input as { articleId: number }).articleId
+          const { articleId: id, force } = input as { articleId: number; force?: boolean | null }
           try {
-            const result = await translateArticle(req.payload, id)
+            const result = await translateArticle(req.payload, id, { force: Boolean(force) })
             if (result !== 'translated') {
               // Nothing to do: don't leave the article marked "pending".
               const doc = await req.payload.findByID({
