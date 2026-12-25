@@ -1492,6 +1492,29 @@ down). The threshold is a first guess, to adjust from what the cards show.
 queries written with Alex (exact, vague, typos, reworded, esport) and the
 production slugs a good search puts in its top 3.
 
+## Analytics (`src/analytics/`, 2026-12-25)
+
+The site's own audience measurement (root README → Analytics for the web
+side). `ingest.ts`: `POST /api/reader-api/analytics` (`READER_API_SECRET`,
+from the web's `/api/e`), at most 50 events a call, each cleaned field by
+field (`cleanEvent`: known types, a UUID visitor, a path not a URL, short
+lowercase words, numbers clamped); a `clerkId` only to drop staff (`isStaff`,
+roles owner/admin/author, cached 10 min), never stored. `analytics_events`
+and `analytics_daily` are our own tables (migration `20261225_101355_analytics`,
+written in SQL like `article_chunks`). `rollup.ts`: the `analyticsRollup` task
+(03:40 UTC) turns finished days into `analytics_daily` (metric, dim, value)
+and drops raw events past 90 days and totals past 25 months; its last day in
+`payload.kv` (`analytics:rolledUntil`). A page sends its reading again each
+time it's hidden: a read counts once per session, its time is the session's
+longest. `stats.ts`: `siteStats(payload, days)` (1 to 90 days, raw events,
+today included) for `components/admin/AnalyticsView.tsx` (`/admin/analytics`,
+a Payload custom view with `DefaultTemplate`, linked by
+`AnalyticsNavLink.tsx`; server-rendered SVG bars, no chart library), the
+private MCP's `site_stats` and the Monday summary (`monitoring/summary.ts`);
+`monthlyViews` from the totals. Engagement (follows, comments, newsletter,
+game lists, bookmarks) and the scout (stories found, drafted, its articles'
+views by story score) come from their own tables.
+
 ## Monitoring (`src/monitoring/`, 2026-12-23)
 
 The `monitoring` task, every 5 minutes (queue `default`), `run.ts`: each

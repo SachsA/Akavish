@@ -111,8 +111,8 @@ export const PROCESSORS: Processor[] = [
     url: 'https://neon.tech/privacy-policy',
     region: 'EU/US',
     data: {
-      en: 'Article content, editor accounts, reader accounts (name, email address, avatar, role, saved articles, game lists and playthroughs, comments, likes and dislikes, reports) and the email address of newsletter subscribers.',
-      fr: "Contenu des articles, comptes des rédacteurs, comptes des lecteurs (nom, adresse e-mail, avatar, rôle, articles enregistrés, listes de jeux et parties, commentaires, likes et dislikes, signalements) et adresse e-mail des abonnés à la newsletter.",
+      en: 'Article content, editor accounts, reader accounts (name, email address, avatar, role, saved articles, game lists and playthroughs, comments, likes and dislikes, reports), the email address of newsletter subscribers, and our own audience measurement (pages viewed, reading, searches, a random browser number, no IP).',
+      fr: "Contenu des articles, comptes des rédacteurs, comptes des lecteurs (nom, adresse e-mail, avatar, rôle, articles enregistrés, listes de jeux et parties, commentaires, likes et dislikes, signalements), adresse e-mail des abonnés à la newsletter, et notre propre mesure d’audience (pages vues, lecture, recherches, un nombre aléatoire du navigateur, sans IP).",
     },
     purpose: {
       en: 'Hosts the database behind the site.',

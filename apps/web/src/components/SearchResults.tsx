@@ -11,6 +11,7 @@ import { Highlight } from './Highlight'
 import { DateText } from './DateText'
 import { useI18n } from './I18nProvider'
 import { entityLabel } from './SearchBar'
+import { track } from '@/lib/analytics-client'
 
 // /search: results for ?q=…, narrowed with ?category= (chips with counts) and
 // ?game= (set from a game suggestion or a result's game), paged with ?page=.
@@ -39,7 +40,10 @@ export function SearchResults() {
     fetch(`/api/search?${qs.toString()}`)
       .then((r) => (r.ok ? r.json() : Promise.reject(r)))
       .then((res: SearchResponse) => {
-        if (!cancelled) setData({ key, res })
+        if (cancelled) return
+        setData({ key, res })
+        // What readers look for, and what finds nothing (the site's analytics).
+        if (page === 1 && !category && !game) track({ t: 'search', q, n: res.total, lang: locale })
       })
       .catch(() => {
         if (!cancelled) setFailed(key)

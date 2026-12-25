@@ -12,6 +12,7 @@
 import { McpServer } from '@modelcontextprotocol/server'
 import type { Payload } from 'payload'
 import { z } from 'zod'
+import { siteStats } from '../analytics/stats'
 import { articleText } from '../lib/hook'
 import { authorId } from '../scout/draft'
 import { toLexical } from '../scout/draft-prompt'
@@ -487,6 +488,26 @@ export function createStudioServer(deps: StudioDeps): McpServer {
     guard('retranslate_article', ({ id, force }: { id: number; force: boolean }) =>
       queueTranslation(deps, id, force),
     ),
+  )
+
+  server.registerTool(
+    'site_stats',
+    {
+      title: 'Site audience',
+      description:
+        "akavish.gg's own audience over the last 1 to 90 days (the owner's and editors' visits left out): visitors, page views and their change against the period before, returning readers, the share of articles read to the end, average reading time, the days, where readers come from, the most read articles, searches (and those with no result), the scout's stories end to end (found, drafted, published, read like the others or not, views by story score), engagement (follows, comments, newsletter, game lists) and the public MCP's tool calls. Read-only.",
+      inputSchema: {
+        days: z
+          .number()
+          .int()
+          .min(1)
+          .max(90)
+          .default(7)
+          .describe('The last N days, today included (default 7).'),
+      },
+      annotations: READ,
+    },
+    guard('site_stats', ({ days }: { days: number }) => siteStats(deps.payload, days)),
   )
 
   return server

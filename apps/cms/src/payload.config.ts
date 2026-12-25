@@ -122,6 +122,8 @@ import { tiktokCallbackHandler, tiktokConnectHandler } from './social/tiktok'
 import type { Network } from './social/config'
 import { revalidateAllHandler } from './lib/revalidate-web'
 import { notifyOps } from './monitoring/notify'
+import { analyticsIngestHandler } from './analytics/ingest'
+import { runAnalyticsRollup } from './analytics/rollup'
 import { markOk, monitoringHandler, runMonitoring } from './monitoring/run'
 
 const filename = fileURLToPath(import.meta.url)
@@ -185,6 +187,15 @@ export default buildConfig({
     components: {
       // Header: the logged-in account and a visible "Log out" button.
       actions: ['/components/admin/AccountBar#AccountBar'],
+      // The site's audience (src/analytics/): a page of its own, linked in the nav.
+      afterNavLinks: ['/components/admin/AnalyticsNavLink#AnalyticsNavLink'],
+      views: {
+        analytics: {
+          Component: '/components/admin/AnalyticsView#AnalyticsView',
+          path: '/analytics',
+          meta: { title: 'Audience' },
+        },
+      },
     },
   },
   collections: [
@@ -294,6 +305,8 @@ export default buildConfig({
     { path: '/reader-api/search/related', method: 'get', handler: relatedHandler },
     // Reader accounts and saved articles, for the website (READER_API_SECRET)
     // and Clerk's webhook (signed). Details in src/lib/readers.ts.
+    // The site's audience measurement (src/analytics/ingest.ts), from the web's /api/e.
+    { path: '/reader-api/analytics', method: 'post', handler: analyticsIngestHandler },
     { path: '/reader-api/sync', method: 'post', handler: readerSyncHandler },
     { path: '/reader-api/bookmarks', method: 'get', handler: readerBookmarksHandler },
     { path: '/reader-api/bookmarks', method: 'post', handler: readerBookmarksHandler },
@@ -639,6 +652,18 @@ export default buildConfig({
             },
           )
           return { output: {} }
+        },
+      },
+      {
+        // Each night (03:40 UTC): the analytics' finished days into daily
+        // totals, raw events past 90 days and totals past 25 months dropped
+        // (src/analytics/rollup.ts).
+        slug: 'analyticsRollup',
+        schedule: [{ cron: '0 40 3 * * *', queue: 'default', hooks: releaseFirst }],
+        retries: 0,
+        handler: async ({ req }) => {
+          const run = await runAnalyticsRollup(req.payload)
+          return { output: { run } }
         },
       },
       {

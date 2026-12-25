@@ -391,6 +391,7 @@ or deletes anything:
 | `create_draft` | A new English draft from text written in the conversation (blocks + sources), AI-assisted, no cover |
 | `list_drafts` / `get_article` | The drafts waiting, and one article's latest version as text, with admin links |
 | `retranslate_article` | Queues the French translation of a published article (`force` even when up to date) |
+| `site_stats` | The site's own audience over 1 to 90 days (README → Analytics) |
 
 Locks, in order: OAuth 2.1 with Clerk as the authorization server
 (`@clerk/mcp-tools`, PKCE, consent screen, access tokens bound to this URL by
@@ -423,6 +424,28 @@ run pings healthchecks.io, which tells when the CMS or its jobs stop. Code:
 `apps/cms/src/monitoring/` (apps/cms/README → Monitoring); setup and the alert
 list: DEPLOYMENT → 4d → Monitoring alerts. The site's `/api/version` gives the
 commit it runs, for the deploy check.
+
+## Analytics
+
+Our own audience measurement (since 2026-12-25), next to Vercel Analytics for
+now: no cookie, no third party, in our Neon database. The site's tracker
+(`apps/web/src/lib/analytics-client.ts`, mounted by `components/Analytics.tsx`)
+sends each page's events in one request to its `/api/e`, which drops robots
+and forwards them to the CMS (`/api/reader-api/analytics`, `READER_API_SECRET`).
+Counted: page views (kind of page, article, language, phone or computer,
+where the visit came from: our `utm_source` on the links the social posts
+carry, else the referrer; the page before for a click inside the site),
+articles read to the end (the end of the text reached after a third of the
+reading time, `data-akv-*` on the article page) and the time spent, searches
+(and those with no result), share buttons, and the public MCP's tool calls
+(server side). A random visitor id in localStorage, renewed every 13 months,
+never tied to an account; nothing when the reader opted out (/privacy), sends
+GPC or DNT, is an automated browser, or was seen signed in as staff (owner,
+admin, author: the CMS answers `staff`, the browser stops). Raw events 90
+days, then daily totals 25 months (the nightly `analyticsRollup`). Shown in
+the admin (**📈 Audience**, `/admin/analytics`), by the private MCP's
+`site_stats`, and in the Monday health summary. CMS side:
+`apps/cms/src/analytics/` (apps/cms/README → Analytics).
 
 ## CI
 

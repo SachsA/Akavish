@@ -548,6 +548,16 @@ The probe sees no visitor data, so it isn't listed in `lib/legal.ts`.
 Planned maintenance (a risky migration, a DB restore): pause the monitors in
 the dashboard first, or you'll get "Down" emails.
 
+### Our own analytics (since 2026-12-25)
+
+No setup, no variable: it uses `READER_API_SECRET` (the web forwards each
+page's events to the CMS) and lives in Neon (README → Analytics). The numbers:
+`/admin` → **📈 Audience**. The links the social posts carry say their
+network (`utm_source`); Instagram has no link in its posts, so put
+`https://akavish.gg/?utm_source=instagram` as the account's bio link, and the
+same with `tiktok` on TikTok, to see them apart from "direct". Vercel Web
+Analytics stays on for now, to compare.
+
 ### Monitoring alerts (`#monitoring`, since 2026-12-23)
 
 What stops **without an error** (Sentry sees nothing, the site is up): the CMS

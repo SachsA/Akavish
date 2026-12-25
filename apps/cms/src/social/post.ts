@@ -31,6 +31,7 @@ import {
   tiktokText,
   xText,
   type SocialArticle,
+  tagged,
 } from './text'
 import {
   accessToken,
@@ -622,12 +623,16 @@ export async function runSocialPost(
       let posted: Posted | null = null
       if (network === 'discord') {
         if (!cfg.discordWebhook) continue
-        posted = await postDiscord(cfg.discordWebhook, discordAnnouncement(a), fetchImpl)
+        posted = await postDiscord(
+          cfg.discordWebhook,
+          discordAnnouncement({ ...a, url: tagged(a.url, 'discord') }),
+          fetchImpl,
+        )
       } else if (network === 'facebook') {
         if (!cfg.meta) continue
         posted = await postFacebook(
           cfg.meta,
-          { message: facebookMessage(a), link: a.url },
+          { message: facebookMessage(a), link: tagged(a.url, 'facebook') },
           fetchImpl,
         )
       } else if (network === 'instagram') {
@@ -684,7 +689,7 @@ export async function runSocialPost(
           results.push({ network, status: 'skipped', detail: 'monthly cap reached' })
           continue
         }
-        posted = await postX(cfg.x, xText(a), fetchImpl)
+        posted = await postX(cfg.x, xText({ ...a, url: tagged(a.url, 'x') }), fetchImpl)
         await payload.create({
           collection: 'scout-usage',
           data: { kind: 'x', purpose: 'social-x', costUsd: X_POST_COST_USD } as never,

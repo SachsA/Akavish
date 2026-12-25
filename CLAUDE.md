@@ -195,6 +195,15 @@ updated **root** `pnpm-lock.yaml` (CI uses `--frozen-lockfile` and will fail oth
   new scheduled task gets its last good run recorded on its own
   (`withLastRun`): give it a limit in `TASK_SILENT_MS`. Ops messages (jobs,
   audits) go through `notifyOps`, not the scout's `notify`.
+- **Analytics** (2026-12-25): our own, no cookie, in Neon. Web tracker
+  `lib/analytics-client.ts` (+ `components/Analytics.tsx`, `data-akv-article`
+  / `data-akv-minutes` / `data-akv-end` on the article page) → `/api/e` → CMS
+  `src/analytics/` (`ingest.ts` cleans every field, `rollup.ts` nightly,
+  `stats.ts` for the admin page `/admin/analytics`, the MCP's `site_stats` and
+  the Monday summary). Never tie the visitor id to an account or store an IP
+  (CNIL exemption); staff left out; raw 90 days, totals 25 months. A new
+  event: its type in `EVENT_TYPES` and `cleanEvent`, a column if needed, and
+  `/privacy` (FR and EN) if it's a new kind of data.
 - **Semantic search** (being built since 2026-12-22, PROGRESS → Semantic
   search): `article_chunks` (pgvector + full text, our own table, written in
   SQL) filled every minute by the `semanticIndex` job

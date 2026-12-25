@@ -9,10 +9,12 @@ import {
   isLegacyRequest,
   WebStandardStreamableHTTPServerTransport,
 } from '@modelcontextprotocol/server'
-import { NextResponse, type NextRequest } from 'next/server'
+import { after, NextResponse, type NextRequest } from 'next/server'
+import { mcpToolsCalled } from '@/lib/analytics-shared'
 import { log } from '@/lib/log'
 import { createMcpServer } from '@/lib/mcp/server'
 import { clientIp, rateLimit, tooManyRequests } from '@/lib/rate-limit'
+import { readersConfigured, sendAnalytics } from '@/lib/readers'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -140,6 +142,16 @@ export async function POST(req: NextRequest) {
       )
     }
     const parsedBody = parseBody(text)
+    // Which tools the assistants call (the CMS's analytics, no visitor, no IP).
+    const tools = mcpToolsCalled(parsedBody)
+    if (tools.length && readersConfigured()) {
+      const send = () => sendAnalytics(tools.map((tool) => ({ t: 'mcp', tool })), null).catch(() => undefined)
+      try {
+        after(send) // after the answer, on Vercel
+      } catch {
+        void send() // outside a request (tests)
+      }
+    }
     // The body is read: each leg gets a copy of the request and the parsed JSON.
     const headers = acceptBoth(req.headers)
     const copy = () => new Request(req.url, { method: 'POST', headers, body: text })

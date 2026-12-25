@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from '@/components/LocaleLink'
 import { ContentPage } from '@/components/ContentPage'
 import { ProcessorTable } from '@/components/ProcessorTable'
+import { AnalyticsOptOut } from '@/components/AnalyticsOptOut'
 import { LEGAL_LAST_UPDATED, PUBLISHER } from '@/lib/legal'
 
 export const metadata: Metadata = {
@@ -15,7 +16,9 @@ export function PrivacyPage() {
 
       <h2>The short version</h2>
       <p>
-        Reading Akavish requires no account and no tracking. We do not sell or
+        Reading Akavish requires no account and no tracking: the site counts its
+        own visits anonymously, with no cookie and no third party (you can opt
+        out, see below). We do not sell or
         share your data for advertising, we do not build profiles of readers, and
         we do not use advertising cookies. If you create an account, we hold your
         email address so you can log back in, the articles you save, the games and the esport teams, tournaments and matches you follow, the notifications about them, and your backlog (your list of games) if you keep one. If you subscribe to the newsletter,
@@ -41,6 +44,21 @@ export function PrivacyPage() {
         sites. If a page fails, an error report is sent to Sentry — configured to
         exclude your IP address, cookies, headers and any form content.
       </p>
+      <p id="audience">
+        <strong>Our own audience measurement.</strong> To know which articles are
+        read and how readers find us, the site counts its own visits, in our own
+        database (Neon), with no third party: the pages you open, whether you read
+        an article to the end and for how long, the searches you type, the share
+        buttons you use, the page or site you came from, whether you are on a
+        phone or a computer, and the site’s language. To tell a returning reader
+        from a new one, your browser keeps a random number in its local storage
+        (not a cookie), renewed every 13 months. It is never linked to your
+        account, your name or your email address, and we do not store your IP
+        address for it. We only look at totals. It is off when your browser
+        sends Global Privacy Control or Do Not Track, and you can turn it off
+        here, for this browser:
+      </p>
+      <AnalyticsOptOut />
       <p>
         <strong>If you create an account.</strong> Sign-up and login are handled
         by Clerk. It holds your email address and whatever name or avatar you
@@ -128,7 +146,10 @@ export function PrivacyPage() {
         Akavish sets <strong>only strictly necessary cookies</strong>, placed by
         Clerk to keep you signed in and to protect the login form. There are no
         advertising, profiling or audience-measurement cookies — which is why you
-        are not greeted by a consent banner. You can block cookies in your
+        are not greeted by a consent banner. Our own audience measurement uses
+        your browser’s local storage instead (a random number, see{' '}
+        <a href="#audience">above</a>), within the exemption from consent the
+        CNIL grants to audience measurement that only serves the site itself. You can block cookies in your
         browser; the site will still work, but you will not be able to log in.
       </p>
       <p>
@@ -177,12 +198,15 @@ export function PrivacyPage() {
         once it is reported to us. The newsletter
         rests on your consent, given by ticking the box on the sign-up form; you
         can withdraw it at any time with the unsubscribe link or by writing to
-        us.
+        us. Our own audience measurement rests on our legitimate interest in
+        knowing what is read; you can object to it with the button above.
       </p>
 
       <h2>How long we keep it</h2>
       <p>
-        Server logs and error reports are kept for a short operational period —
+        Audience measurement: each event 90 days, then only daily totals, for
+        25 months at most; the random number in your browser is renewed every 13
+        months. Server logs and error reports are kept for a short operational period —
         Sentry retains events for 30 days on our plan. Account data lives for as
         long as your account does; delete it and it goes. A comment stays until
         you delete it, a moderator removes it or your account goes; reports go

@@ -306,6 +306,7 @@ export const TASK_SILENT_MS: Record<string, number> = {
   gameDetails: 75 * MIN,
   esportCompetitions: 4 * HOUR,
   gameReleaseAlerts: 26 * HOUR,
+  analyticsRollup: 26 * HOUR,
   monitoring: 20 * MIN,
 }
 export const okKey = (task: string) => `monitoring:ok:${task}`

@@ -5,6 +5,7 @@
 
 import { sql } from '@payloadcms/db-postgres'
 import type { Payload } from 'payload'
+import { siteStats } from '../analytics/stats'
 import { scoutConfig } from '../scout/config'
 import { parisHour } from './checks'
 import type { MonitorState } from './run'
@@ -98,12 +99,38 @@ export async function weeklySummary(
   const apart = by('esport-desc') + by('social-x') + by('embeddings')
   const cfg = scoutConfig()
 
+  // The audience of the 7 days (src/analytics/), when there is any yet.
+  const audience = await siteStats(payload, 7, now).catch(() => null)
+  const delta = (a: number, b: number) =>
+    b ? ` (${a >= b ? '+' : ''}${Math.round(((a - b) / b) * 100)} %)` : ''
+  const refs = audience?.refs ?? []
+  const refTotal = refs.reduce((a, r) => a + r.views, 0)
+  const top = audience?.topArticles[0]
+
   // Monday: the week that just ended.
   const opened = Object.entries(state.prevWeek?.opened ?? {})
   const open = Object.values(state.open)
 
   return [
     `**Monitoring, la semaine** (7 derniers jours)`,
+    ...(audience && audience.totals.views
+      ? [
+          `📈 Audience : ${audience.totals.visitors} visiteurs${delta(audience.totals.visitors, audience.previous.visitors)}, ${audience.totals.views} pages vues, ${audience.totals.returningVisitors} fidèles, articles lus jusqu'au bout ${Math.round(audience.totals.readRate * 100)} %`,
+          ...(top
+            ? [
+                `🏆 Le plus lu : « ${top.title.slice(0, 80)} » (${top.views} vues, lu à ${Math.round(top.readRate * 100)} %)`,
+              ]
+            : []),
+          ...(refTotal
+            ? [
+                `🧭 Arrivées : ${refs
+                  .slice(0, 4)
+                  .map((r) => `${r.ref} ${Math.round((100 * r.views) / refTotal)} %`)
+                  .join(', ')}`,
+              ]
+            : []),
+        ]
+      : []),
     `📰 Articles publiés : ${total} · FR ${pct(Number(art?.fr ?? 0), total)} · indexés ${pct(Number(art?.indexed ?? 0), total)}`,
     `🛰️ Scout : ${found} sujets trouvés, ${drafted} rédigés, ${published} publiés, ${rejected} rejetés`,
     `📣 Réseaux : ${posted} posts envoyés, ${failedPosts} en échec`,

@@ -5,6 +5,7 @@ import { clerkFr } from '@/lib/clerk-fr'
 import Link from '@/components/LocaleLink'
 import { SITE_URL, SITE_NAME, SITE_TWITTER, SOCIAL_LINKS } from '@/lib/site'
 import { DeferredAnalytics } from '@/components/DeferredAnalytics'
+import { Analytics } from '@/components/Analytics'
 import { NavigationProgress } from '@/components/NavigationProgress'
 import { SpoilerSync } from '@/components/SpoilerSync'
 import { SpoilerScope } from '@/components/SpoilerScope'
@@ -116,6 +117,8 @@ export default async function RootLayout({
               needs no consent banner. Only actually collects when deployed on
               Vercel; a no-op locally. 50k events/month on the Hobby plan. */}
           <DeferredAnalytics />
+          {/* Our own audience measurement, no cookie (lib/analytics-client.ts). */}
+          <Analytics />
           <NavigationProgress />
           <SpoilerSync />
           <SpoilerScope />

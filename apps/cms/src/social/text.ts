@@ -43,6 +43,22 @@ export function hashtags(a: Pick<SocialArticle, 'game' | 'category'>): string[] 
   return [...new Set(out.filter((t) => t && t.length <= 40))].map((t) => `#${t}`)
 }
 
+/**
+ * The article's link as posted on a network: tagged `utm_source=<network>`,
+ * so the site's analytics know which network brought the reader (2026-12-25,
+ * src/analytics/). Pure, tested.
+ */
+export function tagged(url: string, network: string): string {
+  try {
+    const u = new URL(url)
+    u.searchParams.set('utm_source', network)
+    u.searchParams.set('utm_medium', 'social')
+    return u.toString()
+  } catch {
+    return url
+  }
+}
+
 export function discordAnnouncement(a: SocialArticle) {
   return {
     username: 'Akavish',

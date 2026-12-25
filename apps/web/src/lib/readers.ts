@@ -146,6 +146,15 @@ async function call<T>(path: string, init: { method?: string; body?: unknown; qu
   return (await res.json()) as T
 }
 
+/**
+ * The site's audience events (lib/analytics-client.ts) to the CMS
+ * (apps/cms/src/analytics/ingest.ts). `clerkId` only lets the CMS leave out
+ * staff accounts; it's never stored. `staff: true`: stop sending.
+ */
+export async function sendAnalytics(events: unknown[], clerkId: string | null): Promise<{ staff?: boolean }> {
+  return call<{ staff?: boolean }>('analytics', { method: 'POST', body: { events, ...(clerkId ? { clerkId } : {}) } })
+}
+
 /** Create or refresh the reader from their Clerk profile, and get their role. */
 export async function syncReader(profile: ReaderProfile): Promise<Reader> {
   const { reader } = await call<{ reader: Reader }>('sync', { method: 'POST', body: { profile } })

@@ -244,7 +244,12 @@ export default async function ArticlePage({ params }: Params) {
         {t.article.back}
       </Link>
 
-      <article lang={isInLanguage(article, locale) ? undefined : 'en'}>
+      {/* data-akv-*: the site's analytics (components/Analytics.tsx): which article, how long to read. */}
+      <article
+        lang={isInLanguage(article, locale) ? undefined : 'en'}
+        data-akv-article={article.id}
+        data-akv-minutes={minutes || undefined}
+      >
         {!isInLanguage(article, locale) && (
           <p lang={locale} className="mb-6 rounded-md border border-zinc-800 bg-zinc-900 px-4 py-3 text-sm text-zinc-300">
             {liveInEnglish ? t.article.liveUntranslated : t.article.untranslated}
@@ -329,6 +334,8 @@ export default async function ArticlePage({ params }: Params) {
             images={highlightImages}
             roomy={article.category === 'conference'}
           />
+          {/* The end of the text: reached means read to the end (with enough time). */}
+          <div data-akv-end aria-hidden="true" />
         </div>
 
         {article.aiAssisted && (

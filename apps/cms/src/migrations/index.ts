@@ -55,6 +55,7 @@ import * as migration_20261216_154312_runs_with_dlc from './20261216_154312_runs
 import * as migration_20261217_113652_reader_profiles from './20261217_113652_reader_profiles'
 import * as migration_20261222_104805_semantic_search from './20261222_104805_semantic_search'
 import * as migration_20261223_153121_monitoring from './20261223_153121_monitoring'
+import * as migration_20261225_101355_analytics from './20261225_101355_analytics'
 
 export const migrations = [
   {
@@ -341,5 +342,10 @@ export const migrations = [
     up: migration_20261223_153121_monitoring.up,
     down: migration_20261223_153121_monitoring.down,
     name: '20261223_153121_monitoring',
+  },
+  {
+    up: migration_20261225_101355_analytics.up,
+    down: migration_20261225_101355_analytics.down,
+    name: '20261225_101355_analytics',
   },
 ]

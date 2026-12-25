@@ -2,6 +2,7 @@
 
 import { useState, useSyncExternalStore } from 'react'
 import { useI18n } from './I18nProvider'
+import { currentArticleId, track } from '@/lib/analytics-client'
 
 // Feature-detection for the Web Share API, read through useSyncExternalStore.
 //
@@ -30,6 +31,12 @@ const canShareOnServer = () => false
  * both are covered by the native share sheet below instead, which lists every
  * app the reader actually has.
  */
+/** A share button clicked, for the site's analytics (which network, not who). */
+function shared(net: string) {
+  const article = currentArticleId()
+  if (article) track({ t: 'share', article, net })
+}
+
 export function ShareButtons({ url, title }: { url: string; title: string }) {
   const { t } = useI18n()
   const [copied, setCopied] = useState(false)
@@ -52,6 +59,7 @@ export function ShareButtons({ url, title }: { url: string; title: string }) {
   ]
 
   async function copy() {
+    shared('copy')
     try {
       await navigator.clipboard.writeText(url)
       setCopied(true)
@@ -63,6 +71,7 @@ export function ShareButtons({ url, title }: { url: string; title: string }) {
   }
 
   async function nativeShare() {
+    shared('native')
     try {
       await navigator.share({ title, url })
     } catch {
@@ -84,6 +93,7 @@ export function ShareButtons({ url, title }: { url: string; title: string }) {
           target="_blank"
           rel="noopener noreferrer"
           className={base}
+          onClick={() => shared(link.label.toLowerCase())}
         >
           {link.label}
         </a>

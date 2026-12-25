@@ -3,6 +3,7 @@ import Link from '@/components/LocaleLink'
 import { ContentPage } from '@/components/ContentPage'
 import { ProcessorTable } from '@/components/ProcessorTable'
 import { LEGAL_LAST_UPDATED, PUBLISHER } from '@/lib/legal'
+import { AnalyticsOptOut } from '@/components/AnalyticsOptOut'
 
 export const metadata: Metadata = {
   title: 'Politique de confidentialité',
@@ -20,7 +21,9 @@ export function ConfidentialitePage() {
 
       <h2>En résumé</h2>
       <p>
-        Lire Akavish ne demande ni compte ni pistage. Nous ne vendons ni ne
+        Lire Akavish ne demande ni compte ni pistage : le site compte ses propres
+        visites anonymement, sans cookie ni tiers (vous pouvez refuser, voir plus
+        bas). Nous ne vendons ni ne
         partageons vos données à des fins publicitaires, nous ne constituons pas
         de profils de lecteurs et nous n’utilisons aucun cookie publicitaire. Si
         vous créez un compte, nous conservons votre adresse e-mail pour vous
@@ -49,6 +52,23 @@ export function ConfidentialitePage() {
         rapport est envoyé à Sentry — configuré pour exclure votre adresse IP,
         les cookies, les en-têtes et le contenu des formulaires.
       </p>
+      <p id="audience">
+        <strong>Notre propre mesure d’audience.</strong> Pour savoir quels
+        articles sont lus et comment les lecteurs nous trouvent, le site compte
+        ses propres visites, dans notre propre base de données (Neon), sans
+        aucun tiers : les pages ouvertes, si un article est lu jusqu’au bout et
+        combien de temps, les recherches tapées, les boutons de partage
+        utilisés, la page ou le site d’où vous venez, si vous êtes sur mobile ou
+        ordinateur, et la langue du site. Pour distinguer un lecteur qui revient
+        d’un nouveau, votre navigateur garde un nombre aléatoire dans son
+        stockage local (pas un cookie), renouvelé tous les 13 mois. Il n’est
+        jamais relié à votre compte, à votre nom ni à votre adresse e-mail, et
+        nous ne conservons pas votre adresse IP pour cela. Nous ne regardons que
+        des totaux. La mesure est coupée quand votre navigateur envoie Global
+        Privacy Control ou Do Not Track, et vous pouvez la couper ici, pour ce
+        navigateur :
+      </p>
+      <AnalyticsOptOut />
       <p>
         <strong>Si vous créez un compte.</strong> L’inscription et la connexion
         sont gérées par Clerk, qui conserve votre adresse e-mail ainsi que le nom
@@ -145,7 +165,11 @@ export function ConfidentialitePage() {
         placés par Clerk pour maintenir votre session et protéger le formulaire de
         connexion. Aucun cookie publicitaire, de profilage ou de mesure
         d’audience — c’est la raison pour laquelle aucun bandeau de consentement
-        ne vous est présenté. Vous pouvez bloquer les cookies dans votre
+        ne vous est présenté. Notre propre mesure d’audience utilise à la place
+        le stockage local de votre navigateur (un nombre aléatoire, voir{' '}
+        <a href="#audience">plus haut</a>), dans le cadre de l’exemption de
+        consentement que la CNIL accorde à la mesure d’audience qui ne sert qu’au
+        site lui-même. Vous pouvez bloquer les cookies dans votre
         navigateur : le site continuera de fonctionner, mais la connexion ne sera
         plus possible.
       </p>
@@ -199,12 +223,16 @@ export function ConfidentialitePage() {
         respectueuse et sur notre obligation légale de retirer un contenu
         illicite qui nous est signalé. La newsletter repose sur votre consentement, donné en cochant la
         case du formulaire d’inscription ; vous pouvez le retirer à tout moment
-        avec le lien de désinscription ou en nous écrivant.
+        avec le lien de désinscription ou en nous écrivant. Notre propre mesure
+        d’audience repose sur notre intérêt légitime à savoir ce qui est lu ;
+        vous pouvez vous y opposer avec le bouton plus haut.
       </p>
 
       <h2>Durées de conservation</h2>
       <p>
-        Les journaux serveur et les rapports d’erreur sont conservés sur une durée
+        Mesure d’audience : chaque événement 90 jours, puis seulement des totaux
+        par jour, 25 mois au plus ; le nombre aléatoire de votre navigateur est
+        renouvelé tous les 13 mois. Les journaux serveur et les rapports d’erreur sont conservés sur une durée
         opérationnelle courte — Sentry conserve les événements 30 jours sur notre
         formule. Les données de compte vivent aussi longtemps que le compte :
         supprimez-le et elles disparaissent. Un commentaire reste jusqu’à ce que
