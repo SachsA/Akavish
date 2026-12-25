@@ -18,7 +18,7 @@ import { LanguageMenu } from '@/components/LanguageMenu'
 import { I18nProvider } from '@/components/I18nProvider'
 import { CATEGORIES } from '@/lib/categories'
 import { NAV_CATEGORIES, NAV_SECTIONS } from '@/lib/nav'
-import { LOCALES, ogLocale } from '@/lib/i18n/config'
+import { LOCALES, localizePath, ogLocale } from '@/lib/i18n/config'
 import { alternates } from '@/lib/i18n/metadata'
 import { getLocale, getMessages, setRequestLocale } from '@/lib/i18n/server'
 import { feedPath } from '@/lib/feed'
@@ -85,7 +85,9 @@ export default async function RootLayout({
   const locale = setRequestLocale((await params).locale)
   const t = getMessages()
   return (
-    <ClerkProvider localization={locale === 'fr' ? frFR : undefined}>
+    // Signed out (the avatar menu): the home page in this language. Clerk 7
+    // took the redirect off <UserButton>.
+    <ClerkProvider localization={locale === 'fr' ? frFR : undefined} afterSignOutUrl={localizePath(locale, '/')}>
       <html lang={locale} suppressHydrationWarning>
         <head>
           <script dangerouslySetInnerHTML={{ __html: RESTORE_THEME }} />

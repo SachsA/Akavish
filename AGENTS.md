@@ -85,7 +85,7 @@ updated **root** `pnpm-lock.yaml` (CI uses `--frozen-lockfile` and will fail oth
   local DB with an admin + sample articles (refuses any non-localhost DB).
 - **Schema:** versioned **migrations** (`push: false`), not push mode. See
   `DEPLOYMENT.md` §5.
-- **Auth:** Clerk (readers, web) · Payload auth (CMS editors).
+- **Auth:** Clerk (readers, web; `@clerk/nextjs` 7, Core 3, since 2026-12-25: the sign-out redirect is on `ClerkProvider`, not `UserButton`) · Payload auth (CMS editors).
 - **Roles:** CMS users are admin / editor / writer (`apps/cms/src/access/roles.ts`:
   writers draft under their own author profile and can't publish). Readers
   (Clerk) get a `readers` row in the CMS with a role that is their badge

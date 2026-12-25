@@ -12,7 +12,9 @@ import { useI18n } from './I18nProvider'
 export function AccountMenu() {
   const { t, href } = useI18n()
   return (
-    <UserButton afterSignOutUrl={href('/')}>
+    // Signed out: back to the home page in this language (ClerkProvider's
+    // afterSignOutUrl since Clerk 7, app/[locale]/layout.tsx).
+    <UserButton>
       <UserButton.MenuItems>
         {/* You, your games, what you follow and wrote, settings (Alex, 12-21). Readers: the search box. */}
         <UserButton.Link label={t.readers.menuProfile} labelIcon={<PersonIcon />} href={href('/account/profile')} />

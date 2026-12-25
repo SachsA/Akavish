@@ -475,9 +475,8 @@ types follow the Node the apps run on, 22). Lift the `ignore` entry when that
 changes. TypeScript is ignored entirely: the app is on 6.0 (what Expo 58
 expects), the rest on 5.x, and a grouped bump once set them all to 5.9.3,
 taking the app back; bump it by hand (`npx expo install --check` for the app).
-Also held back as majors since 2026-12-07: Clerk 7 (its components changed,
-a migration of its own, PROGRESS P3) and ESLint 10 (the React lint plugin
-breaks on it). Dependabot's branches get no Vercel preview build
+Also held back as a major since 2026-12-07: ESLint 10 (the React lint plugin
+breaks on it). Clerk 7 was held back too until its migration (2026-12-25). Dependabot's branches get no Vercel preview build
 (`apps/web/scripts/vercel-ignore.sh`): the CI is the check.
 
 A red PR isn't always the update's fault: on 2026-12-07 every npm PR failed the
