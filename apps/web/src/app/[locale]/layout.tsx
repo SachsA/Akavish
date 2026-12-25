@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from 'next'
 import { Suspense } from 'react'
 import { ClerkProvider } from '@clerk/nextjs'
-import { frFR } from '@clerk/localizations'
+import { clerkFr } from '@/lib/clerk-fr'
 import Link from '@/components/LocaleLink'
 import { SITE_URL, SITE_NAME, SITE_TWITTER, SOCIAL_LINKS } from '@/lib/site'
 import { DeferredAnalytics } from '@/components/DeferredAnalytics'
@@ -87,7 +87,7 @@ export default async function RootLayout({
   return (
     // Signed out (the avatar menu): the home page in this language. Clerk 7
     // took the redirect off <UserButton>.
-    <ClerkProvider localization={locale === 'fr' ? frFR : undefined} afterSignOutUrl={localizePath(locale, '/')}>
+    <ClerkProvider localization={locale === 'fr' ? clerkFr : undefined} afterSignOutUrl={localizePath(locale, '/')}>
       <html lang={locale} suppressHydrationWarning>
         <head>
           <script dangerouslySetInnerHTML={{ __html: RESTORE_THEME }} />
