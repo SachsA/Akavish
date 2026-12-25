@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { duration, parisHour, spendSpike } from './checks'
 import { deployDrift, deploys } from './deploy'
+import { growth, withSample, type MemorySample } from './memory'
 import { diffAlerts, messages, type MonitorState } from './run'
 import { isoWeek, summaryDue } from './summary'
 
@@ -214,5 +215,32 @@ describe('deployDrift', () => {
         ],
       },
     ])
+  })
+})
+
+describe('memory samples', () => {
+  const s = (h: number, rss: number, heapUsed: number, boot = 'b1'): MemorySample => ({
+    at: new Date(Date.UTC(2026, 11, 25, h)).toISOString(),
+    boot,
+    rss,
+    heapUsed,
+    heapTotal: heapUsed + 50,
+    external: 10,
+  })
+
+  it('one an hour, two weeks kept', () => {
+    const one = withSample([], s(0, 900, 300))
+    expect(withSample(one, { ...s(0, 950, 310), at: '2026-12-25T00:30:00.000Z' })).toBe(one)
+    expect(withSample(one, s(1, 950, 310))).toHaveLength(2)
+    expect(
+      withSample([s(0, 1, 1), s(1, 1, 1)], s(2, 1, 1), 2).map((x) => x.at.slice(11, 13)),
+    ).toEqual(['01', '02'])
+  })
+
+  it('the growth since the server started: total and JS heap apart', () => {
+    expect(growth([s(0, 900, 300), s(1, 900, 300)])).toBeNull() // too few
+    // Resident memory grows, the heap doesn't: the allocator, not a leak in our code.
+    const run = [0, 1, 2, 3, 4, 5, 6, 7].map((h) => s(h, 900 + h * 100, 300))
+    expect(growth([s(0, 5000, 5000, 'old'), ...run])).toEqual({ hours: 7, rss: 500, heap: 0 })
   })
 })

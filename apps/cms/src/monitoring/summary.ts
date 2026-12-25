@@ -8,6 +8,7 @@ import type { Payload } from 'payload'
 import { siteStats } from '../analytics/stats'
 import { scoutConfig } from '../scout/config'
 import { parisHour } from './checks'
+import { growth, MEMORY_KEY, type MemorySample } from './memory'
 import type { MonitorState } from './run'
 
 const DAY = 86_400_000
@@ -107,6 +108,9 @@ export async function weeklySummary(
   const refTotal = refs.reduce((a, r) => a + r.views, 0)
   const top = audience?.topArticles[0]
 
+  // The CMS's memory since its last start (memory.ts).
+  const mem = growth((await payload.kv.get<MemorySample[]>(MEMORY_KEY).catch(() => null)) ?? [])
+
   // Monday: the week that just ended.
   const opened = Object.entries(state.prevWeek?.opened ?? {})
   const open = Object.values(state.open)
@@ -135,6 +139,11 @@ export async function weeklySummary(
     `🛰️ Scout : ${found} sujets trouvés, ${drafted} rédigés, ${published} publiés, ${rejected} rejetés`,
     `📣 Réseaux : ${posted} posts envoyés, ${failedPosts} en échec`,
     `💸 IA ce mois : ${all.toFixed(2)} $ (scout ${(all - apart).toFixed(2)} $ sur ${cfg.monthlyBudgetUsd} $, descriptions esport ${by('esport-desc').toFixed(2)} $, embeddings ${by('embeddings').toFixed(2)} $, X ${by('social-x').toFixed(2)} $)`,
+    ...(mem
+      ? [
+          `🧠 Mémoire du CMS, en ${mem.hours} h depuis son démarrage : ${mem.rss >= 0 ? '+' : ''}${mem.rss} Mo au total, dont ${mem.heap >= 0 ? '+' : ''}${mem.heap} Mo d'objets JavaScript`,
+        ]
+      : []),
     `🚨 Alertes de la semaine : ${opened.length ? opened.map(([s, n]) => `${SCOPES[s] ?? s} ${n}`).join(', ') : 'aucune'}`,
     open.length
       ? `🔴 Encore ouvertes : ${open.map((o) => o.text.slice(0, 80)).join(' · ')}`

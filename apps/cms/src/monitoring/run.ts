@@ -23,6 +23,7 @@ import {
   translationsLate,
 } from './checks'
 import { deployDrift } from './deploy'
+import { growth, MEMORY_KEY, memoryNow, sampleMemory, type MemorySample } from './memory'
 import { notifyOps } from './notify'
 import { isoWeek, sendWeeklySummary, summaryDue } from './summary'
 
@@ -177,6 +178,8 @@ export async function runMonitoring(payload: Payload, deps: MonitorDeps = {}) {
     next = { ...next, lastSummary: isoWeek(now) }
   }
   await payload.kv.set(STATE_KEY, next)
+  // One memory sample an hour (memory.ts): leak or allocator, the trend says.
+  await sampleMemory(payload, now).catch(() => undefined)
 
   // Alive: healthchecks.io hears from us every 5 minutes.
   const ping = env.HEALTHCHECK_JOBS_URL
@@ -205,6 +208,7 @@ export const monitoringHandler: PayloadHandler = async (req) => {
   const tasks: Record<string, string | null> = {}
   for (const task of Object.keys(TASK_SILENT_MS))
     tasks[task] = await req.payload.kv.get<string>(okKey(task))
+  const samples = (await req.payload.kv.get<MemorySample[]>(MEMORY_KEY)) ?? []
   return Response.json(
     {
       bootAt: BOOT_AT.toISOString(),
@@ -214,6 +218,9 @@ export const monitoringHandler: PayloadHandler = async (req) => {
       lastSummary: state.lastSummary ?? null,
       lastDeployCheck: state.lastDeployCheck ?? null,
       tasks,
+      memory: memoryNow(),
+      memoryGrowth: growth(samples),
+      memorySamples: samples,
     },
     { headers: { 'cache-control': 'no-store' } },
   )

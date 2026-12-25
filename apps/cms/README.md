@@ -1543,7 +1543,7 @@ what each app runs to that commit, files filtered by `deploys()`, the same
 paths as `apps/web/scripts/vercel-ignore.sh` for the site; the site's commit
 from its `/api/version`). A new check: a function returning a `CheckResult`
 with stable keys, listed in `runMonitoring`, a line in DEPLOYMENT → 4d.
-`GET /api/monitoring` (editors): open alerts, last runs, the commit. Tests:
+`GET /api/monitoring` (editors): open alerts, last runs, the commit, and the memory (`memory.ts`: one `process.memoryUsage()` sample an hour, two weeks kept, and the growth since the server started, total and JS heap apart: a growing heap is a leak in our code, a growing total with a flat heap is the allocator keeping native memory, sharp's). Tests:
 `src/monitoring/monitoring.test.ts`, `tests/int/monitoring.int.spec.ts`.
 
 ## Private MCP server (`src/mcp/`, 2026-12-23)
