@@ -40,6 +40,13 @@ type FetchOutcome =
   | { kind: 'not-modified' }
   | { kind: 'error'; message: string }
 
+/**
+ * The biggest feed read. 5 MB until 2026-12-26: PC Gamer's latest-news feed
+ * (50 items with their full descriptions) went to 5.4 MB and the monitoring
+ * saw the source failing. A feed is read once and parsed: 15 MB is fine.
+ */
+export const MAX_FEED_CHARS = 15_000_000
+
 async function fetchFeed(ctx: ScoutContext, source: SourceDoc): Promise<FetchOutcome> {
   try {
     const headers: Record<string, string> = {
@@ -57,7 +64,7 @@ async function fetchFeed(ctx: ScoutContext, source: SourceDoc): Promise<FetchOut
     if (res.status === 304) return { kind: 'not-modified' }
     if (!res.ok) return { kind: 'error', message: `HTTP ${res.status}` }
     const body = await res.text()
-    if (body.length > 5_000_000) return { kind: 'error', message: 'feed larger than 5 MB' }
+    if (body.length > MAX_FEED_CHARS) return { kind: 'error', message: 'feed larger than 15 MB' }
     const items = parseFeed(body)
     if (items.length === 0 && !/<(rss|feed|rdf:RDF)\b/i.test(body)) {
       return { kind: 'error', message: 'not an RSS/Atom feed' }
