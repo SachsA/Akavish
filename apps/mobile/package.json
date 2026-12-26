@@ -31,7 +31,7 @@
     "react-native-screens": "~4.30.1"
   },
   "devDependencies": {
-    "@babel/core": "^8.1.8",
+    "@babel/core": "^8.1.9",
     "@babel/runtime": "^8.1.8",
     "@types/react": "~19.3.0",
     "eslint": "^9.39.4",
