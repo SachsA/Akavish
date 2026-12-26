@@ -228,7 +228,7 @@ export default buildConfig({
     Comments,
     CommentVotes,
     CommentReports,
-    // The AI scout (src/scout/, design doc linked in PROGRESS.md).
+    // The AI scout (src/scout/).
     ScoutSources,
     ScoutItems,
     ScoutStories,

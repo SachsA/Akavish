@@ -498,7 +498,7 @@ link). Sending issues isn't built yet: when it is, send to
 ## AI scout
 
 `src/scout/` watches games news, groups it into stories and scores them
-(design doc and steps: `PROGRESS.md` → AI news scout; setup and variables:
+(setup and variables:
 `DEPLOYMENT.md` §11). Step 2 turns the best stories into **draft** articles
 and asks for validation on Discord; nothing is published without a click.
 
@@ -797,8 +797,8 @@ whole text is the credit.
 
 ## Game pages: description, time to beat, achievements (`src/lib/game-details.ts`, 2026-12-10)
 
-Every game page gets, on its own and kept up to date (Alex: "past et futur
-proof", the times updated with time):
+Every game page gets, on its own and kept up to date (past and future
+games alike, the times updated with time):
 
 - **A description of ours** (`description` / `descriptionFr`), 2 or 3
   sentences by Haiku from IGDB's summary and the Steam store's short
@@ -851,8 +851,8 @@ proof", the times updated with time):
 
 Under a card's title (home, sections, game, tag and company pages), a short
 line that makes you want to open the article, in place of the excerpt cut
-with "…". **Honest, never clickbait** (Alex: "pas de putaclic, mais inviter à
-cliquer"): it points at what the article holds (the detail, the number, the
+with "…". **Honest, never clickbait** (inviting,
+not baiting): it points at what the article holds (the detail, the number, the
 reason, the open question), adds to the headline, 35 to 60 characters asked,
 64 at most kept (`HOOK_FIT`: two lines of a desktop card, 266 px, ~39
 characters a line; the first ones, 100 to 115, then 72, were cut with "…"; a
@@ -861,7 +861,7 @@ one is kept up to 80, `HOOK_FIT_MAX`; the cards give a hook three lines for
 the narrower ones, ~30 characters a line at 1024 px), no
 exclamation mark, no hype words, no "you won't believe", no teaser that hides
 the subject; a rumour stays hedged. Esport results get one too, the score
-allowed (Alex, 12-10: "si le mec veut pas, il a qu'à mettre en no spoil": the
+allowed (12-10, the no-spoiler mode is there for that: the
 card blurs the hook with the title). Always a sentence: `cleanHook` adds the
 full stop when there's none and closes a quotation left open. One rule text,
 `HOOK_RULE`, for the scout and the job.
@@ -1112,7 +1112,7 @@ wins-losses of every team over all the stage's finished matches so far
 ("2-0: A, B / 1-1: … / 0-2: …"), with "qualified" / "eliminated" for the CS2
 Major stages (Swiss, 3 wins / 3 losses: `swissRule`; no verdict elsewhere).
 The article opens on where the stage stands and ends its results with a
-"Standings after day N" list (since 2026-11-25, Alex: "qui est en 1:1"). Then a draft
+"Standings after day N" list (since 2026-11-25: who is at 1-1). Then a draft
 through the normal pipeline (Discord card, Publish / Edit / Reject, French
 after publish). A day without a match in those tiers: no recap. Off: untick
 *Morning esport recap*.
@@ -1123,16 +1123,16 @@ A showcase recap (a draft of category `conference`, the live recap) and the
 live page link each game's official trailer: " ▶ Trailer" at the end of its
 list item ("**Metro 2039** · Feb 4. … ▶ Trailer"), *Watch* keeping only the
 videos no item carries (`src/scout/trailers.ts`, `addTrailers`; since
-2026-12-11, Alex: "faire correspondre chaque annonce avec son trailer, pas
-faire des listes séparées"). The live recap's lines aren't in bold ("BioShock:
+2026-12-11: each announcement with its own trailer, not two
+separate lists). The live recap's lines aren't in bold ("BioShock:
 a remake …"): `linkItemTrailers` matches each one to the live entries' trailers
 (`entryTrailers`: the entry's game and its headline's subject, announcements
 before awards) by the name it starts with, the longest winning, else the one
 after its first colon ("Best RPG: The Blood of Dawnwalker."), one trailer per
 line; games none of the entries had a trailer for get a last YouTube look (10
 searches at most), and nothing goes to a separate list. Every recap's lines
-then get their game standing out (`highlightGames`, 2026-12-11, a QA friend of
-Alex: "le seul truc qui ressort c'est Trailer"): the game in bold, linking its
+then get their game standing out (`highlightGames`, 2026-12-11, a tester's
+remark: only the word "Trailer" stood out): the game in bold, linking its
 page (`/game/<slug>`, kept in the reader's language) when it has one, whether
 it opens the line or follows its first colon ("Best RPG: **The Blood of
 Dawnwalker**."), a line about no known game with its subject in bold; the
@@ -1143,7 +1143,7 @@ already written: `{ "article": …, "search": false }` skips YouTube and only
 formats (the past recaps were redone this way on 2026-12-11).
 
 A live recap opens with **The biggest announcements** (2026-12-11, the same
-QA friend: "en un coup d'oeil tu as direct les giga annonces", the whole list
+tester: the huge ones at a glance, the whole list
 kept below): `RECAP_SYSTEM` asks for that heading and the 4 to 6 announcements
 players care most about, then every other one under its heading, the biggest
 first in each list, nothing left out. `src/scout/recap-highlights.ts` marks
@@ -1258,7 +1258,7 @@ fails again. Already posted: it says so and does nothing.
 
 **Never twice** (2026-12-15, the Luminosity article went out twice on Discord,
 Facebook and Instagram: two jobs for the same article ran in the same second
-and both read "not posted yet"; PROGRESS → "Jobs sometimes run twice"). Before sending anything, a run takes the article
+and both read "not posted yet"). Before sending anything, a run takes the article
 for that network in one statement (`claimRow`): it creates the row as
 "processing" (the unique index lets only one run do it) or switches an
 existing one to "processing" only if it still has a status it may post from.
@@ -1273,8 +1273,8 @@ internal company use are not eligible"): an app posting to its owner's
 account only is "internal use". So the card goes as a **draft** to the
 Akavish account's TikTok inbox (`TIKTOK_MODE` unset or `draft`; Content
 Posting API `MEDIA_UPLOAD`, scope `video.upload`, the **Sandbox** keys).
-Since 2026-12-21 (Alex: "quand je clique sur publier, je veux pas avoir a
-faire un truc en plus pour tiktok") it goes like the other networks: no
+Since 2026-12-21 (one click on Publish, nothing more to do
+for TikTok) it goes like the other networks: no
 TikTok block nor preview on the Discord cards, every article posted on the
 others is sent as a draft too, with its TikTok title and text (`tiktokText`),
 by the same `socialPost` job; it is followed until TikTok says
@@ -1394,7 +1394,7 @@ Same goes for `pnpm generate:types` if you changed collections.
 
 ## Semantic search (`src/search/`, 2026-12-22)
 
-Being built in steps (PROGRESS → Semantic search): the same search three
+Built in steps ([the study](../../docs/semantic-search-study.md), in French): the same search three
 ways, keywords, meaning and both, compared on real queries, the winner kept.
 
 **Step 1, the index.** Every published article, in English and in French
@@ -1494,7 +1494,7 @@ production slugs a good search puts in its top 3.
 
 ## Analytics (`src/analytics/`, 2026-12-25)
 
-The site's own audience measurement (root README → Analytics for the web
+The site's own audience measurement (docs/development.md → Analytics for the web
 side). `ingest.ts`: `POST /api/reader-api/analytics` (`READER_API_SECRET`,
 from the web's `/api/e`), at most 50 events a call, each cleaned field by
 field (`cleanEvent`: known types, a UUID visitor, a path not a URL, short
@@ -1560,7 +1560,7 @@ protocol eras). `studio.ts`: the tools as plain functions (tested in
 draft from text, the `translateArticle` job (`force` input). Each write calls
 `audit` (a `🤖 MCP` line in `#monitoring`, `notifyOps`). Rules: no tool publishes,
 deletes or edits a published article; outside text goes under `untrusted`.
-Setup and env: DEPLOYMENT → 6.5e; tool list: root README → Private MCP
+Setup and env: DEPLOYMENT → 6.5e; tool list: docs/development.md → Private MCP
 server.
 
 ## Search indexing (Meilisearch)

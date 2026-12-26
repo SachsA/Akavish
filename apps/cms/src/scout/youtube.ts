@@ -1,8 +1,8 @@
 // ─── Official trailers from YouTube (2026-12-07) ─────────────────────────────
-// A showcase recap or a live page links each game's trailer. Alex, after the
+// A showcase recap or a live page links each game's trailer. Why: the
 // PC Gaming Show recap of 2026-12-04 came out with only the full show in
-// "Watch": "faut pas qu'il cherche QUE sur cette chaîne, faut aussi qu'il
-// cherche sur les chaînes concernées" (PlayStation, Xbox, Ubisoft, Naughty
+// "Watch". The show's own channel isn't enough, the channels of the games
+// shown have to be searched too (PlayStation, Xbox, Ubisoft, Naughty
 // Dog, Team17…).
 //
 // For each game, the channels looked at are: the show's (an Events entry's

@@ -13,7 +13,7 @@
 import { API_BASE, PANDASCORE_SLUG, TIERS, tierOf, type EsportGame, type Tier } from './pandascore'
 
 // Tier C too since 2026-11-30 (CCT, ESEA Advanced, regional leagues,
-// academies: Alex, "OK rajoute C"); tier D stays out (amateur cups).
+// academies: added on request); tier D stays out (amateur cups).
 export const BIG_TIERS: Tier[] = ['s', 'a', 'b', 'c']
 
 /** One tournament (a stage) as the tournaments lists send it: only what we read. */

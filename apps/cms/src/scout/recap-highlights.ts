@@ -1,6 +1,6 @@
 // ─── The biggest announcements, on top of a live recap (2026-12-11) ──────────
-// A QA friend of Alex, on the TGA recap: "en un coup d'oeil tu as direct les
-// giga annonces", the whole list kept below. The recap opens with a heading
+// A tester, on the TGA recap: the huge announcements should show at a
+// glance, the whole list kept below. The recap opens with a heading
 // "The biggest announcements" and a list of the 4 to 6 biggest ones (the
 // model's pick, RECAP_SYSTEM); that list is marked `highlights: true` and each
 // item gets `media`, an image of its game (its cover, else one of its other

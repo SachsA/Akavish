@@ -24,7 +24,7 @@ minimumReleaseAgeExclude:
 # GitHub's Dependabot alerts). Each one stays inside the major version its
 # parents expect (^x.y.z) — never a blanket ">=" that could jump a major.
 # Drop an entry once `pnpm why <pkg>` shows every parent already requires a
-# fixed version. Not related to the React gotcha in PROGRESS.md: never add
+# fixed version. Not related to the React gotcha in CLAUDE.md: never add
 # react/react-dom here.
 overrides:
   'undici@>=7.0.0 <7.30.1': '^7.30.1'
@@ -45,7 +45,7 @@ overrides:
   # cross-spawn command injection on Windows (critical, 7.1.0 fixes it) and
   # glob's AbortSignal / braceExpandMax issues (the second is only fixed in
   # 14.0.6: glob 13 moves to 14, used by Expo's CLI and fingerprint alone, to
-  # check with the app's next bundle, PROGRESS §7).
+  # check with the app's next bundle).
   'cross-spawn@>=7.0.0 <7.1.0': '^7.1.2'
   'glob@>=9.0.0 <14.0.6': '^14.0.6'
   'happy-dom@<21.0.4': '^21.0.4'

@@ -328,7 +328,7 @@ export const DEFAULT_SOURCES: DefaultSource[] = [
     cadence: 'normal',
     language: 'en',
   },
-  // 2026-11-30 (Alex: "jamais de news de LoL, R6, RL"): Strafe's news cover
+  // 2026-11-30 (never any LoL, R6 or RL news): Strafe's news cover
   // every scene, LoL transfers included (LCK, LCS, LEC rosters), and count as a
   // scene source (score.ts); Hotspawn covers CS2 and Dota 2 events.
   {

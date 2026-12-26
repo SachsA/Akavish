@@ -72,8 +72,8 @@ export async function GET(req: NextRequest) {
   // Side lookups never break the search itself: no games or no chip label at worst.
   // Consoles and studios the query names: their pages come first.
   const entitiesPromise = withGames ? searchEntities(query.q, 3).catch(() => []) : Promise.resolve(undefined)
-  // Readers by their public name (2026-12-21, Alex: "chercher un utilisateur dans la
-  // barre de recherche, comme tout le reste"): their profiles, after the pages above.
+  // Readers by their public name (2026-12-21: found in the search box
+  // like everything else): their profiles, after the pages above.
   const readersPromise =
     withGames && query.q.length >= 2 && readersConfigured()
       ? searchReaders(query.q)

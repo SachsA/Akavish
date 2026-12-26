@@ -3,8 +3,7 @@ name: CI
 on:
   push:
     branches: [main]
-    # Docs alone don't run CI (2026-12-01: about a quarter of the pushes; the
-    # repo going private, its Actions minutes count: 2,000 free a month).
+    # Docs alone don't run CI (2026-12-01): about a quarter of the pushes.
     paths-ignore: ['**/*.md']
   pull_request:
     paths-ignore: ['**/*.md']

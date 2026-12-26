@@ -113,8 +113,8 @@ function gameHref(item: LexicalNode): string | null {
 }
 
 /**
- * A live recap's biggest announcements as cards (a QA friend of Alex,
- * 2026-12-11: "en un coup d'oeil tu as direct les giga annonces"): the game's
+ * A live recap's biggest announcements as cards (a tester,
+ * 2026-12-11: the huge ones at a glance): the game's
  * image, its name as the card's title, then the line and its trailer.
  */
 function HighlightCards({ node, ctx }: { node: LexicalNode; ctx: Ctx }) {

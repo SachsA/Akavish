@@ -75,7 +75,7 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   CREATE INDEX "games_rels_companies_id_idx" ON "games_rels" USING btree ("companies_id");
   CREATE INDEX "payload_locked_documents_rels_companies_id_idx" ON "payload_locked_documents_rels" USING btree ("companies_id");`)
   // The dates already there are exact days, until the backfill gives each
-  // game its releases (docs: PROGRESS, games library).
+  // game its releases.
   await db.execute(sql`UPDATE "games" SET "release_date_precision" = 'day' WHERE "release_date" IS NOT NULL;`)
 }
 

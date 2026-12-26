@@ -1,7 +1,7 @@
 // ─── Esport descriptions (2026-12-02) ────────────────────────────────────────
 // A short description in English and French for every player, team,
-// competition and edition, so their pages aren't bare (a friend's review: "la
-// page profil d'un joueur, je la trouve vide"). Written by Haiku from what
+// competition and edition, so their pages aren't bare (a tester
+// found the player pages empty). Written by Haiku from what
 // Akavish already stores, nothing else: no scraping, no web search, and the
 // model may only use the facts it is given. Too few facts, no description.
 // No winners of competitions or editions (the site hides them behind the

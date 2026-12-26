@@ -42,7 +42,7 @@ interface IgdbHit {
 const FIELDS =
   'fields name,first_release_date,cover.image_id,artworks.image_id,screenshots.image_id,platforms.name,platforms.abbreviation,themes,parent_game.name;'
 
-/** IGDB's "Erotic" theme: never offered, never made into a page (2026-12-16, Alex's search for "cyberpunk"). */
+/** IGDB's "Erotic" theme: never offered, never made into a page (2026-12-16, seen on a search for "cyberpunk"). */
 export const ADULT_THEME = 42
 export const isAdult = (r: { themes?: number[] | null }) => (r.themes ?? []).includes(ADULT_THEME)
 

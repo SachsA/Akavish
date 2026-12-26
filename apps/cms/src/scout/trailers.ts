@@ -225,8 +225,8 @@ export function linkItemTrailers(
 export type RecapGame = { names: string[]; slug?: string | null }
 
 /**
- * A recap's lines with their game standing out (Alex's QA friend, 2026-12-11:
- * "le seul truc qui ressort c'est Trailer"): the game a line is about in bold,
+ * A recap's lines with their game standing out (a tester, 2026-12-11:
+ * only the word "Trailer" stood out): the game a line is about in bold,
  * linking its Akavish page when it has one ("/game/<slug>", kept in the
  * reader's language), whether it opens the line ("BioShock Memento Mori: …")
  * or follows its first colon ("Best RPG: The Blood of Dawnwalker."); a line

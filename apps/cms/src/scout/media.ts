@@ -65,7 +65,7 @@ export interface Video {
  *   3. a fresh image of the story's game, the one that fits the subject
  *      (game-images.ts; its official images found online are stocked first);
  *   4. a press source's share image, credited to the outlet (Alex,
- *      2026-11-26: "si tu trouves rien, prends les sites de presse");
+ *      2026-11-26: when nothing else is found);
  *   5. the game's image used least lately, even if used recently;
  * else null. Failures are skipped, never fatal.
  */

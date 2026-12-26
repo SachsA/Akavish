@@ -1,8 +1,7 @@
 # Recherche sémantique sur Akavish : l'étude (22 décembre 2026)
 
 Fiche de référence pour expliquer le projet (entretien, présentation). Le
-détail technique vit dans `apps/cms/README.md` → Semantic search et
-`PROGRESS.md` → Semantic search.
+détail technique vit dans `apps/cms/README.md` → Semantic search.
 
 ## Le problème
 

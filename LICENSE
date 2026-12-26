@@ -1,0 +1,23 @@
+Copyright (c) 2026 Alexandre Sachs. All rights reserved.
+
+This repository is public so that its code can be read. It is not open source.
+
+You may view the code, and run it on your own machine to evaluate it. You may
+not, without prior written permission, copy, modify, distribute, sell, host or
+deploy it, in whole or in part, nor use it to train machine learning models.
+Nothing here limits what GitHub's Terms of Service allow other GitHub users to
+do on GitHub (viewing and forking a public repository).
+
+The name "Akavish", its logo and the contents of akavish.gg are not licensed.
+
+Third-party material keeps its own license, among others:
+  - apps/cms started from the Payload CMS template, and
+    apps/cms/.claude/skills/payload comes from Payload (MIT, Payload CMS, Inc.);
+  - the Inter font files in apps/cms/src/social/fonts (SIL Open Font License,
+    see OFL.txt in that folder);
+  - every npm dependency, under the license it ships with.
+Game images visible in docs/screenshots belong to their publishers.
+
+The software is provided "as is", without warranty of any kind.
+
+Permission requests: hello@akavish.gg

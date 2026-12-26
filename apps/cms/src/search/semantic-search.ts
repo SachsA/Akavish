@@ -9,7 +9,7 @@
 //     passage, an article scoring its best passage (exact scan: ~10,000
 //     passages, a few milliseconds; no index needed at this size);
 //   - hybrid (removed 2026-12-22): both fused; it scored below semantic alone.
-// Step 3 (2026-12-22, PROGRESS): semantic found 94 % of the 32 queries in its
+// Step 3 (2026-12-22, docs/semantic-search-study.md): semantic found 94 % of the 32 queries in its
 // top 3, keywords 72 %, the old ILIKE 25 %. Step 4: the site's search uses
 // `siteSearch` below: semantic on the results page, keywords for the
 // as-you-type suggestions (no Voyage call a keystroke), keywords too when the

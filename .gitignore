@@ -30,8 +30,12 @@ out
 .github-token
 # PandaScore token the assistant reads to test the esport sync locally — never commit it.
 .pandascore-token
-# The MCP registry's signing key (PROGRESS → MCP server; its public half is served at /.well-known/mcp-registry-auth)
+# The MCP registry's signing key (docs/development.md → MCP server; its public half is served at /.well-known/mcp-registry-auth)
 .mcp-registry-key.pem
+# Status and backlog, and what the site costs: private, local only (the repo is
+# public). Kept at the root, where CLAUDE.md expects them.
+/PROGRESS.md
+/COSTS.md
 # State file of Claude's scheduled maintenance task (local bookkeeping).
 .claude-maintenance.json
 # Files the Claude desktop app saves into the folder (screenshots, exports).
@@ -91,5 +95,5 @@ yarn-error.log*
 .cms-import
 # Images and Markdown for scripts/publish-articles.mjs (publisher assets, not ours to commit)
 import-images/
-# Alex's own source documents (old conference PDFs), local only
+# Source documents (old conference PDFs), local only
 import-docs/

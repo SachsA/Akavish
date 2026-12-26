@@ -6,7 +6,7 @@
 // tsvector, header weighted A), both in `article_chunks` (migration
 // 20261222_120000_semantic_search: pgvector, pg_trgm). Step 2 searches them
 // three ways (keywords, meaning, both) and step 3 compares the three on the
-// queries of `eval-queries.ts` (PROGRESS → Semantic search).
+// queries of `eval-queries.ts` (docs/semantic-search-study.md).
 //
 // The `semanticIndex` task runs every minute (payload.config.ts): it drops the
 // passages of articles no longer published, then (re)indexes the published

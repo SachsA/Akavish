@@ -1,9 +1,9 @@
 // ─── Game pages: description, time to beat, achievements (2026-12-10) ────────
 // Every game page gets a short description of its own (English and French),
 // how long it takes to beat and its achievements, filled and kept up to date
-// on their own (Alex: "past et futur proof", time to beat updated with time).
+// on their own (past and future games alike, time to beat updated with time).
 //
-// Sources, all official and allowed (analysis of 2026-12-10, PROGRESS):
+// Sources, all official and allowed (analysis of 2026-12-10):
 // - IGDB (Twitch's game database, the keys of the covers): the game's
 //   summary and its time to beat (players' submissions: main story, main +
 //   extras, 100 %, and how many players). HowLongToBeat is never read (no API,

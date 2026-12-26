@@ -491,8 +491,8 @@ export async function CompetitionView({
 // /esport/competitions/<competition>/<edition> ("cs2-iem/cologne-2026"): its
 // dates, place, prize pool and winner, its stages (each to its bracket), the
 // teams with the lineup they registered, its news (articles ticked with it by
-// the CMS). What a precise edition named anywhere links to (Alex: "si tu
-// parles d'un precis, si on clique ça redirige vers le precis").
+// the CMS). What a precise edition named anywhere links to (a
+// precise name opens the precise edition).
 
 type EditionFound = { competition: Competition; edition: Edition; lineups: Lineup[]; description?: EsportDescription | null }
 

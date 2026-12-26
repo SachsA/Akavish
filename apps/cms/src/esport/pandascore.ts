@@ -9,7 +9,7 @@
 // Pure helpers here (mapping, URLs), so they're unit-tested without the API;
 // the sync itself is in sync.ts.
 
-// Dota 2 since 2026-11-30 (Alex: "rajouter aussi Dota 2 … tout pareil").
+// Dota 2 since 2026-11-30 (treated like the others).
 export const ESPORT_GAMES = ['cs2', 'valorant', 'lol', 'r6', 'rl', 'dota2'] as const
 export type EsportGame = (typeof ESPORT_GAMES)[number]
 

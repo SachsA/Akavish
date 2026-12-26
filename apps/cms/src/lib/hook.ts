@@ -1,8 +1,8 @@
 // ─── The hook line on the cards (2026-12-10) ─────────────────────────────────
 // Under a card's title (home, sections, game and tag pages, search), a short
 // line that makes you want to open the article, in place of the excerpt cut
-// with "…". Honest, never clickbait (Alex: "pas de putaclic, mais inviter à
-// cliquer"; Google News frowns on bait too): it points at what the article
+// with "…". Honest, never clickbait (inviting, not
+// baiting; Google News frowns on bait too): it points at what the article
 // holds, in a plain sentence.
 //
 // - `hook` (English) and `fr.hook` (French) on Articles, editable in /admin.
@@ -171,8 +171,8 @@ export type HookNeed = 'both' | 'french' | 'has-one' | 'not-published'
  * What the job has to write for this article. 'both': no hook yet. 'french':
  * an English hook (an editor's, or from before the French version) and a
  * French version without one (unless a translation is coming, which makes
- * it). Esport results too since 12-10 (Alex: "si le mec veut pas, il a qu'à
- * mettre en no spoil": the hook is blurred with the title). Pure, tested.
+ * it). Esport results too since 12-10 (the no-spoiler mode
+ * is there for that: the hook is blurred with the title). Pure, tested.
  */
 export function hookNeed(a: Pick<HookArticle, 'status' | 'hook' | 'fr'>): HookNeed {
   if (a.status !== 'published') return 'not-published'

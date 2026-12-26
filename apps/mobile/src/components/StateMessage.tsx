@@ -12,7 +12,7 @@ export function Loading() {
 
 /**
  * Empty, error and not-found states. Reader-facing wording only: no developer
- * instructions (the web learned that the hard way, PROGRESS.md #10).
+ * instructions (the web learned that the hard way).
  */
 export function StateMessage({
   title,

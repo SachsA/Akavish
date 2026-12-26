@@ -206,8 +206,8 @@ export function groupEditions(editions: Edition[], now = new Date()) {
  */
 /**
  * A game with this many competitions or fewer shows them all at once, tier C
- * and older ones included (2026-12-02, a friend's review: "dans le cas de LoL
- * où il y a peu de compétitions, on pourrait toutes les afficher d'un coup").
+ * and older ones included (2026-12-02, a tester's remark: LoL has
+ * few competitions, they can all show at once).
  * Folding only pays off with a lot of them, and with every game together. 80,
  * not the 30 first planned: on 2026-12-02 LoL had 71 (Valorant 42, R6 38,
  * Rocket League 20), so 30 would have opened Rocket League only; CS2 (206)

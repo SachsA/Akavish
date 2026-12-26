@@ -268,7 +268,7 @@ function Footer() {
             <p>{t.footer.rights(new Date().getFullYear())}</p>
             {/* Every page: the esport data (results, brackets, teams, players,
                 the bell, article chips) comes from PandaScore, whose terms
-                ask for this credit (PROGRESS → Known notes). */}
+                ask for this credit. */}
             <p className="mt-1">{t.footer.esportSource}</p>
           </div>
           <div className="flex flex-wrap items-center justify-center gap-x-1 gap-y-1">

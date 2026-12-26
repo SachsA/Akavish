@@ -1,7 +1,7 @@
 // ─── The Players tab (/esport/players, 2026-11-30) ───────────────────────────
 // Every player of a tier S to C competition (C folded) in the last 13 months, by their
 // team's level then nickname, each to their page; a search in the page
-// (nickname, real name, alias, team). Alex: "idem un onglet joueurs aussi".
+// (nickname, real name, alias, team). The Players tab.
 // Pure: mapping, search, grouping. Tested.
 
 import { ESPORT_GAMES, type EsportGame, type Tier } from './esport'

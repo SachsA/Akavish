@@ -1,7 +1,7 @@
 // ─── The bar of a team, player, competition or edition page (2026-11-30) ─────
 // On those pages the Esport tabs (News, Transfers, Results…) pointed at the
-// whole game, not at what the page is about (Alex: "si je clique sur zywoo la
-// barre concerne ce qui est lié a zywoo"). Here: where the page sits
+// whole game, not at what the page is about (on ZywOo's
+// page, the bar is about ZywOo). Here: where the page sits
 // (Esport › CS2 › Compétitions › IEM › Cologne 2026, each a link), then the
 // page's own sections as tabs (Effectif, Matchs, Actus, Palmarès…), then the
 // anti-spoil switch as on every esport page.

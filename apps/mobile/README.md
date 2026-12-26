@@ -5,8 +5,7 @@ everything published on the site shows up here, nothing is written back.
 
 > **Parked since 2026-11-13.** The website has moved on (accounts, saved
 > articles, search, game pages, review scores…). When work on the app resumes,
-> it starts by catching up: the list is in `PROGRESS.md` §7 "Catch up with the
-> website".
+> it starts by catching up with the website.
 
 ## What's in it
 
@@ -53,7 +52,7 @@ pnpm dev               # then scan the QR code with Expo Go (SDK 58)
 On a phone, `localhost` is the phone: point `EXPO_PUBLIC_CMS_URL` at
 `https://cms.akavish.gg` or `http://<your-mac-LAN-IP>:3001`. Expo Go on iPhone
 needs the same Expo account signed in on the phone and the computer
-(`npx expo login`). More in the root README.
+(`npx expo login`). More in `docs/development.md`.
 
 ## Troubleshooting
 
@@ -80,4 +79,4 @@ only allows `http://localhost:3000` as an origin, so serve it there).
 ## Not yet
 
 Reader accounts (Clerk), push notifications, search, an offline cache, store
-assets and the EAS build. Tracked in `PROGRESS.md` §7.
+assets and the EAS build.

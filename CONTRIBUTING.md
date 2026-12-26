@@ -1,8 +1,7 @@
 # Contributing to Akavish
 
 How to make the usual changes without breaking production. Setup and day-to-day
-commands are in the [README](./README.md); what's done and what's next is in
-[PROGRESS.md](./PROGRESS.md); the standing rules for AI assistants (which apply
+commands are in [docs/development.md](./docs/development.md); the standing rules for AI assistants (which apply
 to humans too) are in [CLAUDE.md](./CLAUDE.md).
 
 ## The loop
@@ -29,8 +28,7 @@ cd apps/cms && pnpm test:int         # needs the local DB migrated
 
 Then commit to `main` and push. CI (`.github/workflows/ci.yml`) re-runs all of
 it plus the CMS e2e tests; Vercel and Railway deploy on their own once it's in.
-A push that only changes Markdown files doesn't run CI (the repo is private
-since 2026-12-01 and its Actions minutes count: `COSTS.md`), and doesn't build
+A push that only changes Markdown files doesn't run CI, and doesn't build
 the website on Vercel either (`apps/web/scripts/vercel-ignore.sh`).
 
 ## Adding or changing a CMS field / collection
@@ -126,7 +124,7 @@ exists in English (bare path) and French (`/fr/…`).
 
 | Where | What | Command |
 | --- | --- | --- |
-| `apps/web/src/**/*.test.ts` | Pure logic: homepage lead and category sections, esport results filters and grouping, the anti-spoil mode, tournament brackets (layout on a real bracket, round names, Swiss verdicts), esport competitions (editions on now / coming / past, palmarès, prize pools, an edition's link), team pages (roster history), player pages (career, titles), the Teams and Players tabs (search, grouping), the links in article texts, JSON-LD, pagination, rate limiting, revalidation secret and cache tags, search queries and highlighting, the reader API client and role badges; the push key decoding, the `/api/bookmarks`, `/api/esport-follows` and `/api/notifications` routes (Clerk and the CMS mocked) | `pnpm test` |
+| `apps/web/src/**/*.test.ts` | Pure logic: homepage lead and category sections, esport results filters and grouping, the anti-spoil mode, tournament brackets (layout of a 16-team bracket, round names, Swiss verdicts), esport competitions (editions on now / coming / past, palmarès, prize pools, an edition's link), team pages (roster history), player pages (career, titles), the Teams and Players tabs (search, grouping), the links in article texts, JSON-LD, pagination, rate limiting, revalidation secret and cache tags, search queries and highlighting, the reader API client and role badges; the push key decoding, the `/api/bookmarks`, `/api/esport-follows` and `/api/notifications` routes (Clerk and the CMS mocked) | `pnpm test` |
 | `packages/api-client/src/*.test.ts` | The Payload → `Article` mapper, categories (vs the CMS), reading time | `pnpm test` |
 | `apps/mobile/src/lib/*.test.ts` | App helpers: dates, feed paging, Lexical parsing, links | `pnpm test` |
 | `apps/cms/src/**/*.test.ts`, `apps/cms/scripts/**/*.test.mjs` | CMS pure logic: the AI scout's feeds parsing, score, clock, triage answers, digests, drafts (Watch videos, share image and its alt, YouTube ids, tag and game matching and creation, duplicate check, score weights, triage of already-covered items, esport kinds, esport competitions (editions, winners, prize pools, the competitions an article names, edition pages and the names that link to them), esport teams and players (lineups, standing, the teams and players an article names), live page: links, merges, completions, rendering, slash command parsing), Discord signatures and buttons, weekly report, which saves refresh the site and which cache tags they drop, which images still need WebP sizes, how PandaScore matches, tournaments, brackets and standings are read, which brackets a sync refreshes, the morning esport recap's text and stage standings, which matches and articles notify which followers, the push notifications' text; the Markdown → Lexical article importer | `pnpm test` |
@@ -140,9 +138,9 @@ A bug fix should come with the test that would have caught it.
 
 Conventional-ish prefixes: `feat`, `fix`, `docs`, `test`, `ci`, `build`,
 `chore`, with a scope when useful (`feat(web): …`). Say in the body *why*, not
-only what. Update the docs in the same commit (README, PROGRESS, DEPLOYMENT,
+only what. Update the docs in the same commit (README, docs/development.md, DEPLOYMENT,
 env templates): the checklist is in CLAUDE.md §1.
 
 Dependencies: `pnpm add` in the right workspace, then commit the **root**
 `pnpm-lock.yaml` (CI installs with `--frozen-lockfile`). Dependabot PRs: green CI
-→ merge (README → Dependency updates).
+→ merge (docs/development.md → Dependency updates).

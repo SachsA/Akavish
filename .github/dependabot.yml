@@ -1,4 +1,4 @@
-# Dependency update PRs. How to handle them: README.md → "Dependency updates".
+# Dependency update PRs. How to handle them: docs/development.md → "Dependency updates".
 #
 # Weekly, grouped so a normal week is one or two PRs, not twenty. Each PR runs
 # the full CI (lint, type-check, tests, build, CMS tests): green = safe to merge.
@@ -18,7 +18,7 @@ updates:
       prefix: 'chore(deps)'
     ignore:
       # React, React Native and Expo move together, deliberately, through an
-      # Expo SDK upgrade (`npx expo install --fix`, PROGRESS.md §7): Expo pins
+      # Expo SDK upgrade (`npx expo install --fix`): Expo pins
       # an exact React that must match React Native, and web/CMS follow
       # Next/Payload. A lone bump here would break one app or the other.
       - dependency-name: 'react'

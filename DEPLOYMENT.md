@@ -27,14 +27,14 @@ Three long-lived pieces plus supporting services:
 
 ## 0. Before you start
 
-- A **GitHub repo** with the code pushed (CI should be green — see the badge in the README).
+- A **GitHub repo** with the code pushed (CI should be green: see the badge in the README).
 - Accounts: Vercel, Railway or Render, Neon, Clerk (you already have dev keys),
   and optionally Meilisearch Cloud + Cloudflare.
 - A **domain** (e.g. `akavish.gg`) if you want a custom URL.
 
 > ⚠️ **Apply the committed migrations first.** Akavish uses versioned migrations
 > in every environment (`push: false`); the database schema is never auto-synced
-> on boot. See [§5 Database schema](#5-database-schema-how-tables-get-created-read-this).
+> on boot. See [§5 Database schema](#5-database-schema-migrations-read-this).
 
 ---
 
@@ -85,7 +85,7 @@ and redeploy both. Also switch Clerk to **production** keys then.
 > **Migrations:** both the dev and prod databases use the committed migration
 > history. Payload runs with `push: false`, so it never changes a schema on boot.
 > Before a brand-new database can serve the CMS, run the committed migrations as
-> described in [§5](#5-database-schema-how-tables-get-created-read-this).
+> described in [§5](#5-database-schema-migrations-read-this).
 
 ---
 
@@ -171,8 +171,7 @@ Works locally but breaks live? Check the logs:
 at 5 GB a month and then suspends the compute (CMS, scout and admin down until
 the next month); the site hit it nine days after launch (the scout queries
 every 5 minutes, every page refresh reads the CMS, Google crawling the
-sitemaps). Launch is pay as you go: 500 GB transfer included. Costs:
-[`COSTS.md`](./COSTS.md).
+sitemaps). Launch is pay as you go: 500 GB transfer included.
 
 ---
 
@@ -462,7 +461,7 @@ first two no-op without configuration, the third lives entirely outside the code
 
 `<Analytics />` sits in the web root layout, mounted once the page has loaded
 (`components/DeferredAnalytics.tsx`: injected earlier, a blocked script could
-break hydration, see PROGRESS gotchas). Nothing to configure in code —
+break hydration). Nothing to configure in code —
 enable it in the **Vercel dashboard → project → Analytics**, redeploy, done.
 
 - **On Pro since 2026-11-23** (Hobby had 50 000 free events a month and paused
@@ -551,7 +550,7 @@ the dashboard first, or you'll get "Down" emails.
 ### Our own analytics (since 2026-12-25)
 
 No setup, no variable: it uses `READER_API_SECRET` (the web forwards each
-page's events to the CMS) and lives in Neon (README → Analytics). The numbers:
+page's events to the CMS) and lives in Neon (docs/development.md → Analytics). The numbers:
 `/admin` → **📈 Audience**. The links the social posts carry say their
 network (`utm_source`); Instagram has no link in its posts, so put
 `https://akavish.gg/?utm_source=instagram` as the account's bio link, and the
@@ -964,7 +963,7 @@ bell works.
 
 ### 6.5e Private MCP server (owner only)
 
-`https://cms.akavish.gg/mcp`: the owner's newsroom tools for Claude (README →
+`https://cms.akavish.gg/mcp`: the owner's newsroom tools for Claude (docs/development.md →
 Private MCP server). Clerk is the authorization server; the CMS only checks
 the tokens. Off (404) until step 3 is done. Free (Clerk's OAuth and MFA are
 in the Pro plan we pay).
@@ -988,7 +987,7 @@ in the Pro plan we pay).
 4. Check: `curl -i -X POST https://cms.akavish.gg/mcp` answers **401** with a
    `WWW-Authenticate` naming the metadata URL;
    `https://cms.akavish.gg/.well-known/oauth-protected-resource/mcp` answers
-   the JSON with Clerk as `authorization_servers`. Then connect Claude (README)
+   the JSON with Clerk as `authorization_servers`. Then connect Claude (docs/development.md)
    and call `list_drafts`.
 
 Revoke a client: Clerk → Users → you → the OAuth grants (or remove the OAuth
@@ -1018,15 +1017,15 @@ Keep these rules in sync with the addresses the site actually advertises — gre
 for `mailto:` under `apps/web/src/app` before adding or removing one.
 
 > ⚠️ Email Routing **receives only** — it cannot send. Transactional mail
-> (Payload password resets) needs a separate provider such as Resend; see the
-> email-adapter task in `PROGRESS.md`. The two are complementary, not redundant.
+> (Payload password resets) needs a separate provider such as Resend
+> (§4c). The two are complementary, not redundant.
 
 **Replying as hello@ (2026-12-21).** Routing only receives, so the replies go
 out through Resend from a Gmail inbox (Outlook.com can't send as another
 domain's address):
 
 1. Email Routing: `hello@` (and `tips@`, `privacy@` if wanted) sends to the
-   Gmail address (`akavish33200@gmail.com`), verified as a destination.
+   Gmail address, verified as a destination.
 2. Resend → Domains: **`akavish.gg`** added next to `mail.akavish.gg`, its
    records (MX and SPF TXT on `send`, DKIM TXT `resend._domainkey`) in
    Cloudflare DNS; they don't touch the apex MX of Email Routing.
@@ -1038,7 +1037,7 @@ domain's address):
 5. **When replying to a message: Reply from the same address to which the
    message was sent** (without it Gmail answered from the Gmail address).
 
-Tested by Alex on 2026-12-21: a mail to hello@ from Outlook arrives in Gmail,
+Tested on 2026-12-21: a mail to hello@ arrives in Gmail,
 the reply comes back from "Akavish <hello@akavish.gg>". It counts in Resend's
 free tier (3,000 mails a month, shared with the CMS).
 
@@ -1416,7 +1415,7 @@ Two things that differ from the platforms:
 
 ## 11. AI scout
 
-The scout (`apps/cms/src/scout/`, design doc linked in `PROGRESS.md`) runs
+The scout (`apps/cms/src/scout/`) runs
 inside the CMS as the `scoutTick` job, every 5 minutes, in its own `scout`
 queue. It is **off** until `SCOUT_ENABLED=true`. A redeploy that stops it
 mid-run leaves that run "processing", which blocked every next one until
@@ -1514,7 +1513,7 @@ Steam page's screenshots (no key), downloads up to 12 new ones, has Haiku
 describe each from the picture ("Lucia on a speedboat off Vice City beach";
 logos, menus and blank frames left out) and adds them to the game's *Other
 images* (`src/scout/game-images.ts`). Nothing fresh: a **press source's**
-`og:image`, credited to the outlet under the cover (Alex's call on
+`og:image`, credited to the outlet under the cover (decided on
 2026-11-26: an outlet's photo can belong to an agency, a risk he takes),
 else the game's image used least lately. The **Autre image** button on the
 card asks for the next one in that order, the text untouched. Only pictures
@@ -1535,7 +1534,7 @@ On Railway (CMS): `IGDB_CLIENT_ID` and `IGDB_CLIENT_SECRET` (secret). Free.
 **YouTube key (2026-12-07).** console.cloud.google.com → project *Akavish* →
 *APIs & Services → Library* → **YouTube Data API v3** → *Enable* → *Credentials
 → Create credentials → API key* → *Edit*: *API restrictions* → only YouTube
-Data API v3. On Railway (CMS): `YOUTUBE_API_KEY` (secret, set by Alex on
+Data API v3. On Railway (CMS): `YOUTUBE_API_KEY` (secret, set on
 2026-12-07). Free: 10,000 units a day; the scout stops itself at 8,000 (a
 channel's uploads cost 1 unit per 50 videos, a search 100). Used for the
 trailers of a showcase recap or live page (`apps/cms/README.md` → Trailers).
@@ -1614,8 +1613,8 @@ On Discord:
   Rivals Fall 2025 · Photo: Luc Bouchon / BLAST"). Text → V2 rewritten as a reply, with the
   same buttons; image only → the cover changes, text untouched, no AI call.
   Revise as many times as needed. Esport cards say which photo to add
-  (📸): taken by hand from the organiser's gallery, never Liquipedia's (see
-  PROGRESS, gotchas).
+  (📸): taken by hand from the organiser's gallery, never Liquipedia's (its
+  terms).
 - **Rejeter**: optional reason; the draft article is deleted.
 - **Ouvrir dans /admin**: edit it by hand, then publish from `/admin` or the
   button.
@@ -1787,7 +1786,7 @@ line per article in the scout's Discord channel. A failure is never retried on
 its own: `POST /api/social/post {"article": <id or slug>}` as an editor tries
 again (add `"networks": ["instagram"]` for one).
 
-**Accounts (done by Alex, 2026-12-08).** Discord server and a webhook on its
+**Accounts (done, 2026-12-08).** Discord server and a webhook on its
 public news channel. Facebook Page *Akavish* and the Instagram professional
 account linked to it, both in the Meta business portfolio *akavish.gg*. Meta
 app *Akavish Social* (Live, "API setup with Facebook login"), a **system user**
@@ -1801,7 +1800,7 @@ API** with *Direct Post*, scopes `user.info.basic` and `video.publish`
 `akavish.gg`, verified with a TXT record at Cloudflare (it covers
 `cms.akavish.gg`, where the card images are). X account created, no API keys.
 
-**On Railway (CMS), set by Alex on 2026-12-08.** `SOCIAL_DISCORD_WEBHOOK_URL`,
+**On Railway (CMS), since 2026-12-08.** `SOCIAL_DISCORD_WEBHOOK_URL`,
 `META_SYSTEM_TOKEN` (the system user token), `TIKTOK_CLIENT_KEY`,
 `TIKTOK_CLIENT_SECRET`. The Page is found from the token (the one Page the
 system user manages, or the one called *Akavish*), its Instagram account from
@@ -1864,11 +1863,10 @@ through (`SEND_TO_USER_INBOX`, notification "Your content from Akavish is
 ready"). Tapped right away it said "Something went wrong": the draft takes a
 long while to be ready in the app, it opens later. TikTok is **ticked in
 *Social settings*** again and goes with the other networks, no choice on the
-Discord card; Alex posts the drafts from the app later.
+Discord card; the drafts are posted from the app later.
 
 **Where it stood (2026-12-08).** Sandbox tested (a private photo post of the
-GTA 6 article, 599), demo recorded (`Akavish-TikTok-demo.mp4` in Alex's
-`import-docs`), app submitted for review; the Sandbox was then deleted and
+GTA 6 article, 599), demo recorded, app submitted for review; the Sandbox was then deleted and
 Railway holds the **Production** keys, so TikTok is **unticked** in *Social
 settings* until the review passes (the Sandbox connection can't be refreshed
 with them). The Akavish TikTok account is public again, its test posts "Only
@@ -1943,7 +1941,7 @@ account (GTA 6 radio song, Helldivers 2 from the demo), kept until then.
 | `SCOUT_DISCORD_LIVE_CHANNEL_ID` / `_BUDGET_` / `_REPORT_` | `…` (optional) | Channels of their own for `/live`, the budget alerts and the weekly report; unset = the scout channel (§11) |
 | `REVALIDATE_SECRET`   | same as the web's                | **Secret**, pings the site after a change (§4e) |
 | `IGDB_CLIENT_ID` / `IGDB_CLIENT_SECRET` | Twitch app (§11, *IGDB keys*) | The secret is a **Secret**: official images of the games in the news (scout covers), the game pages' summary and time to beat (`gameDetails`, 2026-12-10), and the game lists' search of any game and new game pages (2026-12-16); unset = Steam only, and the game lists search our library only |
-| `STEAM_WEB_API_KEY` | steamcommunity.com/dev/apikey (free) | **Secret** (set by Alex 2026-12-10): the game pages' achievements (`gameDetails`, `apps/cms/README.md` → Game pages). Unset = no achievements. `GAME_DETAILS=off` stops the whole task |
+| `STEAM_WEB_API_KEY` | steamcommunity.com/dev/apikey (free) | **Secret** (since 2026-12-10): the game pages' achievements (`gameDetails`, `apps/cms/README.md` → Game pages). Unset = no achievements. `GAME_DETAILS=off` stops the whole task |
 | `YOUTUBE_API_KEY`     | Google Cloud (§11, *YouTube key*) | **Secret**, the official trailers of a showcase recap and of a live page (`src/scout/youtube.ts`); unset = only the videos the sources embed |
 | `PANDASCORE_TOKEN`    | PandaScore dashboard (free plan) | **Secret**, esport matches and tournaments every 10 min, competitions, teams, lineups and players every hour (`apps/cms/README.md` → Esport); unset = no esport data |
 | `READER_API_SECRET`   | same as the web's                | **Secret**, saved articles for the site (§6.5b) |

@@ -11,9 +11,17 @@ repo — follow them without being asked.
 Sweep this whole set every time and fix anything stale — commands, paths, ports,
 URLs, script names, env vars, versions:
 
-- **Markdown:** `README.md` (root, incl. its architecture diagram),
-  `CONTRIBUTING.md`, `apps/cms/README.md`, `PROGRESS.md`, `DEPLOYMENT.md`,
+- **Markdown:** `README.md` (root: the public showcase, short, with its
+  diagram and figures), `docs/development.md` (setup, search, MCP, monitoring,
+  analytics, CI, and the full diagram), `CONTRIBUTING.md`, `apps/cms/README.md`,
+  `DEPLOYMENT.md`, the two private files below (`PROGRESS.md`, `COSTS.md`),
   `apps/cms/CLAUDE.md`, and any other `.md`.
+- **Private files, never committed:** `PROGRESS.md` (status, backlog, gotchas)
+  and `COSTS.md` (bills) sit at the repo root of the owner's Mac, gitignored
+  since 2026-12-26: the repo is public. Update them there on every change like
+  the rest; when they're missing (a fresh clone), say so rather than recreate
+  them. Nothing personal (addresses, bills, private messages quoted) goes in a
+  tracked file, a comment, a test or a commit message.
 - **Env templates:** `apps/web/.env.example`, `apps/cms/.env.example`,
   `apps/mobile/.env.example` — must list every `process.env.*` / `EXPO_PUBLIC_*`
   the code actually reads, and match the DEPLOYMENT env reference tables.
@@ -174,10 +182,10 @@ updated **root** `pnpm-lock.yaml` (CI uses `--frozen-lockfile` and will fail oth
   keep that line. Release
   dates are credited "Akavish (official announcements) + IGDB.com"
   (`RELEASE_SOURCE`), output text without em dashes. A new tool: its file, `server.ts`, the list in
-  `route.test.ts`, the README's MCP section and the public page
+  `route.test.ts`, the MCP section of `docs/development.md` and the public page
   (`app/[locale]/mcp/page.tsx`, `TOOLS`). Listed in the official MCP
-  Registry as `gg.akavish/akavish` (`apps/web/server.json`): README → MCP
-  server → Registry.
+  Registry as `gg.akavish/akavish` (`apps/web/server.json`): `docs/development.md`
+  → MCP server → Registry.
 - **Private MCP server** (2026-12-23): `https://cms.akavish.gg/mcp` on the
   CMS (`apps/cms/src/mcp/`), the owner's newsroom tools: scout stories, a
   draft from a story or from text, drafts, a translation again. OAuth with
@@ -185,7 +193,7 @@ updated **root** `pnpm-lock.yaml` (CI uses `--frozen-lockfile` and will fail oth
   `MCP_OWNER_CLERK_ID`; off (404) without its env vars. Never add a tool that
   publishes, deletes or edits a published article; every write calls
   `audit` (Discord, `#monitoring`); outside text goes under `untrusted`.
-  README → Private MCP server.
+  `docs/development.md` → Private MCP server.
 - **Monitoring** (2026-12-23): the CMS task `monitoring` every 5 min
   (`apps/cms/src/monitoring/`): checks for what stops without an error (scout
   silent, sources, index, French, queues, social posts, silent scheduled
@@ -263,10 +271,10 @@ updated **root** `pnpm-lock.yaml` (CI uses `--frozen-lockfile` and will fail oth
   from the repo root; `NEXT_OUTPUT=standalone` is set only there (Vercel/Railway
   unchanged). `DEPLOYMENT.md` §10.
 - **Secrets:** rotation runbook and rotation log in `DEPLOYMENT.md` §8.
-- **Costs:** `COSTS.md` lists what the site costs each month (paid, free with
+- **Costs:** `COSTS.md` (private, §1) lists what the site costs each month (paid, free with
   limits, coming). Update it whenever a paid service or a plan changes, or a
   real bill replaces an estimate.
-- **Status / roadmap:** single source of truth is **`PROGRESS.md`**. Deployment
+- **Status / roadmap:** single source of truth is **`PROGRESS.md`** (private, §1). Deployment
   runbook is **`DEPLOYMENT.md`**.
 - **Media:** uploads go to Cloudflare R2 via `@payloadcms/storage-s3` (the CMS
   host's disk is ephemeral), served from `media.akavish.gg`. Set `R2_*` on the
@@ -352,7 +360,7 @@ updated **root** `pnpm-lock.yaml` (CI uses `--frozen-lockfile` and will fail oth
 - **Tournament stage pages** (`/esport/tournaments/<PandaScore stage slug>`,
   a bracket each): data from `esport-tournaments.structure` (CMS sync,
   `refreshStructures`), layout in `lib/esport-tournaments.ts` (pure, tested on
-  a real bracket in `lib/fixtures/`), a link up to their competition. No
+  an invented 16-team bracket in `lib/fixtures/`), a link up to their competition. No
   Tournaments tab or list since 2026-11-27: it merged into Competitions
   (`/esport/tournaments[/<game>]` 308 there, `next.config.ts`).
 - **Competitions** (2026-11-27, `/esport/competitions`, `[key]` = a game or
@@ -466,8 +474,10 @@ updated **root** `pnpm-lock.yaml` (CI uses `--frozen-lockfile` and will fail oth
   `context.skipRevalidate` and refreshes the site once (`revalidateWeb`);
   the sitemap lists no player page, and robots.txt refuses the AI training
   crawlers (`AI_TRAINING_BOTS` in `app/robots.ts`).
-- **Private repo** (2026-12-01): GitHub Actions minutes count (2,000 free a
-  month). CI skips Markdown-only pushes (`paths-ignore`); batch code pushes.
+- **Public repo** (2026-12-26, private from 2026-12-01 until then): anyone reads
+  the code, the history and the Actions logs. No secret, no personal data and no
+  PandaScore data in a tracked file (test fixtures use invented teams). All
+  rights reserved (`LICENSE`). CI skips Markdown-only pushes (`paths-ignore`).
 - **Tier C** (2026-11-30): the competitions sync reads tier S to C
   (`BIG_TIERS` in `src/esport/competitions.ts`); the web folds tier C
   (Competitions, Teams and Players tabs) and keeps it out of the sitemap;

@@ -10,7 +10,7 @@ import {
   type StageMatch,
 } from './esport-tournaments'
 // The real CCT Europe Series #14 2026 playoffs (PandaScore 22377), as the CMS stores it.
-import cct from './fixtures/bracket-cct-europe-14.json'
+import singleElimination from './fixtures/bracket-single-elimination.json'
 
 const m = (id: number, name: string, prev: Array<[number, 'winner' | 'loser']> = [], at = '2026-11-20T10:00:00Z'): StageMatch => ({
   id,
@@ -45,8 +45,8 @@ describe('round names', () => {
 })
 
 describe('bracket layout', () => {
-  it('builds the tree of a real single-elimination bracket, each match level with the two it comes from', () => {
-    const [main, ...rest] = bracketLayout(cct as StageMatch[])
+  it('builds the tree of a 16-team single-elimination bracket (invented teams), each match level with the two it comes from', () => {
+    const [main, ...rest] = bracketLayout(singleElimination as StageMatch[])
     expect(rest).toEqual([])
     expect(main.columns.map((c) => `${c.label} ${c.matches.length}`)).toEqual([
       'Round of 16 8',
@@ -55,9 +55,9 @@ describe('bracket layout', () => {
       'Grand Final 1',
     ])
     const ids = (i: number) => main.columns[i].matches.map((x) => x.id)
-    expect(ids(2)).toEqual([1789191, 1789192])
-    expect(ids(1)).toEqual([1789187, 1789188, 1789190, 1789189])
-    expect(ids(0)).toEqual([1789181, 1789186, 1789180, 1789182, 1789184, 1789179, 1789185, 1789183])
+    expect(ids(2)).toEqual([113, 114])
+    expect(ids(1)).toEqual([109, 110, 112, 111])
+    expect(ids(0)).toEqual([103, 108, 102, 104, 106, 101, 107, 105])
   })
 
   it('splits a double elimination into upper, lower and the grand final', () => {

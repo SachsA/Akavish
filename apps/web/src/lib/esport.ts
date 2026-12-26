@@ -188,8 +188,8 @@ export function dayIn(iso: string, timeZone: string): string {
 }
 
 /**
- * The days of the Schedule's day strip (2026-12-02: "un calendrier, pas une
- * liste"): every day with a match under the other filters (game, level,
+ * The days of the Schedule's day strip (2026-12-02: a calendar, not a
+ * list): every day with a match under the other filters (game, level,
  * tournament), soonest first, with how many.
  */
 export function dayCounts(rows: EsportRow[], f: EsportFilters, timeZone: string): Array<{ day: string; count: number }> {

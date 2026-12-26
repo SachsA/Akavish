@@ -1,0 +1,380 @@
+[
+  {
+    "id": 101,
+    "name": "Round of 16 match 1: AMBR vs BLUH",
+    "at": "2026-01-10T09:00:00Z",
+    "status": "finished",
+    "t1": {
+      "name": "Amber Foxes",
+      "acronym": "AMBR",
+      "logo": null
+    },
+    "t2": {
+      "name": "Blue Harbor",
+      "acronym": "BLUH",
+      "logo": null
+    },
+    "s1": 2,
+    "s2": 0,
+    "winner": 1,
+    "bestOf": 3,
+    "prev": []
+  },
+  {
+    "id": 102,
+    "name": "Round of 16 match 2: CBLT vs DUNE",
+    "at": "2026-01-10T12:00:00Z",
+    "status": "finished",
+    "t1": {
+      "name": "Cobalt Nine",
+      "acronym": "CBLT",
+      "logo": null
+    },
+    "t2": {
+      "name": "Dune Riders",
+      "acronym": "DUNE",
+      "logo": null
+    },
+    "s1": 2,
+    "s2": 1,
+    "winner": 1,
+    "bestOf": 3,
+    "prev": []
+  },
+  {
+    "id": 103,
+    "name": "Round of 16 match 3: ECHO vs FRST",
+    "at": "2026-01-10T15:00:00Z",
+    "status": "finished",
+    "t1": {
+      "name": "Echo Valley",
+      "acronym": "ECHO",
+      "logo": null
+    },
+    "t2": {
+      "name": "Frostbite",
+      "acronym": "FRST",
+      "logo": null
+    },
+    "s1": 1,
+    "s2": 2,
+    "winner": 2,
+    "bestOf": 3,
+    "prev": []
+  },
+  {
+    "id": 104,
+    "name": "Round of 16 match 4: GRNT vs HLLW",
+    "at": "2026-01-10T18:00:00Z",
+    "status": "finished",
+    "t1": {
+      "name": "Granite Six",
+      "acronym": "GRNT",
+      "logo": null
+    },
+    "t2": {
+      "name": "Hollow Pines",
+      "acronym": "HLLW",
+      "logo": null
+    },
+    "s1": 2,
+    "s2": 1,
+    "winner": 1,
+    "bestOf": 3,
+    "prev": []
+  },
+  {
+    "id": 105,
+    "name": "Round of 16 match 5: IRON vs JADE",
+    "at": "2026-01-11T09:00:00Z",
+    "status": "finished",
+    "t1": {
+      "name": "Iron Tide",
+      "acronym": "IRON",
+      "logo": null
+    },
+    "t2": {
+      "name": "Jade Circuit",
+      "acronym": "JADE",
+      "logo": null
+    },
+    "s1": 0,
+    "s2": 2,
+    "winner": 2,
+    "bestOf": 3,
+    "prev": []
+  },
+  {
+    "id": 106,
+    "name": "Round of 16 match 6: KSTR vs LUNA",
+    "at": "2026-01-11T12:00:00Z",
+    "status": "finished",
+    "t1": {
+      "name": "Kestrel",
+      "acronym": "KSTR",
+      "logo": null
+    },
+    "t2": {
+      "name": "Lunar Yard",
+      "acronym": "LUNA",
+      "logo": null
+    },
+    "s1": 2,
+    "s2": 1,
+    "winner": 1,
+    "bestOf": 3,
+    "prev": []
+  },
+  {
+    "id": 107,
+    "name": "Round of 16 match 7: MOSC vs NRTH",
+    "at": "2026-01-11T15:00:00Z",
+    "status": "finished",
+    "t1": {
+      "name": "Mosaic",
+      "acronym": "MOSC",
+      "logo": null
+    },
+    "t2": {
+      "name": "Northlight",
+      "acronym": "NRTH",
+      "logo": null
+    },
+    "s1": 2,
+    "s2": 0,
+    "winner": 1,
+    "bestOf": 3,
+    "prev": []
+  },
+  {
+    "id": 108,
+    "name": "Round of 16 match 8: ORCH vs PAPR",
+    "at": "2026-01-11T18:00:00Z",
+    "status": "finished",
+    "t1": {
+      "name": "Orchard Five",
+      "acronym": "ORCH",
+      "logo": null
+    },
+    "t2": {
+      "name": "Paper Tigers",
+      "acronym": "PAPR",
+      "logo": null
+    },
+    "s1": 1,
+    "s2": 2,
+    "winner": 2,
+    "bestOf": 3,
+    "prev": []
+  },
+  {
+    "id": 109,
+    "name": "Quarterfinal 1: FRST vs PAPR",
+    "at": "2026-01-12T09:00:00Z",
+    "status": "finished",
+    "t1": {
+      "name": "Frostbite",
+      "acronym": "FRST",
+      "logo": null
+    },
+    "t2": {
+      "name": "Paper Tigers",
+      "acronym": "PAPR",
+      "logo": null
+    },
+    "s1": 2,
+    "s2": 1,
+    "winner": 1,
+    "bestOf": 3,
+    "prev": [
+      {
+        "id": 103,
+        "type": "winner"
+      },
+      {
+        "id": 108,
+        "type": "winner"
+      }
+    ]
+  },
+  {
+    "id": 110,
+    "name": "Quarterfinal 2: CBLT vs GRNT",
+    "at": "2026-01-12T12:00:00Z",
+    "status": "finished",
+    "t1": {
+      "name": "Cobalt Nine",
+      "acronym": "CBLT",
+      "logo": null
+    },
+    "t2": {
+      "name": "Granite Six",
+      "acronym": "GRNT",
+      "logo": null
+    },
+    "s1": 2,
+    "s2": 0,
+    "winner": 1,
+    "bestOf": 3,
+    "prev": [
+      {
+        "id": 102,
+        "type": "winner"
+      },
+      {
+        "id": 104,
+        "type": "winner"
+      }
+    ]
+  },
+  {
+    "id": 112,
+    "name": "Quarterfinal 4: KSTR vs AMBR",
+    "at": "2026-01-12T15:00:00Z",
+    "status": "finished",
+    "t1": {
+      "name": "Kestrel",
+      "acronym": "KSTR",
+      "logo": null
+    },
+    "t2": {
+      "name": "Amber Foxes",
+      "acronym": "AMBR",
+      "logo": null
+    },
+    "s1": 0,
+    "s2": 2,
+    "winner": 2,
+    "bestOf": 3,
+    "prev": [
+      {
+        "id": 106,
+        "type": "winner"
+      },
+      {
+        "id": 101,
+        "type": "winner"
+      }
+    ]
+  },
+  {
+    "id": 111,
+    "name": "Quarterfinal 3: MOSC vs JADE",
+    "at": "2026-01-12T18:00:00Z",
+    "status": "finished",
+    "t1": {
+      "name": "Mosaic",
+      "acronym": "MOSC",
+      "logo": null
+    },
+    "t2": {
+      "name": "Jade Circuit",
+      "acronym": "JADE",
+      "logo": null
+    },
+    "s1": 2,
+    "s2": 1,
+    "winner": 1,
+    "bestOf": 3,
+    "prev": [
+      {
+        "id": 107,
+        "type": "winner"
+      },
+      {
+        "id": 105,
+        "type": "winner"
+      }
+    ]
+  },
+  {
+    "id": 114,
+    "name": "Semifinal 2: AMBR vs MOSC",
+    "at": "2026-01-13T11:00:00Z",
+    "status": "finished",
+    "t1": {
+      "name": "Amber Foxes",
+      "acronym": "AMBR",
+      "logo": null
+    },
+    "t2": {
+      "name": "Mosaic",
+      "acronym": "MOSC",
+      "logo": null
+    },
+    "s1": 1,
+    "s2": 2,
+    "winner": 2,
+    "bestOf": 3,
+    "prev": [
+      {
+        "id": 112,
+        "type": "winner"
+      },
+      {
+        "id": 111,
+        "type": "winner"
+      }
+    ]
+  },
+  {
+    "id": 113,
+    "name": "Semifinal 1: FRST vs CBLT",
+    "at": "2026-01-13T14:00:00Z",
+    "status": "finished",
+    "t1": {
+      "name": "Frostbite",
+      "acronym": "FRST",
+      "logo": null
+    },
+    "t2": {
+      "name": "Cobalt Nine",
+      "acronym": "CBLT",
+      "logo": null
+    },
+    "s1": 2,
+    "s2": 0,
+    "winner": 1,
+    "bestOf": 3,
+    "prev": [
+      {
+        "id": 109,
+        "type": "winner"
+      },
+      {
+        "id": 110,
+        "type": "winner"
+      }
+    ]
+  },
+  {
+    "id": 115,
+    "name": "Grand Final: FRST vs MOSC",
+    "at": "2026-01-13T17:00:00Z",
+    "status": "finished",
+    "t1": {
+      "name": "Frostbite",
+      "acronym": "FRST",
+      "logo": null
+    },
+    "t2": {
+      "name": "Mosaic",
+      "acronym": "MOSC",
+      "logo": null
+    },
+    "s1": 2,
+    "s2": 1,
+    "winner": 1,
+    "bestOf": 3,
+    "prev": [
+      {
+        "id": 113,
+        "type": "winner"
+      },
+      {
+        "id": 114,
+        "type": "winner"
+      }
+    ]
+  }
+]
