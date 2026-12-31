@@ -133,7 +133,7 @@ Railway and Vercel are connected to the GitHub repo and **auto-deploy on push to
 the push touched _its_ app's files.
 
 - Changed `apps/web/**` → **Vercel** redeploys the web.
-- Changed `apps/cms/**` → **Railway** redeploys the CMS, **once the GitHub CI has passed** (a red CI shows the deploy as *Skipped: CI check suite failed*, and the CMS keeps the previous version: seen on 2026-12-02).
+- Changed `apps/cms/**` → **Railway** redeploys the CMS, **once the GitHub CI has passed** (a red CI shows the deploy as *Skipped: CI check suite failed*, and the CMS keeps the previous version: seen on 2026-12-02). Railway counts **every** check on the commit, Dependabot's own update runs included: a security update it can't do (a transitive package) fails on `main` and blocks the CMS even with a green CI (seen on 2026-12-31 with `glob`). The fix is an entry under `overrides:` in `pnpm-workspace.yaml`, which closes the alert.
 - Changed only docs / `.env.example` / the _other_ app → the platform **skips**
   the build (nothing to deploy — this is expected, not a bug).
 
@@ -1425,7 +1425,7 @@ a run older than 20 minutes (log `[scout] stale run released`), and since
 (`scout/stale.ts`), so the scout resumes at the next 5-minute tick after a
 deploy (before: up to 20 minutes; on Dec 1 a CMS deploy stopped it from
 17:12 to 17:35), and a missed digest goes out late. Step 1 observes: it collects
-46 RSS feeds (Strafe, Hotspawn, Dota 2's Steam news and Dotabuff added on 2026-11-30), groups items into stories with Claude Haiku, scores them, and
+45 RSS feeds (Strafe, Dota 2's Steam news and Dotabuff added on 2026-11-30), groups items into stories with Claude Haiku, scores them, and
 posts a digest to Discord at 8 am and 8 pm (Paris time). Step 2 writes: a story
 above the threshold becomes a **draft** article (Claude Sonnet), sent to Discord
 with Publish / Edit / Reject buttons. Nothing goes live without your click.

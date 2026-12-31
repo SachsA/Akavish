@@ -330,7 +330,8 @@ export const DEFAULT_SOURCES: DefaultSource[] = [
   },
   // 2026-11-30 (never any LoL, R6 or RL news): Strafe's news cover
   // every scene, LoL transfers included (LCK, LCS, LEC rosters), and count as a
-  // scene source (score.ts); Hotspawn covers CS2 and Dota 2 events.
+  // scene source (score.ts). Hotspawn, added the same day, dropped its RSS feed
+  // on 2026-12-28 (site rebuilt, HTTP 404): removed.
   {
     name: 'Strafe',
     url: 'https://www.strafe.com/news/rss',
@@ -338,15 +339,8 @@ export const DEFAULT_SOURCES: DefaultSource[] = [
     cadence: 'normal',
     language: 'en',
   },
-  {
-    name: 'Hotspawn',
-    url: 'https://www.hotspawn.com/feed',
-    reliability: 'high',
-    cadence: 'normal',
-    language: 'en',
-  },
   // Dota 2 (2026-11-30): its patches and events from Valve (Steam news) and
-  // Dotabuff's blog; Dota esport news also comes through Strafe and Hotspawn.
+  // Dotabuff's blog; Dota esport news also comes through Strafe.
   {
     name: 'Dota 2 (Steam)',
     url: 'https://store.steampowered.com/feeds/news/app/570/',

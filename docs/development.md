@@ -525,7 +525,9 @@ one by a pinned entry under `overrides:` in `pnpm-workspace.yaml`, always kept
 inside its parent's major (`'pkg@>=7.0.0 <7.30.1': '^7.30.1'`, never a bare
 `>=`). Check what's left with `pnpm audit`. First cleanup (2026-11-06): 298
 alerts → 5 low/moderate ones in build-only tooling with no fix in the same
-major (esbuild, glob, minimatch, deepmerge).
+major. Don't let one linger: Dependabot retries it on `main`, its failed run
+counts as a check, and Railway then skips the CMS deploy (2026-12-31, `glob`,
+pinned to 15 across its parent's major after checking what the parent uses).
 
 ## Deployment
 

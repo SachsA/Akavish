@@ -519,8 +519,9 @@ server has been up 2 minutes (a redeploy cut it; `scout/stale.ts`, since
    Sheep Esports, Dot Esports, esports.gg's per-game feeds. Since 2026-11-30:
    Strafe (every scene, LoL rosters included: the Dexerto per-game feeds had
    moved to `/feed/category/<game>/` and post every few weeks, so no LoL, R6
-   or RL story reached the 48-hour window), Hotspawn (CS2, Dota 2), and for
-   Dota 2 its Steam news (official) and Dotabuff's blog.
+   or RL story reached the 48-hour window), and for Dota 2 its Steam news
+   (official) and Dotabuff's blog. Hotspawn was removed on 2026-12-31: its
+   rebuilt site has no RSS feed any more.
 2. **Collect** (`collect.ts`, `feeds.ts`): conditional GET, RSS/Atom parsed,
    URLs normalised, items older than 48 h or already seen skipped, general
    outlets filtered to games stories. Stored as `scout-items` (kept 30 days).

@@ -65,12 +65,19 @@ const fakeVoyage: FetchLike = async (_url, init) => {
 }
 const runOnce = () =>
   runSemanticIndex(payload, { apiKey: 'test', fetch: fakeVoyage, tokensPerRun: 1_000_000 })
-/** Runs until nothing is left to do (the test database holds other articles, 50 a run). */
+/**
+ * Runs until nothing is left to do (the test database holds other articles, 50
+ * a run): the last run, with what all of them removed (another test file may
+ * publish an article meanwhile, and the run that drops isn't the last one).
+ */
 async function run() {
   let out = await runOnce()
-  for (let i = 0; i < 10 && !out.stopped && (out.embedded || out.checked); i++)
+  let removed = out.removed
+  for (let i = 0; i < 10 && !out.stopped && (out.embedded || out.checked); i++) {
     out = await runOnce()
-  return out
+    removed += out.removed
+  }
+  return { ...out, removed }
 }
 
 const db = () => payload.db as unknown as { drizzle: { execute: (q: unknown) => Promise<unknown> } }
@@ -205,6 +212,22 @@ describe('semantic index', () => {
   })
 
   it('drops the passages of an article no longer published', async () => {
+    // Another article to index at the same time, like another test file
+    // publishing one: the run that drops is then not the last one.
+    const other = await payload.create({
+      collection: 'articles',
+      data: {
+        title: `${RUN} Another article`,
+        excerpt: 'Published meanwhile.',
+        content: body('Something else.'),
+        category: 'news',
+        status: 'published',
+        _status: 'published',
+        author: authorId,
+      } as never,
+      overrideAccess: true,
+    })
+    created.push({ collection: 'articles', id: other.id })
     await payload.update({
       collection: 'articles',
       id: articleId,

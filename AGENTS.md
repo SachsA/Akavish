@@ -218,6 +218,8 @@ updated **root** `pnpm-lock.yaml` (CI uses `--frozen-lockfile` and will fail oth
   (`apps/cms/src/search/semantic-index.ts`, Voyage `voyage-4`, EN and FR
   passages). Local and CI Postgres must be `pgvector/pgvector:pg17`. The
   queries the searches are judged on: `src/search/eval-queries.ts`.
+  Ranking with a filter: `ORDER BY score DESC`, never `<=>` alone, which goes
+  through the HNSW index before the filter and can find nothing.
 - **SEO:** `/sitemap.xml` (every page, both languages) and `/news-sitemap.xml`
   (Google News: articles of the last 48 hours, `lib/news-sitemap.ts`), both in
   `robots.txt`; `NewsArticle` JSON-LD on articles, large image previews.
@@ -253,6 +255,9 @@ updated **root** `pnpm-lock.yaml` (CI uses `--frozen-lockfile` and will fail oth
   missed; a Cloudflare Worker (`infra/backup-trigger/`) triggers it on time
   because GitHub's cron runs hours late (`DEPLOYMENT.md` §9). Uses `pnpm install
   --frozen-lockfile` on Node 22.
+  A failed Dependabot *update* run on `main` (a transitive package it can't
+  fix) also counts as a check: Railway then skips the CMS deploy even with a
+  green CI. Pin the package in `overrides`, don't leave the alert open.
 - **Live:** web = `akavish.gg` (canonical apex; `www` 308s to it), CMS =
   `cms.akavish.gg`. DNS on Cloudflare; the platform URLs
   (`akavish-web-puce.vercel.app`, `akavish-production.up.railway.app`) still work

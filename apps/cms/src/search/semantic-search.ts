@@ -475,7 +475,10 @@ export const RELATED_MIN_SCORE = 0.5
 /**
  * The published articles whose header is closest in meaning to this one's
  * (English headers, the French when it has no English one). No Voyage call:
- * the vectors are already there.
+ * the vectors are already there. Sorted by `score`, never by `<=>` (here and
+ * in closestPublished): the operator alone in ORDER BY goes through the HNSW
+ * index, which picks ~40 passages before the filters, headers or not, and
+ * could answer nothing (2026-12-31).
  */
 export async function relatedArticles(
   payload: Payload,
@@ -493,7 +496,7 @@ export async function relatedArticles(
       FROM "article_chunks" c JOIN "articles" a ON a."id" = c."article_id", me
       WHERE c."position" = 0 AND c."locale" = 'en' AND c."article_id" <> ${articleId}
         AND a."status" = 'published'
-      ORDER BY c."embedding" <=> me."embedding"
+      ORDER BY score DESC
       LIMIT ${Math.min(limit, 12)}`),
   )
   return rows
@@ -552,7 +555,7 @@ export async function closestPublished(
         SELECT a."id", a."slug", a."title", 1 - (c."embedding" <=> ${v}::vector) AS score
         FROM "article_chunks" c JOIN "articles" a ON a."id" = c."article_id"
         WHERE c."position" = 0 AND a."status" = 'published'
-        ORDER BY c."embedding" <=> ${v}::vector
+        ORDER BY score DESC
         LIMIT 1`),
     )
     const best = rows[0]

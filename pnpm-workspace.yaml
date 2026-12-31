@@ -44,11 +44,12 @@ overrides:
   'js-yaml@>=4.0.0 <4.3.3': '^4.3.3' # 4.3.3 since 2026-12-31 (#336)
   # 2026-12-01, Dependabot alerts it couldn't fix itself (transitive):
   # cross-spawn command injection on Windows (critical, 7.1.0 fixes it) and
-  # glob's AbortSignal / braceExpandMax issues (the second is only fixed in
-  # 14.0.6: glob 13 moves to 14, used by Expo's CLI and fingerprint alone, to
-  # check with the app's next bundle).
+  # glob's AbortSignal / braceExpandMax issues.
+  # glob 15 since 2026-12-31 (#341, #348: fixed in 15.0.14 only). Its parent,
+  # @sentry/bundler-plugins, still asks for 14: 15 only drops the stream API,
+  # which Sentry doesn't use. To remove once Sentry asks for 15 itself.
   'cross-spawn@>=7.0.0 <7.1.0': '^7.1.2'
-  'glob@>=9.0.0 <14.0.6': '^14.0.6'
+  'glob@>=9.0.0 <15.0.14': '^15.0.14'
   'happy-dom@<21.0.4': '^21.0.4'
   'shell-quote@<1.11.0': '^1.11.0'
   'nanoid@>=3.0.0 <3.3.18': '^3.3.18'
