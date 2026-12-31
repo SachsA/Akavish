@@ -556,8 +556,9 @@ page's events to the CMS) and lives in Neon (docs/development.md → Analytics).
 network (`utm_source`); Instagram has no link in its posts, so put
 `https://akavish.gg/?utm_source=instagram` as the account's bio link, and the
 same with `tiktok` on TikTok, to see them apart from "direct". Vercel Web
-Analytics stays on for now, to compare. Views from 2026-12-25 to 2026-12-31 are
-mostly a robot's (the first gesture is required since).
+Analytics stays on for now, to compare. A robot's views of
+2026-12-25 to 12-31 were removed (migration `20261231_120000_analytics_robot`, data
+only); a first gesture is required since.
 
 ### Monitoring alerts (`#monitoring`, since 2026-12-23)
 
