@@ -445,7 +445,12 @@ reading time, `data-akv-*` on the article page) and the time spent, searches
 never tied to an account; nothing when the reader opted out (/privacy), sends
 GPC or DNT, is an automated browser, or was seen signed in as staff (owner,
 admin, author: the CMS answers `staff`, the browser stops). Raw events 90
-days, then daily totals 25 months (the nightly `analyticsRollup`). Shown in
+days, then daily totals 25 months (the nightly `analyticsRollup`). Nothing is
+sent before the reader's first gesture on the page (mouse, touch, wheel or key,
+`onHuman`; not `scroll`, which scripts fire too), and Vercel's script waits for
+the same one: since 2026-12-31, after a robot in a real browser, with a new
+visitor id per page, made about 30,000 views in a week. So a page opened and
+closed without a gesture isn't counted. Shown in
 the admin (**📈 Audience**, `/admin/analytics`), by the private MCP's
 `site_stats`, and in the Monday health summary. CMS side:
 `apps/cms/src/analytics/` (apps/cms/README → Analytics).

@@ -461,7 +461,8 @@ first two no-op without configuration, the third lives entirely outside the code
 
 `<Analytics />` sits in the web root layout, mounted once the page has loaded
 (`components/DeferredAnalytics.tsx`: injected earlier, a blocked script could
-break hydration). Nothing to configure in code —
+break hydration) and the reader has made a first gesture (2026-12-31: a robot in a
+real browser was billed as 21,000 events in a day). Nothing to configure in code —
 enable it in the **Vercel dashboard → project → Analytics**, redeploy, done.
 
 - **On Pro since 2026-11-23** (Hobby had 50 000 free events a month and paused
@@ -555,7 +556,8 @@ page's events to the CMS) and lives in Neon (docs/development.md → Analytics).
 network (`utm_source`); Instagram has no link in its posts, so put
 `https://akavish.gg/?utm_source=instagram` as the account's bio link, and the
 same with `tiktok` on TikTok, to see them apart from "direct". Vercel Web
-Analytics stays on for now, to compare.
+Analytics stays on for now, to compare. Views from 2026-12-25 to 2026-12-31 are
+mostly a robot's (the first gesture is required since).
 
 ### Monitoring alerts (`#monitoring`, since 2026-12-23)
 

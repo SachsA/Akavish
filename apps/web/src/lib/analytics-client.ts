@@ -7,7 +7,9 @@
 // - a session id in sessionStorage (one tab's visit);
 // - nothing at all when the reader opted out (/privacy), asks not to be
 //   tracked (Global Privacy Control, Do Not Track), is an automated browser,
-//   or was seen signed in as staff (the CMS answers `staff`).
+//   or was seen signed in as staff (the CMS answers `staff`);
+// - nothing sent before the reader's first gesture (`onHuman`, 2026-12-31): a
+//   robot driving a real browser, one new visitor a page, was 99 % of the views.
 //
 // Browser only: every function is a no-op on the server.
 
@@ -97,21 +99,68 @@ export function sessionId(): { id: string; entry: boolean } | null {
   return { id, entry: true }
 }
 
+// What a reader does and a page left open by a robot doesn't. Not `scroll`: a
+// script's scrollTo() and the browser's own scroll restoration fire it too.
+const GESTURES = ['pointermove', 'pointerdown', 'touchstart', 'wheel', 'keydown'] as const
+
+let human = false
+let waiting: Array<() => void> = []
+
+function onGesture(e: { isTrusted: boolean }): void {
+  // Made by a script (dispatchEvent), not by a hand.
+  if (!e.isTrusted) return
+  for (const g of GESTURES) window.removeEventListener(g, onGesture, true)
+  human = true
+  const callbacks = waiting
+  waiting = []
+  for (const cb of callbacks) cb()
+}
+
+/**
+ * Calls `cb` at the reader's first gesture on this page load, or right away
+ * when it already happened. Returns the clean-up.
+ */
+export function onHuman(cb: () => void): () => void {
+  if (typeof window === 'undefined') return () => {}
+  if (human) {
+    cb()
+    return () => {}
+  }
+  // The same listener added twice counts once.
+  for (const g of GESTURES) window.addEventListener(g, onGesture, { capture: true, passive: true })
+  waiting.push(cb)
+  return () => {
+    waiting = waiting.filter((w) => w !== cb)
+  }
+}
+
 let queue: Event[] = []
+// A flush asked before the first gesture: done when it comes.
+let held = false
 
 export function track(event: Event): void {
   if (trackingOff()) return
   const v = visitor()
   const s = sessionId()
   if (!v || !s) return
+  // Still no gesture after a full batch: not a reader.
+  if (!human && queue.length >= MAX_QUEUE) return
   queue.push({ ...event, vid: v.id, sid: s.id })
   if (queue.length >= MAX_QUEUE) flush()
 }
 
-/** Send what's queued, in one request that survives the page closing. */
+/**
+ * Send what's queued, in one request that survives the page closing. Before the
+ * reader's first gesture it's kept, and lost if the page closes without one.
+ */
 export function flush(): void {
   if (!queue.length || trackingOff()) {
     queue = []
+    return
+  }
+  if (!human) {
+    if (!held) onHuman(flush)
+    held = true
     return
   }
   const body = JSON.stringify({ events: queue })

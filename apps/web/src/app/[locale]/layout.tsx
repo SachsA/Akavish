@@ -115,7 +115,7 @@ export default async function RootLayout({
           </div>
           {/* Vercel Web Analytics — cookieless and no personal data, so it
               needs no consent banner. Only actually collects when deployed on
-              Vercel; a no-op locally. 50k events/month on the Hobby plan. */}
+              Vercel; a no-op locally. Every event is billed on Pro. */}
           <DeferredAnalytics />
           {/* Our own audience measurement, no cookie (lib/analytics-client.ts). */}
           <Analytics />

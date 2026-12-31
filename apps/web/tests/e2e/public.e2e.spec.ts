@@ -442,3 +442,34 @@ test('esport: news and Mercato by game, the game kept across tabs', async ({ pag
   expect((await page.goto('/esport/fifa'))?.status()).toBe(404)
   expect((await page.goto('/news/cs2'))?.status()).toBe(404)
 })
+
+test('a visit is counted from the first gesture, never for a robot', async ({ page, isMobile }) => {
+  // Playwright is an automated browser, never counted: pass for a person's.
+  await page.addInitScript(() =>
+    Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false }),
+  )
+  const sent: Array<{ t: string; path?: string }> = []
+  await page.route('**/api/e', (route) => {
+    sent.push(...(route.request().postDataJSON() as { events: typeof sent }).events)
+    return route.fulfill({ json: { staff: false } })
+  })
+  const counted = page.locator('script[src*="/_vercel/insights/"]')
+
+  await page.goto('/privacy')
+  await page.waitForLoadState('load')
+  await page.waitForTimeout(1500) // hydrated, the view waiting
+  // What a robot does: a script's scroll, a made-up event.
+  await page.evaluate(() => {
+    window.scrollTo(0, 600)
+    window.dispatchEvent(new Event('pointermove'))
+  })
+  await page.waitForTimeout(500)
+  expect(sent).toHaveLength(0)
+  await expect(counted).toHaveCount(0)
+
+  // A reader's.
+  if (isMobile) await page.touchscreen.tap(5, 300)
+  else await page.mouse.move(200, 300)
+  await expect.poll(() => sent.map((e) => `${e.t} ${e.path}`)).toEqual(['view /privacy'])
+  await expect(counted).toHaveCount(1)
+})

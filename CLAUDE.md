@@ -209,7 +209,9 @@ updated **root** `pnpm-lock.yaml` (CI uses `--frozen-lockfile` and will fail oth
   `src/analytics/` (`ingest.ts` cleans every field, `rollup.ts` nightly,
   `stats.ts` for the admin page `/admin/analytics`, the MCP's `site_stats` and
   the Monday summary). Never tie the visitor id to an account or store an IP
-  (CNIL exemption); staff left out; raw 90 days, totals 25 months. A new
+  (CNIL exemption); staff left out; raw 90 days, totals 25 months. Nothing is
+  sent before the reader's first gesture (`onHuman`, Vercel's script waits for
+  it too: robots in a real browser), never on `scroll` alone. A new
   event: its type in `EVENT_TYPES` and `cleanEvent`, a column if needed, and
   `/privacy` (FR and EN) if it's a new kind of data.
 - **Semantic search** (being built since 2026-12-22, PROGRESS → Semantic
@@ -568,7 +570,7 @@ updated **root** `pnpm-lock.yaml` (CI uses `--frozen-lockfile` and will fail oth
 - **Logs / limits:** server logs go through `apps/web/src/lib/log.ts` (JSON
   lines; never log IPs or search terms); public API routes use
   `lib/rate-limit.ts` (per-IP limit + CDN cache headers). `DEPLOYMENT.md` §4e.
-- **Observability:** Vercel Web Analytics (`<DeferredAnalytics />` in the web layout, mounted after `load`,
+- **Observability:** Vercel Web Analytics (`<DeferredAnalytics />` in the web layout, mounted after `load` and a first gesture,
   cookieless → no consent banner) + Sentry on both apps. Unset DSN → no-op. Web
   tunnels through `/monitoring` to survive ad blockers (excluded from the Clerk
   matcher and `robots.ts`); the CMS is server-side only. UptimeRobot probes

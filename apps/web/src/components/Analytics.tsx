@@ -3,7 +3,8 @@
 // The site's own audience measurement (lib/analytics-client.ts), mounted once
 // in the layout: a view for each page, and on an article, how far it was read
 // and for how long (time with the tab visible and the reader active in the
-// last 30 seconds). Sent when the reader leaves the page or hides the tab.
+// last 30 seconds). Sent when the reader leaves the page or hides the tab, and
+// never before their first gesture on the site (`onHuman`).
 
 import { usePathname } from 'next/navigation'
 import { useEffect } from 'react'
